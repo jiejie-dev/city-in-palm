@@ -1,0 +1,49 @@
+class_name ResourceData
+extends Resource
+## 资源配置数据
+
+@export var id: String = ""
+@export var display_name: String = ""
+@export var description: String = ""
+@export var type: Constants.ResourceType = Constants.ResourceType.BASIC
+@export var icon: Texture2D
+
+@export_group("经济属性")
+@export var base_price: float = 1.0
+@export var min_price: float = 0.0
+@export var max_price: float = 100.0
+@export var price_volatility: float = 0.1
+
+@export_group("存储属性")
+@export var default_max_storage: int = 1000
+@export var is_tradeable: bool = true
+@export var is_storable: bool = true
+
+
+## 预定义的资源ID常量
+class Ids:
+	# 基础资源
+	const WOOD = "wood"
+	const STONE = "stone"
+	const IRON_ORE = "iron_ore"
+	const FOOD = "food"
+	const WATER = "water"
+	const ENERGY = "energy"
+
+	# 加工资源
+	const LUMBER = "lumber"
+	const STEEL = "steel"
+	const CLOTH = "cloth"
+	const PROCESSED_FOOD = "processed_food"
+	const CHEMICALS = "chemicals"
+	const ELECTRONICS = "electronics"
+
+	# 高级商品
+	const FURNITURE = "furniture"
+	const CAR = "car"
+	const CHIP = "chip"
+
+	# 特殊资源
+	const GOLD = "gold"
+	const DIAMOND = "diamond"
+	const CREDIT = "credit"

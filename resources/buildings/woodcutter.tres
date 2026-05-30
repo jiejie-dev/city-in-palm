@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "woodcutter"
+building_name = "伐木场"
+description = "砍伐木材的基础建筑"
+category = 2
+size = 0
+build_time = 5.0
+required_city_level = 1
+max_workers = 4
+maintenance_cost = 10.0
+build_cost = [{"amount": 20, "resource_id": "wood"}, {"amount": 10, "resource_id": "stone"}]
+output_resources = [{"amount_per_cycle": 10, "resource_id": "wood"}]

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "farm"
+building_name = "农场"
+description = "种植粮食的基础建筑"
+category = 2
+size = 1
+build_time = 10.0
+required_city_level = 1
+max_workers = 6
+maintenance_cost = 8.0
+build_cost = [{"amount": 30, "resource_id": "wood"}, {"amount": 15, "resource_id": "stone"}]
+output_resources = [{"amount_per_cycle": 15, "resource_id": "food"}]

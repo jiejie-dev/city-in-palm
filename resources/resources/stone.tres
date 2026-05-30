@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stone"
+display_name = "石材"
+description = "坚固的建筑材料"
+type = 0
+base_price = 6.0
+min_price = 1.8
+max_price = 18.0
+price_volatility = 0.1
+default_max_storage = 2000
+is_tradeable = true
+is_storable = true

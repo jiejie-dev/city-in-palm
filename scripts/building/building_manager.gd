@@ -1,0 +1,289 @@
+extends Node
+## 建筑管理器 - 管理所有建筑的创建、升级、拆除
+
+const BuildingInstanceScript = preload("res://scripts/building/building_instance.gd")
+
+# 所有建筑实例
+var _buildings: Dictionary = {}  # building_id -> BuildingInstance
+
+# 正在建造中的建筑
+var _construction_queue: Array = []  # building_id列表
+
+
+## 获取所有建筑
+func get_all_buildings() -> Dictionary:
+	return _buildings
+
+
+## 获取建筑数量
+func get_building_count() -> int:
+	return _buildings.size()
+
+
+func _process(delta: float) -> void:
+	# 更新建造进度
+	_update_construction(delta)
+
+
+## 检查是否可以建造指定建筑
+func can_build(config_id: String, pos: Vector2i) -> bool:
+	var config := BuildingDatabase.get_building_config(config_id)
+	if not config:
+		return false
+
+	# 检查网格是否可放置
+	if not GridManager.can_place_building(pos, config.size):
+		return false
+
+	# 检查资源是否充足
+	if not config.has_build_cost():
+		return false
+
+	return true
+
+
+## 开始建造建筑
+func start_building(config_id: String, pos: Vector2i) -> BuildingInstance:
+	var config := BuildingDatabase.get_building_config(config_id)
+	if not config:
+		push_error("[BuildingManager] Building config not found: %s" % config_id)
+		return null
+
+	# 检查是否可以建造
+	if not can_build(config_id, pos):
+		push_warning("[BuildingManager] Cannot build %s at %s" % [config_id, pos])
+		return null
+
+	# 扣除建造成本
+	_deduct_build_cost(config)
+
+	# 创建建筑实例
+	var instance := BuildingInstanceScript.create(config_id, pos)
+
+	# 在网格上放置建筑
+	GridManager.place_building(instance.id, pos, config.size)
+
+	# 添加到建筑列表
+	_buildings[instance.id] = instance
+
+	# 如果建造时间为0，立即完成
+	if config.build_time <= 0:
+		_complete_construction(instance)
+	else:
+		# 添加到建造队列
+		_construction_queue.append(instance.id)
+		instance.is_under_construction = true
+
+	print("[BuildingManager] Started building %s at %s" % [config_id, pos])
+
+	# 发布建筑放置事件
+	EventSystem.publish(GameEvents.BUILDING_PLACED, instance)
+
+	return instance
+
+
+## 完成建造
+func _complete_construction(instance: BuildingInstance) -> void:
+	instance.is_under_construction = false
+	instance.construction_progress = 1.0
+	instance.is_active = true
+
+	_construction_queue.erase(instance.id)
+
+	print("[BuildingManager] Construction completed: %s" % instance.config_id)
+
+	# 发布建造完成事件
+	EventSystem.publish(GameEvents.BUILDING_COMPLETED, instance)
+
+
+## 更新建造进度
+func _update_construction(delta: float) -> void:
+	var completed_buildings: Array = []
+
+	for building_id in _construction_queue:
+		if _buildings.has(building_id):
+			var instance: BuildingInstance = _buildings[building_id]
+			var config := BuildingDatabase.get_building_config(instance.config_id)
+
+			if config:
+				# 计算建造速度（考虑地形加成）
+				var build_speed: float = 1.0
+				var tile := GridManager.get_tile_at(instance.position)
+				if tile:
+					build_speed = tile.build_speed_bonus
+
+				# 更新建造进度
+				instance.construction_progress += (delta / config.build_time) * build_speed
+
+				if instance.construction_progress >= 1.0:
+					completed_buildings.append(building_id)
+
+	# 完成建造
+	for building_id in completed_buildings:
+		if _buildings.has(building_id):
+			_complete_construction(_buildings[building_id])
+
+
+## 升级建筑
+func upgrade_building(building_id: String) -> bool:
+	if not _buildings.has(building_id):
+		push_warning("[BuildingManager] Building not found: %s" % building_id)
+		return false
+
+	var instance: BuildingInstance = _buildings[building_id]
+	var config := BuildingDatabase.get_building_config(instance.config_id)
+
+	if not config:
+		return false
+
+	# 检查是否可以升级
+	if instance.level >= config.max_level:
+		push_warning("[BuildingManager] Building %s already at max level" % building_id)
+		return false
+
+	# 获取升级配置
+	var upgrade_config := config.get_upgrade_config(instance.level + 1)
+	if upgrade_config.is_empty():
+		return false
+
+	# 检查升级资源
+	if not _has_upgrade_cost(upgrade_config):
+		push_warning("[BuildingManager] Not enough resources to upgrade %s" % building_id)
+		return false
+
+	# 扣除升级资源
+	_deduct_upgrade_cost(upgrade_config)
+
+	# 执行升级
+	instance.level += 1
+
+	print("[BuildingManager] Building %s upgraded to level %d" % [building_id, instance.level])
+
+	# 发布升级事件
+	EventSystem.publish(GameEvents.BUILDING_UPGRADED, instance)
+
+	return true
+
+
+## 拆除建筑
+func demolish_building(building_id: String) -> bool:
+	if not _buildings.has(building_id):
+		push_warning("[BuildingManager] Building not found: %s" % building_id)
+		return false
+
+	var instance: BuildingInstance = _buildings[building_id]
+	var config := BuildingDatabase.get_building_config(instance.config_id)
+
+	# 从建造队列中移除
+	_construction_queue.erase(building_id)
+
+	# 从网格中移除
+	GridManager.remove_building(building_id)
+
+	# 返还部分建造资源（50%）
+	if config:
+		_refund_build_cost(config, 0.5)
+
+	# 从建筑列表中移除
+	_buildings.erase(building_id)
+
+	print("[BuildingManager] Building %s demolished" % building_id)
+
+	# 发布拆除事件
+	EventSystem.publish(GameEvents.BUILDING_REMOVED, instance)
+
+	return true
+
+
+## 获取建筑实例
+func get_building(building_id: String) -> BuildingInstance:
+	if _buildings.has(building_id):
+		return _buildings[building_id]
+	return null
+
+
+## 获取指定位置的建筑
+func get_building_at(pos: Vector2i) -> BuildingInstance:
+	for building in _buildings.values():
+		if building.position == pos:
+			return building
+	return null
+
+
+## 获取指定类型的所有建筑
+func get_buildings_by_category(category: Constants.BuildingCategory) -> Array:
+	var result: Array = []
+	for building in _buildings.values():
+		var config := BuildingDatabase.get_building_config(building.config_id)
+		if config and config.category == category:
+			result.append(building)
+	return result
+
+
+## 检查是否有足够的建造资源
+func _has_build_cost(config: BuildingData) -> bool:
+	return config.has_build_cost()
+
+
+## 扣除建造资源
+func _deduct_build_cost(config: BuildingData) -> void:
+	var cost_dict := config.get_build_cost_dict()
+	for resource_id in cost_dict:
+		ResourceManager.remove_resource(resource_id, cost_dict[resource_id])
+
+
+## 返还建造资源
+func _refund_build_cost(config: BuildingData, refund_rate: float) -> void:
+	var cost_dict := config.get_build_cost_dict()
+	for resource_id in cost_dict:
+		var refund_amount: int = floori(cost_dict[resource_id] * refund_rate)
+		ResourceManager.add_resource(resource_id, refund_amount)
+
+
+## 检查是否有足够的升级资源
+func _has_upgrade_cost(upgrade_config: Dictionary) -> bool:
+	var costs: Array = upgrade_config.get("cost", [])
+	for cost in costs:
+		var resource_id: String = cost.get("resource_id", "")
+		var amount: int = cost.get("amount", 0)
+		if ResourceManager.get_resource_amount(resource_id) < amount:
+			return false
+	return true
+
+
+## 扣除升级资源
+func _deduct_upgrade_cost(upgrade_config: Dictionary) -> void:
+	var costs: Array = upgrade_config.get("cost", [])
+	for cost in costs:
+		var resource_id: String = cost.get("resource_id", "")
+		var amount: int = cost.get("amount", 0)
+		ResourceManager.remove_resource(resource_id, amount)
+
+
+## 获取所有建筑数组（用于存档）
+func get_all_buildings_array() -> Array:
+	var result: Array = []
+	for building in _buildings.values():
+		result.append(building.to_dict())
+	return result
+
+
+## 从存档数据加载
+func load_from_array(data: Array) -> void:
+	_buildings.clear()
+	_construction_queue.clear()
+
+	for building_dict in data:
+		var instance := BuildingInstanceScript.from_dict(building_dict)
+		_buildings[instance.id] = instance
+
+		# 在网格上放置建筑
+		var config := BuildingDatabase.get_building_config(instance.config_id)
+		if config:
+			GridManager.place_building(instance.id, instance.position, config.size)
+
+		# 如果正在建造中，添加到建造队列
+		if instance.is_under_construction:
+			_construction_queue.append(instance.id)
+
+	print("[BuildingManager] Loaded %d buildings" % _buildings.size())

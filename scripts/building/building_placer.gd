@@ -1,0 +1,199 @@
+extends Node3D
+## 建筑放置器 - 处理建筑放置的交互逻辑
+
+# 放置设置
+@export var valid_material: Material
+@export var invalid_material: Material
+
+# 当前状态
+var is_placing: bool = false
+var current_config_id: String = ""
+var current_config: BuildingData = null
+var preview_object: Node3D = null
+var current_grid_position: Vector2i = Vector2i.ZERO
+var can_place: bool = false
+
+# 引用
+var _camera: Camera3D
+
+
+func _ready() -> void:
+	_camera = get_viewport().get_camera_3d()
+
+
+func _process(_delta: float) -> void:
+	if not is_placing:
+		return
+
+	# 更新预览位置
+	_update_preview_position()
+
+	# 检测点击
+	if Input.is_action_just_pressed("confirm"):
+		if can_place:
+			_place_building()
+
+	# 取消放置
+	if Input.is_action_just_pressed("cancel") or Input.is_action_just_pressed("right_click"):
+		cancel_placement()
+
+
+## 开始放置建筑
+func start_placement(config_id: String) -> void:
+	var config := BuildingDatabase.get_building_config(config_id)
+	if not config:
+		push_error("[BuildingPlacer] Building config not found: %s" % config_id)
+		return
+
+	current_config_id = config_id
+	current_config = config
+	is_placing = true
+
+	# 创建预览对象
+	_create_preview_object()
+
+	print("[BuildingPlacer] Started placing: %s" % config.building_name)
+
+
+## 取消放置
+func cancel_placement() -> void:
+	is_placing = false
+	current_config_id = ""
+	current_config = null
+
+	# 销毁预览对象
+	if preview_object:
+		preview_object.queue_free()
+		preview_object = null
+
+	print("[BuildingPlacer] Placement cancelled")
+
+
+## 创建预览对象
+func _create_preview_object() -> void:
+	if preview_object:
+		preview_object.queue_free()
+
+	if current_config.prefab:
+		preview_object = current_config.prefab.instantiate()
+		preview_object.name = "BuildingPreview"
+		add_child(preview_object)
+
+		# 禁用碰撞体
+		for child in preview_object.get_children():
+			if child is CollisionShape3D or child is StaticBody3D:
+				child.set_deferred("disabled", true)
+
+		# 设置为半透明
+		_set_preview_material(valid_material)
+	else:
+		# 如果没有预制体，创建一个占位方块
+		var mesh_instance := MeshInstance3D.new()
+		var box_mesh := BoxMesh.new()
+		var size_value: int = current_config.size + 1
+		var cell_size: float = Constants.CELL_SIZE
+		box_mesh.size = Vector3(
+			size_value * cell_size * 0.9,
+			cell_size * 0.5,
+			size_value * cell_size * 0.9
+		)
+		mesh_instance.mesh = box_mesh
+		preview_object = mesh_instance
+		add_child(preview_object)
+
+		# 设置材质
+		_set_preview_material(valid_material)
+
+
+## 更新预览位置
+func _update_preview_position() -> void:
+	if not _camera:
+		return
+
+	var viewport := _camera.get_viewport()
+	var mouse_pos := viewport.get_mouse_position()
+	var ray_origin := _camera.project_ray_origin(mouse_pos)
+	var ray_direction := _camera.project_ray_normal(mouse_pos)
+
+	var space_state := _camera.get_world_3d().direct_space_state
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 1000)
+	var result := space_state.intersect_ray(query)
+
+	if result:
+		# 转换为网格坐标
+		current_grid_position = GridManager.world_to_grid(result.position)
+
+		# 对齐到网格中心
+		var world_pos := GridManager.grid_to_world(current_grid_position)
+		var size_value: int = current_config.size + 1
+		var cell_size: float = Constants.CELL_SIZE
+		world_pos.x += (size_value * cell_size) / 2.0 - cell_size / 2.0
+		world_pos.z += (size_value * cell_size) / 2.0 - cell_size / 2.0
+
+		preview_object.position = world_pos
+
+		# 检查是否可以放置
+		can_place = BuildingManager.can_build(current_config_id, current_grid_position)
+
+		# 更新预览材质
+		_set_preview_material(valid_material if can_place else invalid_material)
+
+
+## 设置预览材质
+func _set_preview_material(material: Material) -> void:
+	if not material or not preview_object:
+		return
+
+	if preview_object is MeshInstance3D:
+		preview_object.material_override = material
+	else:
+		for child in preview_object.get_children():
+			if child is MeshInstance3D:
+				child.material_override = material
+
+
+## 放置建筑
+func _place_building() -> void:
+	var instance := BuildingManager.start_building(current_config_id, current_grid_position)
+
+	if instance:
+		print("[BuildingPlacer] Building placed: %s at %s" % [current_config_id, current_grid_position])
+
+		# 销毁预览对象
+		if preview_object:
+			preview_object.queue_free()
+			preview_object = null
+
+		# 实例化实际建筑对象
+		_spawn_building_object(instance)
+
+		# 继续放置（如果按住Shift）
+		if not Input.is_key_pressed(KEY_SHIFT):
+			is_placing = false
+			current_config_id = ""
+			current_config = null
+
+
+## 生成建筑对象
+func _spawn_building_object(instance: BuildingInstance) -> void:
+	var config := BuildingDatabase.get_building_config(instance.config_id)
+	if not config or not config.prefab:
+		return
+
+	# 计算世界位置
+	var world_pos := GridManager.grid_to_world(instance.position)
+	var size_value: int = config.size + 1
+	var cell_size: float = Constants.CELL_SIZE
+	world_pos.x += (size_value * cell_size) / 2.0 - cell_size / 2.0
+	world_pos.z += (size_value * cell_size) / 2.0 - cell_size / 2.0
+
+	# 实例化建筑
+	var building_obj := config.prefab.instantiate()
+	building_obj.name = "Building_%s" % instance.id
+	building_obj.position = world_pos
+	add_child(building_obj)
+
+	# 添加建筑组件
+	var building_component := BuildingObject.new()
+	building_component.initialize(instance)
+	building_obj.add_child(building_component)

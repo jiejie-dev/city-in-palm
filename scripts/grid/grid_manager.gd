@@ -1,0 +1,287 @@
+extends Node
+## 网格管理器 - 管理整个游戏地图的网格系统
+
+const TileDataScript = preload("res://scripts/grid/tile_data.gd")
+
+# 网格设置
+var grid_width: int = Constants.INITIAL_GRID_SIZE
+var grid_height: int = Constants.INITIAL_GRID_SIZE
+
+# 地形生成设置
+var forest_density: float = 0.2
+var mountain_density: float = 0.1
+var water_density: float = 0.05
+var seed_value: int = 0
+
+# 网格数据
+var _grid: Array = []  # 二维数组 [x][y]
+var _building_positions: Dictionary = {}  # building_id -> Vector2i
+
+
+## 初始化网格
+func initialize_grid() -> void:
+	initialize_grid_with_size(grid_width, grid_height)
+
+
+## 初始化指定大小的网格
+func initialize_grid_with_size(width: int, height: int) -> void:
+	grid_width = width
+	grid_height = height
+
+	# 初始化网格数组
+	_grid.clear()
+	_grid.resize(width)
+
+	for x in range(width):
+		_grid[x] = []
+		_grid[x].resize(height)
+		for y in range(height):
+			_grid[x][y] = TileDataScript.create(Vector2i(x, y), Constants.TileType.PLAIN)
+
+	# 生成地形
+	_generate_terrain()
+
+	print("[GridManager] Grid initialized: %dx%d" % [width, height])
+
+
+## 生成地形
+func _generate_terrain() -> void:
+	if seed_value == 0:
+		seed_value = randi()
+
+	# 使用柏林噪声生成地形
+	var offset_x: float = randf_range(0.0, 9999.0)
+	var offset_y: float = randf_range(0.0, 9999.0)
+
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var noise_value: float = _get_noise(x, y, offset_x, offset_y)
+			var tile_type: Constants.TileType = _determine_tile_type(noise_value, x, y)
+			_grid[x][y] = TileDataScript.create(Vector2i(x, y), tile_type)
+
+	# 确保中心区域是平原（玩家起始位置）
+	_ensure_start_position()
+
+
+## 获取噪声值
+func _get_noise(x: int, y: int, offset_x: float, offset_y: float) -> float:
+	return sin((x + offset_x) * 0.1) * cos((y + offset_y) * 0.1) * 0.5 + 0.5
+
+
+## 根据噪声值确定地形类型
+func _determine_tile_type(noise_value: float, _x: int, _y: int) -> Constants.TileType:
+	# 水域 - 低洼区域
+	if noise_value < water_density:
+		return Constants.TileType.WATER
+
+	# 山地 - 高海拔区域
+	if noise_value > 1.0 - mountain_density:
+		return Constants.TileType.MOUNTAIN
+
+	# 森林 - 中等区域
+	if noise_value > 0.4 and noise_value < 0.4 + forest_density:
+		return Constants.TileType.FOREST
+
+	# 农田 - 森林附近
+	if noise_value > 0.35 and noise_value < 0.4:
+		return Constants.TileType.FARMLAND
+
+	# 平原 - 其他区域
+	return Constants.TileType.PLAIN
+
+
+## 确保起始位置是平原
+func _ensure_start_position() -> void:
+	var center_x: int = grid_width / 2
+	var center_y: int = grid_height / 2
+	var clear_radius: int = 5
+
+	for x in range(center_x - clear_radius, center_x + clear_radius + 1):
+		for y in range(center_y - clear_radius, center_y + clear_radius + 1):
+			if is_valid_position(x, y):
+				_grid[x][y] = TileDataScript.create(Vector2i(x, y), Constants.TileType.PLAIN)
+
+
+## 检查位置是否有效
+func is_valid_position(x: int, y: int) -> bool:
+	return x >= 0 and x < grid_width and y >= 0 and y < grid_height
+
+
+## 检查网格位置是否有效
+func is_valid_grid_position(pos: Vector2i) -> bool:
+	return is_valid_position(pos.x, pos.y)
+
+
+## 获取指定位置的地块数据
+func get_tile(x: int, y: int) -> GridTileData:
+	if not is_valid_position(x, y):
+		return null
+	return _grid[x][y]
+
+
+## 获取指定位置的地块数据
+func get_tile_at(pos: Vector2i) -> GridTileData:
+	return get_tile(pos.x, pos.y)
+
+
+## 从世界坐标获取地块数据
+func get_tile_from_world(world_pos: Vector3) -> GridTileData:
+	var grid_pos := world_to_grid(world_pos)
+	return get_tile_at(grid_pos)
+
+
+## 世界坐标转网格坐标
+func world_to_grid(world_pos: Vector3) -> Vector2i:
+	return Vector2i(
+		floori(world_pos.x / Constants.CELL_SIZE),
+		floori(world_pos.z / Constants.CELL_SIZE)
+	)
+
+
+## 网格坐标转世界坐标
+func grid_to_world(grid_pos: Vector2i) -> Vector3:
+	return Vector3(
+		grid_pos.x * Constants.CELL_SIZE,
+		0.0,
+		grid_pos.y * Constants.CELL_SIZE
+	)
+
+
+## 检查是否可以在指定位置放置建筑
+func can_place_building(pos: Vector2i, size: Constants.BuildingSize) -> bool:
+	# 检查起始位置
+	var start_tile := get_tile_at(pos)
+	if start_tile == null or not start_tile.can_place_building(size):
+		return false
+
+	# 检查建筑覆盖的所有格子
+	var size_value: int = size + 1
+	for x in range(pos.x, pos.x + size_value):
+		for y in range(pos.y, pos.y + size_value):
+			var tile := get_tile(x, y)
+			if tile == null or not tile.can_build:
+				return false
+
+	return true
+
+
+## 放置建筑
+func place_building(building_id: String, pos: Vector2i, size: Constants.BuildingSize) -> bool:
+	if not can_place_building(pos, size):
+		return false
+
+	var size_value: int = size + 1
+	for x in range(pos.x, pos.x + size_value):
+		for y in range(pos.y, pos.y + size_value):
+			get_tile(x, y).place_building(building_id)
+
+	_building_positions[building_id] = pos
+
+	print("[GridManager] Building %s placed at %s" % [building_id, pos])
+	return true
+
+
+## 移除建筑
+func remove_building(building_id: String) -> bool:
+	if not _building_positions.has(building_id):
+		push_warning("[GridManager] Building not found: %s" % building_id)
+		return false
+
+	var pos: Vector2i = _building_positions[building_id]
+
+	# 清除该位置的建筑标记
+	var tile := get_tile_at(pos)
+	if tile:
+		tile.remove_building()
+
+	_building_positions.erase(building_id)
+
+	print("[GridManager] Building %s removed from %s" % [building_id, pos])
+	return true
+
+
+## 获取建筑位置
+func get_building_position(building_id: String) -> Variant:
+	if _building_positions.has(building_id):
+		return _building_positions[building_id]
+	return null
+
+
+## 获取指定区域内的所有地块
+func get_tiles_in_area(center: Vector2i, radius: int) -> Array:
+	var tiles: Array = []
+
+	for x in range(center.x - radius, center.x + radius + 1):
+		for y in range(center.y - radius, center.y + radius + 1):
+			var tile := get_tile(x, y)
+			if tile:
+				tiles.append(tile)
+
+	return tiles
+
+
+## 获取指定类型的所有地块
+func get_tiles_by_type(tile_type: Constants.TileType) -> Array:
+	var tiles: Array = []
+
+	for x in range(grid_width):
+		for y in range(grid_height):
+			if _grid[x][y].type == tile_type:
+				tiles.append(_grid[x][y])
+
+	return tiles
+
+
+## 获取两个位置之间的距离
+func get_distance(a: Vector2i, b: Vector2i) -> float:
+	return sqrt(pow(a.x - b.x, 2) + pow(a.y - b.y, 2))
+
+
+## 获取指定位置周围指定类型的地块数量
+func get_nearby_tile_count(center: Vector2i, tile_type: Constants.TileType, radius: int) -> int:
+	var count: int = 0
+
+	for x in range(center.x - radius, center.x + radius + 1):
+		for y in range(center.y - radius, center.y + radius + 1):
+			var tile := get_tile(x, y)
+			if tile and tile.type == tile_type:
+				count += 1
+
+	return count
+
+
+## 获取网格存档数据
+func get_grid_save_data() -> Dictionary:
+	var tiles_data: Array = []
+
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var tile: GridTileData = _grid[x][y]
+			# 只保存非默认地形或有建筑的地块
+			if tile.type != Constants.TileType.PLAIN or tile.building_id != "":
+				tiles_data.append(tile.to_dict())
+
+	return {
+		"width": grid_width,
+		"height": grid_height,
+		"seed": seed_value,
+		"tiles": tiles_data
+	}
+
+
+## 从存档数据加载
+func load_from_dict(data: Dictionary) -> void:
+	var width: int = data.get("width", Constants.INITIAL_GRID_SIZE)
+	var height: int = data.get("height", Constants.INITIAL_GRID_SIZE)
+	seed_value = data.get("seed", 0)
+
+	initialize_grid_with_size(width, height)
+
+	# 应用保存的地块数据
+	var tiles_data: Array = data.get("tiles", [])
+	for tile_dict in tiles_data:
+		var tile := TileDataScript.from_dict(tile_dict)
+		if is_valid_grid_position(tile.position):
+			_grid[tile.position.x][tile.position.y] = tile
+			if tile.building_id != "":
+				_building_positions[tile.building_id] = tile.position

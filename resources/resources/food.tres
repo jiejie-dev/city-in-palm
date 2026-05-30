@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "food"
+display_name = "食物"
+description = "维持人口的基本需求"
+type = 0
+base_price = 3.0
+min_price = 0.9
+max_price = 9.0
+price_volatility = 0.15
+default_max_storage = 3000
+is_tradeable = true
+is_storable = true

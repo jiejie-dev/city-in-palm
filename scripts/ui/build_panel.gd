@@ -1,0 +1,118 @@
+extends PanelContainer
+## 建造面板 - 建筑选择界面
+
+@onready var category_tabs: TabContainer = %CategoryTabs
+@onready var building_list: VBoxContainer = %BuildingList
+@onready var building_info: VBoxContainer = %BuildingInfo
+@onready var close_button: Button = %CloseButton
+
+var selected_building: BuildingData = null
+
+
+func _ready() -> void:
+	close_button.pressed.connect(_on_close)
+	_populate_categories()
+
+
+## 填充建筑分类
+func _populate_categories() -> void:
+	var categories := [
+		{"name": "住宅", "category": Constants.BuildingCategory.RESIDENTIAL},
+		{"name": "商业", "category": Constants.BuildingCategory.COMMERCIAL},
+		{"name": "工业", "category": Constants.BuildingCategory.INDUSTRIAL},
+		{"name": "服务", "category": Constants.BuildingCategory.SERVICE},
+		{"name": "基础", "category": Constants.BuildingCategory.INFRASTRUCTURE},
+		{"name": "特殊", "category": Constants.BuildingCategory.SPECIAL}
+	]
+
+	for cat_info in categories:
+		var tab := VBoxContainer.new()
+		tab.name = cat_info["name"]
+		category_tabs.add_child(tab)
+
+		# 获取该分类的建筑
+		var buildings := BuildingDatabase.get_buildings_by_category(cat_info["category"])
+
+		for building in buildings:
+			var btn := Button.new()
+			btn.text = building.building_name
+			btn.custom_minimum_size = Vector2(200, 40)
+			btn.pressed.connect(_on_building_selected.bind(building))
+			tab.add_child(btn)
+
+
+## 选择建筑
+func _on_building_selected(building: BuildingData) -> void:
+	selected_building = building
+	_show_building_info(building)
+
+
+## 显示建筑信息
+func _show_building_info(building: BuildingData) -> void:
+	# 清除现有信息
+	for child in building_info.get_children():
+		child.queue_free()
+
+	# 建筑名称
+	var name_label := Label.new()
+	name_label.text = building.building_name
+	name_label.add_theme_font_size_override("font_size", 24)
+	building_info.add_child(name_label)
+
+	# 建筑描述
+	var desc_label := Label.new()
+	desc_label.text = building.description
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	building_info.add_child(desc_label)
+
+	# 建造成本
+	var cost_label := Label.new()
+	cost_label.text = "建造成本:"
+	cost_label.add_theme_font_size_override("font_size", 16)
+	building_info.add_child(cost_label)
+
+	for cost in building.build_cost:
+		var resource_id: String = cost.get("resource_id", "")
+		var amount: int = cost.get("amount", 0)
+		var current: int = ResourceManager.get_resource_amount(resource_id)
+
+		var cost_item := Label.new()
+		cost_item.text = "  %s: %d (拥有: %d)" % [resource_id, amount, current]
+		cost_item.add_theme_font_size_override("font_size", 14)
+
+		# 如果资源不足，显示红色
+		if current < amount:
+			cost_item.modulate = Color.RED
+
+		building_info.add_child(cost_item)
+
+	# 建造时间
+	var time_label := Label.new()
+	time_label.text = "建造时间: %.1f秒" % building.build_time
+	time_label.add_theme_font_size_override("font_size", 14)
+	building_info.add_child(time_label)
+
+	# 建造按钮
+	var build_btn := Button.new()
+	build_btn.text = "建造"
+	build_btn.custom_minimum_size = Vector2(200, 50)
+	build_btn.pressed.connect(_on_build_pressed)
+	building_info.add_child(build_btn)
+
+	# 检查是否可以建造
+	build_btn.disabled = not building.has_build_cost()
+
+
+## 点击建造
+func _on_build_pressed() -> void:
+	if selected_building:
+		# 开始放置建筑
+		var placer := get_node_or_null("/root/GameScene/BuildingPlacer")
+		if placer:
+			placer.start_placement(selected_building.id)
+		hide()
+
+
+## 关闭面板
+func _on_close() -> void:
+	hide()

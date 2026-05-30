@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wood"
+display_name = "木材"
+description = "基础建筑材料，用于建造和加工"
+type = 0
+base_price = 5.0
+min_price = 1.5
+max_price = 15.0
+price_volatility = 0.1
+default_max_storage = 2000
+is_tradeable = true
+is_storable = true

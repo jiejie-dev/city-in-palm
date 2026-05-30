@@ -1,0 +1,165 @@
+extends Node3D
+## 网格可视化系统 - 显示地面网格和地形颜色
+
+@export var cell_size: float = Constants.CELL_SIZE
+@export var show_grid_lines: bool = true
+@export var show_terrain_colors: bool = true
+
+# 地形颜色
+var terrain_colors: Dictionary = {
+	Constants.TileType.PLAIN: Color(0.4, 0.6, 0.3),      # 绿色平原
+	Constants.TileType.FOREST: Color(0.2, 0.5, 0.2),      # 深绿森林
+	Constants.TileType.MOUNTAIN: Color(0.5, 0.45, 0.4),   # 灰色山地
+	Constants.TileType.WATER: Color(0.2, 0.4, 0.8),       # 蓝色水域
+	Constants.TileType.FARMLAND: Color(0.6, 0.5, 0.3),    # 褐色农田
+	Constants.TileType.ROAD: Color(0.4, 0.4, 0.4),        # 灰色道路
+	Constants.TileType.BUILDING: Color(0.6, 0.6, 0.6),    # 浅灰建筑
+}
+
+var _mesh_instance: MeshInstance3D
+var _grid_mesh: ArrayMesh
+
+
+func _ready() -> void:
+	# 订阅网格初始化事件
+	EventSystem.subscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
+
+	# 创建网格可视化
+	_create_grid_visualization()
+
+
+## 游戏状态变更回调
+func _on_game_state_changed(data) -> void:
+	if data == Constants.GameState.PLAYING:
+		_create_grid_visualization()
+
+
+## 创建网格可视化
+func _create_grid_visualization() -> void:
+	# 清除旧的可视化
+	if _mesh_instance:
+		_mesh_instance.queue_free()
+
+	_mesh_instance = MeshInstance3D.new()
+	add_child(_mesh_instance)
+
+	# 创建地面网格
+	_create_terrain_mesh()
+
+	# 创建网格线
+	if show_grid_lines:
+		_create_grid_lines()
+
+
+## 创建地形网格
+func _create_terrain_mesh() -> void:
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	# 只渲染一定范围内的网格（性能优化）
+	var render_distance := 50
+	var center_x := GridManager.grid_width / 2
+	var center_y := GridManager.grid_height / 2
+
+	for x in range(maxi(0, center_x - render_distance), mini(GridManager.grid_width, center_x + render_distance)):
+		for y in range(maxi(0, center_y - render_distance), mini(GridManager.grid_height, center_y + render_distance)):
+			var tile := GridManager.get_tile(x, y)
+			if tile:
+				_add_tile_to_mesh(surface_tool, x, y, tile)
+
+	surface_tool.generate_normals()
+	_grid_mesh = surface_tool.commit()
+	_mesh_instance.mesh = _grid_mesh
+
+
+## 添加地块到网格
+func _add_tile_to_mesh(surface_tool: SurfaceTool, x: int, y: int, tile: GridTileData) -> void:
+	var color: Color = terrain_colors.get(tile.type, Color.WHITE)
+	var pos := Vector3(x * cell_size, 0, y * cell_size)
+
+	# 添加一个四边形（两个三角形）
+	# 顶点1 - 左上
+	surface_tool.set_color(color)
+	surface_tool.add_vertex(pos)
+
+	# 顶点2 - 右上
+	surface_tool.set_color(color)
+	surface_tool.add_vertex(pos + Vector3(cell_size, 0, 0))
+
+	# 顶点3 - 右下
+	surface_tool.set_color(color)
+	surface_tool.add_vertex(pos + Vector3(cell_size, 0, cell_size))
+
+	# 顶点4 - 左下
+	surface_tool.set_color(color)
+	surface_tool.add_vertex(pos + Vector3(0, 0, cell_size))
+
+	# 第一个三角形
+	var base_index := (x * GridManager.grid_height + y) * 4
+	surface_tool.add_index(base_index)
+	surface_tool.add_index(base_index + 1)
+	surface_tool.add_index(base_index + 2)
+
+	# 第二个三角形
+	surface_tool.add_index(base_index)
+	surface_tool.add_index(base_index + 2)
+	surface_tool.add_index(base_index + 3)
+
+
+## 创建网格线
+func _create_grid_lines() -> void:
+	var immediate_mesh := ImmediateMesh.new()
+	var mesh_instance := MeshInstance3D.new()
+
+	immediate_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+
+	var line_color := Color(0.3, 0.3, 0.3, 0.5)
+	var render_distance := 50
+	var center_x := GridManager.grid_width / 2
+	var center_y := GridManager.grid_height / 2
+
+	# 水平线
+	for y in range(maxi(0, center_y - render_distance), mini(GridManager.grid_height, center_y + render_distance) + 1):
+		var start := Vector3(
+			maxi(0, center_x - render_distance) * cell_size,
+			0.01,
+			y * cell_size
+		)
+		var end := Vector3(
+			mini(GridManager.grid_width, center_x + render_distance) * cell_size,
+			0.01,
+			y * cell_size
+		)
+		immediate_mesh.surface_add_vertex(start)
+		immediate_mesh.surface_add_vertex(end)
+
+	# 垂直线
+	for x in range(maxi(0, center_x - render_distance), mini(GridManager.grid_width, center_x + render_distance) + 1):
+		var start := Vector3(
+			x * cell_size,
+			0.01,
+			maxi(0, center_y - render_distance) * cell_size
+		)
+		var end := Vector3(
+			x * cell_size,
+			0.01,
+			mini(GridManager.grid_height, center_y + render_distance) * cell_size
+		)
+		immediate_mesh.surface_add_vertex(start)
+		immediate_mesh.surface_add_vertex(end)
+
+	immediate_mesh.surface_end()
+
+	mesh_instance.mesh = immediate_mesh
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = line_color
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh_instance.material_override = material
+
+	add_child(mesh_instance)
+
+
+## 刷新网格可视化
+func refresh() -> void:
+	_create_grid_visualization()
