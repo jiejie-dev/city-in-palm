@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "water"
+display_name = "水资源"
+description = "维持城市运转和人口生存的基本资源"
+type = 0
+base_price = 2.0
+min_price = 0.6
+max_price = 6.0
+price_volatility = 0.1
+default_max_storage = 2000
+is_tradeable = true
+is_storable = true
