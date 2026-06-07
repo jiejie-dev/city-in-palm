@@ -49,17 +49,17 @@
 ```csharp
 public class BuildingArtSpec
 {
-    // 1×1 建筑 (10m × 10m)
-    public static readonly Vector3 SmallSize = new Vector3(10, 10, 10);
+	// 1×1 建筑 (10m × 10m)
+	public static readonly Vector3 SmallSize = new Vector3(10, 10, 10);
 
-    // 2×2 建筑 (20m × 20m)
-    public static readonly Vector3 MediumSize = new Vector3(20, 20, 20);
+	// 2×2 建筑 (20m × 20m)
+	public static readonly Vector3 MediumSize = new Vector3(20, 20, 20);
 
-    // 3×3 建筑 (30m × 30m)
-    public static readonly Vector3 LargeSize = new Vector3(30, 30, 30);
+	// 3×3 建筑 (30m × 30m)
+	public static readonly Vector3 LargeSize = new Vector3(30, 30, 30);
 
-    // 4×4 建筑 (40m × 40m)
-    public static readonly Vector3 HugeSize = new Vector3(40, 40, 40);
+	// 4×4 建筑 (40m × 40m)
+	public static readonly Vector3 HugeSize = new Vector3(40, 40, 40);
 }
 ```
 
@@ -103,17 +103,17 @@ public class BuildingArtSpec
 ```csharp
 public class TerrainMaterial
 {
-    // 基础地形材质
-    public Material GrassMaterial;    // 草地
-    public Material DirtMaterial;     // 泥土
-    public Material RockMaterial;     // 岩石
-    public Material SandMaterial;     // 沙地
-    public Material WaterMaterial;    // 水面
+	// 基础地形材质
+	public Material GrassMaterial;    // 草地
+	public Material DirtMaterial;     // 泥土
+	public Material RockMaterial;     // 岩石
+	public Material SandMaterial;     // 沙地
+	public Material WaterMaterial;    // 水面
 
-    // 混合材质
-    public MaterialTransition GrassToDirt;
-    public MaterialTransition GrassToRock;
-    public MaterialTransition DirtToRock;
+	// 混合材质
+	public MaterialTransition GrassToDirt;
+	public MaterialTransition GrassToRock;
+	public MaterialTransition DirtToRock;
 }
 ```
 
@@ -133,11 +133,11 @@ public class TerrainMaterial
 ```csharp
 public enum CitizenType
 {
-    Worker,      // 工人
-    Resident,    // 居民
-    Merchant,    // 商人
-    Official,    // 官员
-    Tourist      // 游客
+	Worker,      // 工人
+	Resident,    // 居民
+	Merchant,    // 商人
+	Official,    // 官员
+	Tourist      // 游客
 }
 ```
 
@@ -160,24 +160,24 @@ public enum CitizenType
 ```csharp
 public class UIColorPalette
 {
-    // 主色调
-    public Color PrimaryBlue = new Color(0.2f, 0.5f, 0.8f);      // #3380CC
-    public Color PrimaryGreen = new Color(0.3f, 0.7f, 0.4f);     // #4DB366
-    public Color PrimaryGold = new Color(0.9f, 0.75f, 0.2f);     // #E6BF33
+	// 主色调
+	public Color PrimaryBlue = new Color(0.2f, 0.5f, 0.8f);      // #3380CC
+	public Color PrimaryGreen = new Color(0.3f, 0.7f, 0.4f);     // #4DB366
+	public Color PrimaryGold = new Color(0.9f, 0.75f, 0.2f);     // #E6BF33
 
-    // 辅助色
-    public Color SecondaryRed = new Color(0.9f, 0.3f, 0.3f);     // #E64D4D
-    public Color SecondaryOrange = new Color(0.95f, 0.6f, 0.2f); // #F29933
-    public Color SecondaryPurple = new Color(0.6f, 0.3f, 0.8f);  // #994DCC
+	// 辅助色
+	public Color SecondaryRed = new Color(0.9f, 0.3f, 0.3f);     // #E64D4D
+	public Color SecondaryOrange = new Color(0.95f, 0.6f, 0.2f); // #F29933
+	public Color SecondaryPurple = new Color(0.6f, 0.3f, 0.8f);  // #994DCC
 
-    // 中性色
-    public Color NeutralWhite = new Color(0.95f, 0.95f, 0.95f);  // #F2F2F2
-    public Color NeutralGray = new Color(0.6f, 0.6f, 0.6f);      // #999999
-    public Color NeutralDark = new Color(0.2f, 0.2f, 0.2f);      // #333333
+	// 中性色
+	public Color NeutralWhite = new Color(0.95f, 0.95f, 0.95f);  // #F2F2F2
+	public Color NeutralGray = new Color(0.6f, 0.6f, 0.6f);      // #999999
+	public Color NeutralDark = new Color(0.2f, 0.2f, 0.2f);      // #333333
 
-    // 背景色
-    public Color BackgroundLight = new Color(0.95f, 0.95f, 0.95f, 0.9f);
-    public Color BackgroundDark = new Color(0.15f, 0.15f, 0.15f, 0.95f);
+	// 背景色
+	public Color BackgroundLight = new Color(0.95f, 0.95f, 0.95f, 0.9f);
+	public Color BackgroundDark = new Color(0.15f, 0.15f, 0.15f, 0.95f);
 }
 ```
 
@@ -186,20 +186,20 @@ public class UIColorPalette
 ```csharp
 public class UIFontSpec
 {
-    // 标题字体
-    public Font TitleFont;        // 衬线字体，用于标题
-    public int TitleLarge = 36;   // 大标题
-    public int TitleMedium = 28;  // 中标题
-    public int TitleSmall = 22;   // 小标题
+	// 标题字体
+	public Font TitleFont;        // 衬线字体，用于标题
+	public int TitleLarge = 36;   // 大标题
+	public int TitleMedium = 28;  // 中标题
+	public int TitleSmall = 22;   // 小标题
 
-    // 正文字体
-    public Font BodyFont;         // 无衬线字体，用于正文
-    public int BodyLarge = 18;    // 大正文
-    public int BodyMedium = 16;   // 中正文
-    public int BodySmall = 14;    // 小正文
+	// 正文字体
+	public Font BodyFont;         // 无衬线字体，用于正文
+	public int BodyLarge = 18;    // 大正文
+	public int BodyMedium = 16;   // 中正文
+	public int BodySmall = 14;    // 小正文
 
-    // 数字字体
-    public Font NumberFont;       // 等宽字体，用于数字
+	// 数字字体
+	public Font NumberFont;       // 等宽字体，用于数字
 }
 ```
 
@@ -208,28 +208,28 @@ public class UIFontSpec
 ```csharp
 public class UIButtonStyle
 {
-    // 主要按钮
-    public Color PrimaryNormal = new Color(0.2f, 0.5f, 0.8f);
-    public Color PrimaryHover = new Color(0.3f, 0.6f, 0.9f);
-    public Color PrimaryPressed = new Color(0.1f, 0.4f, 0.7f);
-    public Color PrimaryDisabled = new Color(0.5f, 0.5f, 0.5f);
+	// 主要按钮
+	public Color PrimaryNormal = new Color(0.2f, 0.5f, 0.8f);
+	public Color PrimaryHover = new Color(0.3f, 0.6f, 0.9f);
+	public Color PrimaryPressed = new Color(0.1f, 0.4f, 0.7f);
+	public Color PrimaryDisabled = new Color(0.5f, 0.5f, 0.5f);
 
-    // 次要按钮
-    public Color SecondaryNormal = new Color(0.9f, 0.75f, 0.2f);
-    public Color SecondaryHover = new Color(0.95f, 0.8f, 0.3f);
-    public Color SecondaryPressed = new Color(0.85f, 0.7f, 0.15f);
+	// 次要按钮
+	public Color SecondaryNormal = new Color(0.9f, 0.75f, 0.2f);
+	public Color SecondaryHover = new Color(0.95f, 0.8f, 0.3f);
+	public Color SecondaryPressed = new Color(0.85f, 0.7f, 0.15f);
 
-    // 危险按钮
-    public Color DangerNormal = new Color(0.9f, 0.3f, 0.3f);
-    public Color DangerHover = new Color(0.95f, 0.4f, 0.4f);
-    public Color DangerPressed = new Color(0.85f, 0.2f, 0.2f);
+	// 危险按钮
+	public Color DangerNormal = new Color(0.9f, 0.3f, 0.3f);
+	public Color DangerHover = new Color(0.95f, 0.4f, 0.4f);
+	public Color DangerPressed = new Color(0.85f, 0.2f, 0.2f);
 
-    // 圆角
-    public float CornerRadius = 8f;
+	// 圆角
+	public float CornerRadius = 8f;
 
-    // 阴影
-    public Color ShadowColor = new Color(0, 0, 0, 0.3f);
-    public Vector2 ShadowOffset = new Vector2(2, -2);
+	// 阴影
+	public Color ShadowColor = new Color(0, 0, 0, 0.3f);
+	public Vector2 ShadowOffset = new Vector2(2, -2);
 }
 ```
 
@@ -242,21 +242,21 @@ public class UIButtonStyle
 ```csharp
 public class BuildingEffects
 {
-    // 建造动画
-    public ParticleSystem BuildParticles;     // 建造粒子
-    public AnimationCurve BuildScaleCurve;    // 建造缩放曲线
+	// 建造动画
+	public ParticleSystem BuildParticles;     // 建造粒子
+	public AnimationCurve BuildScaleCurve;    // 建造缩放曲线
 
-    // 升级特效
-    public ParticleSystem UpgradeParticles;   // 升级粒子
-    public Material UpgradeGlowMaterial;      // 升级发光材质
+	// 升级特效
+	public ParticleSystem UpgradeParticles;   // 升级粒子
+	public Material UpgradeGlowMaterial;      // 升级发光材质
 
-    // 生产特效
-    public ParticleSystem SmokeParticles;     // 烟囱烟雾
-    public ParticleSystem SparkParticles;     // 火花特效
+	// 生产特效
+	public ParticleSystem SmokeParticles;     // 烟囱烟雾
+	public ParticleSystem SparkParticles;     // 火花特效
 
-    // 拆除特效
-    public ParticleSystem DemolishParticles;  // 拆除灰尘
-    public Animation DemolishAnimation;       // 拆除动画
+	// 拆除特效
+	public ParticleSystem DemolishParticles;  // 拆除灰尘
+	public Animation DemolishAnimation;       // 拆除动画
 }
 ```
 
@@ -265,21 +265,21 @@ public class BuildingEffects
 ```csharp
 public class EnvironmentEffects
 {
-    // 天气效果
-    public ParticleSystem RainParticles;
-    public ParticleSystem SnowParticles;
-    public ParticleSystem FogEffect;
+	// 天气效果
+	public ParticleSystem RainParticles;
+	public ParticleSystem SnowParticles;
+	public ParticleSystem FogEffect;
 
-    // 时间效果
-    public Light SunLight;
-    public Material SkyboxMaterial;
-    public Gradient DayNightGradient;
+	// 时间效果
+	public Light SunLight;
+	public Material SkyboxMaterial;
+	public Gradient DayNightGradient;
 
-    // 季节效果
-    public Material SpringGrass;
-    public Material SummerGrass;
-    public Material AutumnGrass;
-    public Material WinterGrass;
+	// 季节效果
+	public Material SpringGrass;
+	public Material SummerGrass;
+	public Material AutumnGrass;
+	public Material WinterGrass;
 }
 ```
 
@@ -288,17 +288,17 @@ public class EnvironmentEffects
 ```csharp
 public class UIEffects
 {
-    // 资源变化特效
-    public GameObject ResourceGainEffect;     // 资源增加
-    public GameObject ResourceLossEffect;     // 资源减少
+	// 资源变化特效
+	public GameObject ResourceGainEffect;     // 资源增加
+	public GameObject ResourceLossEffect;     // 资源减少
 
-    // 成就特效
-    public GameObject AchievementEffect;      // 成就达成
-    public GameObject LevelUpEffect;          // 升级特效
+	// 成就特效
+	public GameObject AchievementEffect;      // 成就达成
+	public GameObject LevelUpEffect;          // 升级特效
 
-    // 交易特效
-    public GameObject TradeCompleteEffect;    // 交易完成
-    public GameObject CoinEffect;             // 金币特效
+	// 交易特效
+	public GameObject TradeCompleteEffect;    // 交易完成
+	public GameObject CoinEffect;             // 金币特效
 }
 ```
 
@@ -311,22 +311,22 @@ public class UIEffects
 ```csharp
 public class LightingSettings
 {
-    // 主光源（太阳）
-    public Light SunLight;
-    public Color SunColor = new Color(1f, 0.95f, 0.8f);
-    public float SunIntensity = 1.2f;
-    public Vector3 SunRotation = new Vector3(50, -30, 0);
+	// 主光源（太阳）
+	public Light SunLight;
+	public Color SunColor = new Color(1f, 0.95f, 0.8f);
+	public float SunIntensity = 1.2f;
+	public Vector3 SunRotation = new Vector3(50, -30, 0);
 
-    // 环境光
-    public Color AmbientColor = new Color(0.4f, 0.45f, 0.5f);
-    public float AmbientIntensity = 0.6f;
+	// 环境光
+	public Color AmbientColor = new Color(0.4f, 0.45f, 0.5f);
+	public float AmbientIntensity = 0.6f;
 
-    // 反射探针
-    public ReflectionProbe GlobalProbe;
-    public ReflectionProbe[] LocalProbes;
+	// 反射探针
+	public ReflectionProbe GlobalProbe;
+	public ReflectionProbe[] LocalProbes;
 
-    // 后处理
-    public PostProcessVolume PostProcess;
+	// 后处理
+	public PostProcessVolume PostProcess;
 }
 ```
 
@@ -335,22 +335,22 @@ public class LightingSettings
 ```csharp
 public class RenderPipelineSettings
 {
-    // 使用URP（Universal Render Pipeline）
-    public UniversalRenderPipelineAsset URPAsset;
+	// 使用URP（Universal Render Pipeline）
+	public UniversalRenderPipelineAsset URPAsset;
 
-    // 阴影设置
-    public ShadowResolution ShadowResolution = ShadowResolution._2048;
-    public float ShadowDistance = 200f;
-    public int ShadowCascadeCount = 4;
+	// 阴影设置
+	public ShadowResolution ShadowResolution = ShadowResolution._2048;
+	public float ShadowDistance = 200f;
+	public int ShadowCascadeCount = 4;
 
-    // 抗锯齿
-    public AntialiasingMode Antialiasing = AntialiasingMode.MSAA;
-    public int MSAASampleCount = 4;
+	// 抗锯齿
+	public AntialiasingMode Antialiasing = AntialiasingMode.MSAA;
+	public int MSAASampleCount = 4;
 
-    // 后处理
-    public bool EnableBloom = true;
-    public bool EnableAmbientOcclusion = true;
-    public bool EnableColorGrading = true;
+	// 后处理
+	public bool EnableBloom = true;
+	public bool EnableAmbientOcclusion = true;
+	public bool EnableColorGrading = true;
 }
 ```
 
@@ -363,23 +363,23 @@ public class RenderPipelineSettings
 ```csharp
 public class MusicManager : Singleton<MusicManager>
 {
-    public AudioClip MainMenuTheme;
-    public AudioClip GameplayTheme;
-    public AudioClip NightTheme;
-    public AudioClip CelebrationTheme;
+	public AudioClip MainMenuTheme;
+	public AudioClip GameplayTheme;
+	public AudioClip NightTheme;
+	public AudioClip CelebrationTheme;
 
-    public void PlayTheme(GameState state)
-    {
-        switch (state)
-        {
-            case GameState.MainMenu:
-                PlayMusic(MainMenuTheme);
-                break;
-            case GameState.Playing:
-                PlayMusic(GameplayTheme);
-                break;
-        }
-    }
+	public void PlayTheme(GameState state)
+	{
+		switch (state)
+		{
+			case GameState.MainMenu:
+				PlayMusic(MainMenuTheme);
+				break;
+			case GameState.Playing:
+				PlayMusic(GameplayTheme);
+				break;
+		}
+	}
 }
 ```
 
@@ -388,26 +388,26 @@ public class MusicManager : Singleton<MusicManager>
 ```csharp
 public class SoundEffects
 {
-    // 建筑音效
-    public AudioClip BuildSound;
-    public AudioClip UpgradeSound;
-    public AudioClip DemolishSound;
+	// 建筑音效
+	public AudioClip BuildSound;
+	public AudioClip UpgradeSound;
+	public AudioClip DemolishSound;
 
-    // UI音效
-    public AudioClip ButtonClick;
-    public AudioClip ButtonHover;
-    public AudioClip MenuOpen;
-    public AudioClip MenuClose;
+	// UI音效
+	public AudioClip ButtonClick;
+	public AudioClip ButtonHover;
+	public AudioClip MenuOpen;
+	public AudioClip MenuClose;
 
-    // 环境音效
-    public AudioClip[] AmbientSounds;
-    public AudioClip TrafficSound;
-    public AudioClip NatureSound;
+	// 环境音效
+	public AudioClip[] AmbientSounds;
+	public AudioClip TrafficSound;
+	public AudioClip NatureSound;
 
-    // 资源音效
-    public AudioClip CollectSound;
-    public AudioClip TradeSound;
-    public AudioClip CoinSound;
+	// 资源音效
+	public AudioClip CollectSound;
+	public AudioClip TradeSound;
+	public AudioClip CoinSound;
 }
 ```
 

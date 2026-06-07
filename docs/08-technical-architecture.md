@@ -95,12 +95,12 @@ extends Node
 static var _instance: Node
 
 func _enter_tree() -> void:
-    var script_name = get_script().resource_path.get_file().get_basename()
-    if _instance != null:
-        push_warning("Singleton '%s' already exists, removing duplicate." % script_name)
-        queue_free()
-        return
-    _instance = self
+	var script_name = get_script().resource_path.get_file().get_basename()
+	if _instance != null:
+		push_warning("Singleton '%s' already exists, removing duplicate." % script_name)
+		queue_free()
+		return
+	_instance = self
 ```
 
 ---
@@ -116,38 +116,38 @@ var _event_table: Dictionary = {}
 
 ## 订阅事件
 func subscribe(event_name: String, callback: Callable) -> void:
-    if not _event_table.has(event_name):
-        _event_table[event_name] = []
-    
-    if not _event_table[event_name].has(callback):
-        _event_table[event_name].append(callback)
+	if not _event_table.has(event_name):
+		_event_table[event_name] = []
+	
+	if not _event_table[event_name].has(callback):
+		_event_table[event_name].append(callback)
 
 ## 取消订阅事件
 func unsubscribe(event_name: String, callback: Callable) -> void:
-    if _event_table.has(event_name):
-        _event_table[event_name].erase(callback)
+	if _event_table.has(event_name):
+		_event_table[event_name].erase(callback)
 
 ## 发布事件
 func publish(event_name: String, data = null) -> void:
-    if _event_table.has(event_name):
-        # 使用副本避免迭代中修改
-        var handlers = _event_table[event_name].duplicate()
-        for callback in handlers:
-            if callback.is_valid():
-                if data != null:
-                    callback.call(data)
-                else:
-                    callback.call()
-            else:
-                push_warning("EventSystem: Invalid callback for event '%s'" % event_name)
+	if _event_table.has(event_name):
+		# 使用副本避免迭代中修改
+		var handlers = _event_table[event_name].duplicate()
+		for callback in handlers:
+			if callback.is_valid():
+				if data != null:
+					callback.call(data)
+				else:
+					callback.call()
+			else:
+				push_warning("EventSystem: Invalid callback for event '%s'" % event_name)
 
 ## 清除所有事件
 func clear_all() -> void:
-    _event_table.clear()
+	_event_table.clear()
 
 ## 清除指定事件
 func clear_event(event_name: String) -> void:
-    _event_table.erase(event_name)
+	_event_table.erase(event_name)
 ```
 
 ---
@@ -160,11 +160,11 @@ extends Node
 
 # 游戏状态枚举
 enum GameState {
-    MAIN_MENU,
-    LOADING,
-    PLAYING,
-    PAUSED,
-    BUILDING
+	MAIN_MENU,
+	LOADING,
+	PLAYING,
+	PAUSED,
+	BUILDING
 }
 
 # 游戏状态
@@ -178,89 +178,89 @@ var auto_save_interval: float = 300.0  # 5分钟
 var _auto_save_timer: float = 0.0
 
 func _ready() -> void:
-    Engine.max_fps = 60
+	Engine.max_fps = 60
 
 func _process(delta: float) -> void:
-    match current_state:
-        GameState.PLAYING:
-            _update_playing(delta)
-        GameState.PAUSED:
-            pass  # 暂停时不更新
+	match current_state:
+		GameState.PLAYING:
+			_update_playing(delta)
+		GameState.PAUSED:
+			pass  # 暂停时不更新
 
 ## 游戏进行中的更新
 func _update_playing(delta: float) -> void:
-    game_time += delta * time_scale
-    
-    # 更新各个系统
-    _update_systems(delta)
-    
-    # 自动存档
-    if auto_save_enabled:
-        _auto_save_timer += delta
-        if _auto_save_timer >= auto_save_interval:
-            _auto_save_timer = 0.0
-            auto_save()
+	game_time += delta * time_scale
+	
+	# 更新各个系统
+	_update_systems(delta)
+	
+	# 自动存档
+	if auto_save_enabled:
+		_auto_save_timer += delta
+		if _auto_save_timer >= auto_save_interval:
+			_auto_save_timer = 0.0
+			auto_save()
 
 ## 更新各个游戏系统
 func _update_systems(delta: float) -> void:
-    # 各系统通过 _process 自行更新
-    pass
+	# 各系统通过 _process 自行更新
+	pass
 
 ## 切换游戏状态
 func change_state(new_state: GameState) -> void:
-    var old_state = current_state
-    current_state = new_state
-    print("[GameManager] State changed: %s -> %s" % [GameState.keys()[old_state], GameState.keys()[new_state]])
-    
-    EventSystem.publish("game_state_changed", new_state)
-    
-    match new_state:
-        GameState.PLAYING:
-            Engine.time_scale = time_scale
-        GameState.PAUSED:
-            Engine.time_scale = 0.0
-        GameState.MAIN_MENU:
-            Engine.time_scale = 1.0
+	var old_state = current_state
+	current_state = new_state
+	print("[GameManager] State changed: %s -> %s" % [GameState.keys()[old_state], GameState.keys()[new_state]])
+	
+	EventSystem.publish("game_state_changed", new_state)
+	
+	match new_state:
+		GameState.PLAYING:
+			Engine.time_scale = time_scale
+		GameState.PAUSED:
+			Engine.time_scale = 0.0
+		GameState.MAIN_MENU:
+			Engine.time_scale = 1.0
 
 ## 暂停游戏
 func pause_game() -> void:
-    if current_state == GameState.PLAYING:
-        change_state(GameState.PAUSED)
+	if current_state == GameState.PLAYING:
+		change_state(GameState.PAUSED)
 
 ## 恢复游戏
 func resume_game() -> void:
-    if current_state == GameState.PAUSED:
-        change_state(GameState.PLAYING)
+	if current_state == GameState.PAUSED:
+		change_state(GameState.PLAYING)
 
 ## 设置时间缩放
 func set_time_scale(scale: float) -> void:
-    time_scale = clamp(scale, 0.5, 3.0)
-    if current_state == GameState.PLAYING:
-        Engine.time_scale = time_scale
+	time_scale = clamp(scale, 0.5, 3.0)
+	if current_state == GameState.PLAYING:
+		Engine.time_scale = time_scale
 
 ## 自动存档
 func auto_save() -> void:
-    print("[GameManager] Auto saving...")
-    SaveSystem.auto_save()
+	print("[GameManager] Auto saving...")
+	SaveSystem.auto_save()
 
 ## 开始新游戏
 func start_new_game(city_name: String) -> void:
-    print("[GameManager] Starting new game: %s" % city_name)
-    game_time = 0.0
-    ResourceManager.initialize()
-    GridManager.initialize_grid()
-    change_state(GameState.PLAYING)
+	print("[GameManager] Starting new game: %s" % city_name)
+	game_time = 0.0
+	ResourceManager.initialize()
+	GridManager.initialize_grid()
+	change_state(GameState.PLAYING)
 
 ## 加载游戏
 func load_game(save_id: String) -> void:
-    print("[GameManager] Loading game: %s" % save_id)
-    SaveSystem.load_game(save_id)
-    change_state(GameState.PLAYING)
+	print("[GameManager] Loading game: %s" % save_id)
+	SaveSystem.load_game(save_id)
+	change_state(GameState.PLAYING)
 
 ## 保存游戏
 func save_game(save_id: String = "") -> void:
-    print("[GameManager] Saving game...")
-    SaveSystem.save_game(save_id)
+	print("[GameManager] Saving game...")
+	SaveSystem.save_game(save_id)
 ```
 
 ---
@@ -284,48 +284,48 @@ func save_game(save_id: String = "") -> void:
 ```gdscript
 # 存档数据结构
 class SaveData:
-    var save_version: String = "1.0.0"
-    var save_time: int = 0
-    var game_time: float = 0.0
-    var city_name: String = ""
-    var city_level: int = 1
-    var population: int = 0
-    
-    var resources: Dictionary = {}
-    var buildings: Array = []
-    var researched_techs: Array = []
-    var quest_data: Dictionary = {}
-    var economy_data: Dictionary = {}
-    
-    func to_dict() -> Dictionary:
-        return {
-            "save_version": save_version,
-            "save_time": save_time,
-            "game_time": game_time,
-            "city_name": city_name,
-            "city_level": city_level,
-            "population": population,
-            "resources": resources,
-            "buildings": buildings,
-            "researched_techs": researched_techs,
-            "quest_data": quest_data,
-            "economy_data": economy_data
-        }
-    
-    static func from_dict(data: Dictionary) -> SaveData:
-        var save = SaveData.new()
-        save.save_version = data.get("save_version", "1.0.0")
-        save.save_time = data.get("save_time", 0)
-        save.game_time = data.get("game_time", 0.0)
-        save.city_name = data.get("city_name", "")
-        save.city_level = data.get("city_level", 1)
-        save.population = data.get("population", 0)
-        save.resources = data.get("resources", {})
-        save.buildings = data.get("buildings", [])
-        save.researched_techs = data.get("researched_techs", [])
-        save.quest_data = data.get("quest_data", {})
-        save.economy_data = data.get("economy_data", {})
-        return save
+	var save_version: String = "1.0.0"
+	var save_time: int = 0
+	var game_time: float = 0.0
+	var city_name: String = ""
+	var city_level: int = 1
+	var population: int = 0
+	
+	var resources: Dictionary = {}
+	var buildings: Array = []
+	var researched_techs: Array = []
+	var quest_data: Dictionary = {}
+	var economy_data: Dictionary = {}
+	
+	func to_dict() -> Dictionary:
+		return {
+			"save_version": save_version,
+			"save_time": save_time,
+			"game_time": game_time,
+			"city_name": city_name,
+			"city_level": city_level,
+			"population": population,
+			"resources": resources,
+			"buildings": buildings,
+			"researched_techs": researched_techs,
+			"quest_data": quest_data,
+			"economy_data": economy_data
+		}
+	
+	static func from_dict(data: Dictionary) -> SaveData:
+		var save = SaveData.new()
+		save.save_version = data.get("save_version", "1.0.0")
+		save.save_time = data.get("save_time", 0)
+		save.game_time = data.get("game_time", 0.0)
+		save.city_name = data.get("city_name", "")
+		save.city_level = data.get("city_level", 1)
+		save.population = data.get("population", 0)
+		save.resources = data.get("resources", {})
+		save.buildings = data.get("buildings", [])
+		save.researched_techs = data.get("researched_techs", [])
+		save.quest_data = data.get("quest_data", {})
+		save.economy_data = data.get("economy_data", {})
+		return save
 ```
 
 ### 存档系统
@@ -339,143 +339,143 @@ const SAVE_PREFIX = "save_"
 const MAX_SLOTS = 5
 
 func _ready() -> void:
-    # 确保存档目录存在
-    if not DirAccess.dir_exists_absolute(SAVE_DIR):
-        DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	# 确保存档目录存在
+	if not DirAccess.dir_exists_absolute(SAVE_DIR):
+		DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 
 ## 保存游戏
 func save_game(save_id: String = "autosave") -> bool:
-    var save_data = _create_save_data()
-    var json_string = JSON.stringify(save_data.to_dict(), "\t")
-    var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
-    
-    var file = FileAccess.open(file_path, FileAccess.WRITE)
-    if file:
-        file.store_string(json_string)
-        file.close()
-        print("[SaveSystem] Game saved to: %s" % file_path)
-        return true
-    else:
-        push_error("[SaveSystem] Failed to save game: %s" % file_path)
-        return false
+	var save_data = _create_save_data()
+	var json_string = JSON.stringify(save_data.to_dict(), "\t")
+	var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
+	
+	var file = FileAccess.open(file_path, FileAccess.WRITE)
+	if file:
+		file.store_string(json_string)
+		file.close()
+		print("[SaveSystem] Game saved to: %s" % file_path)
+		return true
+	else:
+		push_error("[SaveSystem] Failed to save game: %s" % file_path)
+		return false
 
 ## 自动存档
 func auto_save() -> void:
-    save_game("autosave")
+	save_game("autosave")
 
 ## 加载游戏
 func load_game(save_id: String) -> bool:
-    var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
-    
-    if not FileAccess.file_exists(file_path):
-        push_warning("[SaveSystem] Save file not found: %s" % file_path)
-        return false
-    
-    var file = FileAccess.open(file_path, FileAccess.READ)
-    if file:
-        var json_string = file.get_as_text()
-        file.close()
-        
-        var json = JSON.new()
-        var error = json.parse(json_string)
-        if error == OK:
-            var save_data = SaveData.from_dict(json.data)
-            _apply_save_data(save_data)
-            print("[SaveSystem] Game loaded from: %s" % file_path)
-            return true
-        else:
-            push_error("[SaveSystem] Failed to parse save file")
-            return false
-    else:
-        push_error("[SaveSystem] Failed to open save file")
-        return false
+	var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
+	
+	if not FileAccess.file_exists(file_path):
+		push_warning("[SaveSystem] Save file not found: %s" % file_path)
+		return false
+	
+	var file = FileAccess.open(file_path, FileAccess.READ)
+	if file:
+		var json_string = file.get_as_text()
+		file.close()
+		
+		var json = JSON.new()
+		var error = json.parse(json_string)
+		if error == OK:
+			var save_data = SaveData.from_dict(json.data)
+			_apply_save_data(save_data)
+			print("[SaveSystem] Game loaded from: %s" % file_path)
+			return true
+		else:
+			push_error("[SaveSystem] Failed to parse save file")
+			return false
+	else:
+		push_error("[SaveSystem] Failed to open save file")
+		return false
 
 ## 删除存档
 func delete_save(save_id: String) -> bool:
-    var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
-    
-    if FileAccess.file_exists(file_path):
-        DirAccess.remove_absolute(file_path)
-        print("[SaveSystem] Save deleted: %s" % file_path)
-        return true
-    return false
+	var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
+	
+	if FileAccess.file_exists(file_path):
+		DirAccess.remove_absolute(file_path)
+		print("[SaveSystem] Save deleted: %s" % file_path)
+		return true
+	return false
 
 ## 获取所有存档信息
 func get_all_saves() -> Array:
-    var saves = []
-    var dir = DirAccess.open(SAVE_DIR)
-    
-    if dir:
-        dir.list_dir_begin()
-        var file_name = dir.get_next()
-        
-        while file_name != "":
-            if file_name.begins_with(SAVE_PREFIX) and file_name.ends_with(".json"):
-                var save_info = _get_save_info(SAVE_DIR + file_name)
-                if save_info:
-                    saves.append(save_info)
-            file_name = dir.get_next()
-        
-        dir.list_dir_end()
-    
-    # 按保存时间排序
-    saves.sort_custom(func(a, b): return a.save_time > b.save_time)
-    return saves
+	var saves = []
+	var dir = DirAccess.open(SAVE_DIR)
+	
+	if dir:
+		dir.list_dir_begin()
+		var file_name = dir.get_next()
+		
+		while file_name != "":
+			if file_name.begins_with(SAVE_PREFIX) and file_name.ends_with(".json"):
+				var save_info = _get_save_info(SAVE_DIR + file_name)
+				if save_info:
+					saves.append(save_info)
+			file_name = dir.get_next()
+		
+		dir.list_dir_end()
+	
+	# 按保存时间排序
+	saves.sort_custom(func(a, b): return a.save_time > b.save_time)
+	return saves
 
 ## 检查存档是否存在
 func save_exists(save_id: String) -> bool:
-    var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
-    return FileAccess.file_exists(file_path)
+	var file_path = SAVE_DIR + SAVE_PREFIX + save_id + ".json"
+	return FileAccess.file_exists(file_path)
 
 ## 创建存档数据
 func _create_save_data() -> SaveData:
-    var data = SaveData.new()
-    data.save_time = int(Time.get_unix_time_from_system())
-    data.game_time = GameManager.game_time
-    data.city_name = "My City"  # TODO: 从GameManager获取
-    data.city_level = 1  # TODO: 从GameManager获取
-    
-    # 资源数据
-    if ResourceManager:
-        data.resources = ResourceManager.get_all_resources_dict()
-    
-    # 建筑数据
-    if BuildingManager:
-        data.buildings = BuildingManager.get_all_buildings_array()
-    
-    # 网格数据
-    if GridManager:
-        data.resources["_grid"] = GridManager.get_grid_save_data()
-    
-    return data
+	var data = SaveData.new()
+	data.save_time = int(Time.get_unix_time_from_system())
+	data.game_time = GameManager.game_time
+	data.city_name = "My City"  # TODO: 从GameManager获取
+	data.city_level = 1  # TODO: 从GameManager获取
+	
+	# 资源数据
+	if ResourceManager:
+		data.resources = ResourceManager.get_all_resources_dict()
+	
+	# 建筑数据
+	if BuildingManager:
+		data.buildings = BuildingManager.get_all_buildings_array()
+	
+	# 网格数据
+	if GridManager:
+		data.resources["_grid"] = GridManager.get_grid_save_data()
+	
+	return data
 
 ## 应用存档数据
 func _apply_save_data(save_data: SaveData) -> void:
-    GameManager.game_time = save_data.game_time
-    
-    if ResourceManager:
-        ResourceManager.load_from_dict(save_data.resources)
-    
-    if BuildingManager:
-        BuildingManager.load_from_array(save_data.buildings)
+	GameManager.game_time = save_data.game_time
+	
+	if ResourceManager:
+		ResourceManager.load_from_dict(save_data.resources)
+	
+	if BuildingManager:
+		BuildingManager.load_from_array(save_data.buildings)
 
 ## 获取存档信息
 func _get_save_info(file_path: String) -> Dictionary:
-    var file = FileAccess.open(file_path, FileAccess.READ)
-    if file:
-        var json_string = file.get_as_text()
-        file.close()
-        
-        var json = JSON.new()
-        if json.parse(json_string) == OK:
-            return {
-                "save_id": file_path.get_file().trim_prefix(SAVE_PREFIX).trim_suffix(".json"),
-                "city_name": json.data.get("city_name", "Unknown"),
-                "city_level": json.data.get("city_level", 1),
-                "game_time": json.data.get("game_time", 0.0),
-                "save_time": json.data.get("save_time", 0)
-            }
-    return {}
+	var file = FileAccess.open(file_path, FileAccess.READ)
+	if file:
+		var json_string = file.get_as_text()
+		file.close()
+		
+		var json = JSON.new()
+		if json.parse(json_string) == OK:
+			return {
+				"save_id": file_path.get_file().trim_prefix(SAVE_PREFIX).trim_suffix(".json"),
+				"city_name": json.data.get("city_name", "Unknown"),
+				"city_level": json.data.get("city_level", 1),
+				"game_time": json.data.get("game_time", 0.0),
+				"save_time": json.data.get("save_time", 0)
+			}
+	return {}
 ```
 
 ---
@@ -517,84 +517,84 @@ signal market_update(data: Dictionary)
 signal notification(data: Dictionary)
 
 func _ready() -> void:
-    _http_request = HTTPRequest.new()
-    add_child(_http_request)
-    
-    _ws_client = WebSocketPeer.new()
+	_http_request = HTTPRequest.new()
+	add_child(_http_request)
+	
+	_ws_client = WebSocketPeer.new()
 
 func _process(delta: float) -> void:
-    if _ws_client:
-        _ws_client.poll()
-        
-        while _ws_client.get_available_packet_count():
-            var packet = _ws_client.get_packet()
-            var json = JSON.new()
-            if json.parse(packet.get_string_from_utf8()) == OK:
-                _handle_ws_message(json.data)
+	if _ws_client:
+		_ws_client.poll()
+		
+		while _ws_client.get_available_packet_count():
+			var packet = _ws_client.get_packet()
+			var json = JSON.new()
+			if json.parse(packet.get_string_from_utf8()) == OK:
+				_handle_ws_message(json.data)
 
 ## GET请求
 func get_request(endpoint: String) -> Dictionary:
-    var url = API_BASE + endpoint
-    var error = _http_request.request(url, [], HTTPClient.METHOD_GET)
-    
-    if error != OK:
-        push_error("HTTP GET failed: %s" % error)
-        return {}
-    
-    var response = await _http_request.request_completed
-    var result = response[0]
-    var body = response[3]
-    
-    if result == HTTPRequest.RESULT_SUCCESS:
-        var json = JSON.new()
-        if json.parse(body.get_string_from_utf8()) == OK:
-            return json.data
-    
-    return {}
+	var url = API_BASE + endpoint
+	var error = _http_request.request(url, [], HTTPClient.METHOD_GET)
+	
+	if error != OK:
+		push_error("HTTP GET failed: %s" % error)
+		return {}
+	
+	var response = await _http_request.request_completed
+	var result = response[0]
+	var body = response[3]
+	
+	if result == HTTPRequest.RESULT_SUCCESS:
+		var json = JSON.new()
+		if json.parse(body.get_string_from_utf8()) == OK:
+			return json.data
+	
+	return {}
 
 ## POST请求
 func post_request(endpoint: String, data: Dictionary) -> Dictionary:
-    var url = API_BASE + endpoint
-    var json_string = JSON.stringify(data)
-    var headers = ["Content-Type: application/json"]
-    var error = _http_request.request(url, headers, HTTPClient.METHOD_POST, json_string)
-    
-    if error != OK:
-        push_error("HTTP POST failed: %s" % error)
-        return {}
-    
-    var response = await _http_request.request_completed
-    var result = response[0]
-    var body = response[3]
-    
-    if result == HTTPRequest.RESULT_SUCCESS:
-        var json = JSON.new()
-        if json.parse(body.get_string_from_utf8()) == OK:
-            return json.data
-    
-    return {}
+	var url = API_BASE + endpoint
+	var json_string = JSON.stringify(data)
+	var headers = ["Content-Type: application/json"]
+	var error = _http_request.request(url, headers, HTTPClient.METHOD_POST, json_string)
+	
+	if error != OK:
+		push_error("HTTP POST failed: %s" % error)
+		return {}
+	
+	var response = await _http_request.request_completed
+	var result = response[0]
+	var body = response[3]
+	
+	if result == HTTPRequest.RESULT_SUCCESS:
+		var json = JSON.new()
+		if json.parse(body.get_string_from_utf8()) == OK:
+			return json.data
+	
+	return {}
 
 ## 连接WebSocket
 func connect_websocket() -> void:
-    var error = _ws_client.connect_to_url(WS_URL)
-    if error != OK:
-        push_error("WebSocket connection failed: %s" % error)
+	var error = _ws_client.connect_to_url(WS_URL)
+	if error != OK:
+		push_error("WebSocket connection failed: %s" % error)
 
 ## 处理WebSocket消息
 func _handle_ws_message(data: Dictionary) -> void:
-    var msg_type = data.get("type", "")
-    var payload = data.get("payload", {})
-    
-    match msg_type:
-        "trade_offer":
-            trade_offer_received.emit(payload)
-            EventSystem.publish("trade_offer_received", payload)
-        "market_update":
-            market_update.emit(payload)
-            EventSystem.publish("market_update", payload)
-        "notification":
-            notification.emit(payload)
-            EventSystem.publish("notification", payload)
+	var msg_type = data.get("type", "")
+	var payload = data.get("payload", {})
+	
+	match msg_type:
+		"trade_offer":
+			trade_offer_received.emit(payload)
+			EventSystem.publish("trade_offer_received", payload)
+		"market_update":
+			market_update.emit(payload)
+			EventSystem.publish("market_update", payload)
+		"notification":
+			notification.emit(payload)
+			EventSystem.publish("notification", payload)
 ```
 
 ---
@@ -608,36 +608,36 @@ func _handle_ws_message(data: Dictionary) -> void:
 extends Node
 
 func get_world_position(camera: Camera3D) -> Vector3:
-    var viewport = camera.get_viewport()
-    var mouse_pos = viewport.get_mouse_position()
-    var ray_origin = camera.project_ray_origin(mouse_pos)
-    var ray_direction = camera.project_ray_normal(mouse_pos)
-    
-    var space_state = camera.get_world_3d().direct_space_state
-    var query = PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 1000)
-    var result = space_state.intersect_ray(query)
-    
-    if result:
-        return result.position
-    return Vector3.ZERO
+	var viewport = camera.get_viewport()
+	var mouse_pos = viewport.get_mouse_position()
+	var ray_origin = camera.project_ray_origin(mouse_pos)
+	var ray_direction = camera.project_ray_normal(mouse_pos)
+	
+	var space_state = camera.get_world_3d().direct_space_state
+	var query = PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 1000)
+	var result = space_state.intersect_ray(query)
+	
+	if result:
+		return result.position
+	return Vector3.ZERO
 
 func is_confirm_pressed() -> bool:
-    # 支持鼠标和触屏
-    if Input.is_action_just_pressed("confirm"):
-        return true
-    if Input.is_action_just_pressed("touch"):
-        return true
-    return false
+	# 支持鼠标和触屏
+	if Input.is_action_just_pressed("confirm"):
+		return true
+	if Input.is_action_just_pressed("touch"):
+		return true
+	return false
 
 func get_zoom_input() -> float:
-    # 鼠标滚轮
-    if Input.is_action_just_pressed("zoom_in"):
-        return 1.0
-    if Input.is_action_just_pressed("zoom_out"):
-        return -1.0
-    
-    # 触屏缩放（需要额外处理）
-    return 0.0
+	# 鼠标滚轮
+	if Input.is_action_just_pressed("zoom_in"):
+		return 1.0
+	if Input.is_action_just_pressed("zoom_out"):
+		return -1.0
+	
+	# 触屏缩放（需要额外处理）
+	return 0.0
 ```
 
 ### 平台检测
@@ -647,38 +647,38 @@ func get_zoom_input() -> float:
 extends Node
 
 enum Platform {
-    WINDOWS,
-    LINUX,
-    MACOS,
-    IOS,
-    ANDROID,
-    WEB
+	WINDOWS,
+	LINUX,
+	MACOS,
+	IOS,
+	ANDROID,
+	WEB
 }
 
 static func get_platform() -> Platform:
-    var os_name = OS.get_name()
-    match os_name:
-        "Windows":
-            return Platform.WINDOWS
-        "Linux":
-            return Platform.LINUX
-        "macOS":
-            return Platform.MACOS
-        "iOS":
-            return Platform.IOS
-        "Android":
-            return Platform.ANDROID
-        "Web":
-            return Platform.WEB
-    return Platform.WINDOWS
+	var os_name = OS.get_name()
+	match os_name:
+		"Windows":
+			return Platform.WINDOWS
+		"Linux":
+			return Platform.LINUX
+		"macOS":
+			return Platform.MACOS
+		"iOS":
+			return Platform.IOS
+		"Android":
+			return Platform.ANDROID
+		"Web":
+			return Platform.WEB
+	return Platform.WINDOWS
 
 static func is_mobile() -> bool:
-    var platform = get_platform()
-    return platform == Platform.IOS or platform == Platform.ANDROID
+	var platform = get_platform()
+	return platform == Platform.IOS or platform == Platform.ANDROID
 
 static func is_desktop() -> bool:
-    var platform = get_platform()
-    return platform in [Platform.WINDOWS, Platform.LINUX, Platform.MACOS]
+	var platform = get_platform()
+	return platform in [Platform.WINDOWS, Platform.LINUX, Platform.MACOS]
 ```
 
 ---
@@ -696,35 +696,35 @@ var _prefab: PackedScene
 var _parent: Node
 
 func _init(prefab: PackedScene, initial_size: int, parent: Node = null) -> void:
-    _prefab = prefab
-    _parent = parent
-    
-    for i in range(initial_size):
-        var obj = _prefab.instantiate()
-        if _parent:
-            _parent.add_child(obj)
-        else:
-            add_child(obj)
-        obj.visible = false
-        _pool.append(obj)
+	_prefab = prefab
+	_parent = parent
+	
+	for i in range(initial_size):
+		var obj = _prefab.instantiate()
+		if _parent:
+			_parent.add_child(obj)
+		else:
+			add_child(obj)
+		obj.visible = false
+		_pool.append(obj)
 
 func get_object() -> Node:
-    var obj: Node
-    if _pool.size() > 0:
-        obj = _pool.pop_back()
-    else:
-        obj = _prefab.instantiate()
-        if _parent:
-            _parent.add_child(obj)
-        else:
-            add_child(obj)
-    
-    obj.visible = true
-    return obj
+	var obj: Node
+	if _pool.size() > 0:
+		obj = _pool.pop_back()
+	else:
+		obj = _prefab.instantiate()
+		if _parent:
+			_parent.add_child(obj)
+		else:
+			add_child(obj)
+	
+	obj.visible = true
+	return obj
 
 func return_object(obj: Node) -> void:
-    obj.visible = false
-    _pool.append(obj)
+	obj.visible = false
+	_pool.append(obj)
 ```
 
 ### LOD系统
@@ -739,19 +739,19 @@ extends Node3D
 var _camera: Camera3D
 
 func _ready() -> void:
-    _camera = get_viewport().get_camera_3d()
+	_camera = get_viewport().get_camera_3d()
 
 func _process(delta: float) -> void:
-    if not _camera:
-        return
-    
-    var distance = global_position.distance_to(_camera.global_position)
-    
-    for i in range(lod_models.size()):
-        if i < lod_distances.size():
-            lod_models[i].visible = distance < lod_distances[i]
-        else:
-            lod_models[i].visible = i == lod_models.size() - 1
+	if not _camera:
+		return
+	
+	var distance = global_position.distance_to(_camera.global_position)
+	
+	for i in range(lod_models.size()):
+		if i < lod_distances.size():
+			lod_models[i].visible = distance < lod_distances[i]
+		else:
+			lod_models[i].visible = i == lod_models.size() - 1
 ```
 
 ---
@@ -786,19 +786,19 @@ extends Resource
 @export var output_resources: Array[Dictionary] = []
 
 enum BuildingCategory {
-    RESIDENTIAL,
-    COMMERCIAL,
-    INDUSTRIAL,
-    SERVICE,
-    INFRASTRUCTURE,
-    SPECIAL
+	RESIDENTIAL,
+	COMMERCIAL,
+	INDUSTRIAL,
+	SERVICE,
+	INFRASTRUCTURE,
+	SPECIAL
 }
 
 enum BuildingSize {
-    SMALL,
-    MEDIUM,
-    LARGE,
-    HUGE
+	SMALL,
+	MEDIUM,
+	LARGE,
+	HUGE
 }
 ```
 

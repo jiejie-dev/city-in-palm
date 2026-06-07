@@ -5,6 +5,7 @@ const TutorialObjectivesScript = preload("res://scripts/ui/tutorial_objectives.g
 
 var resource_bar: HBoxContainer = null
 var build_button: Button = null
+var save_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
 var notification_panel: VBoxContainer = null
@@ -25,6 +26,8 @@ func _ready() -> void:
 	_bind_nodes()
 	if build_button and not build_button.pressed.is_connected(_on_build_pressed):
 		build_button.pressed.connect(_on_build_pressed)
+	if save_button and not save_button.pressed.is_connected(save_current_game):
+		save_button.pressed.connect(save_current_game)
 	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
 		speed_button.pressed.connect(_on_speed_pressed)
 
@@ -66,6 +69,8 @@ func _bind_nodes() -> void:
 		resource_bar = get_node_or_null("TopBar/MarginContainer/HBoxContainer/ResourceBar") as HBoxContainer
 	if not build_button:
 		build_button = get_node_or_null("BottomBar/BuildButton") as Button
+	if not save_button:
+		save_button = get_node_or_null("BottomBar/SaveButton") as Button
 	if not time_label:
 		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/TimeLabel") as Label
 	if not speed_button:
@@ -325,6 +330,14 @@ func _on_build_pressed() -> void:
 	var build_panel := get_node_or_null("../BuildPanel")
 	if build_panel:
 		build_panel.visible = not build_panel.visible
+
+
+## 保存当前游戏
+func save_current_game() -> void:
+	if SaveSystem.save_game("autosave"):
+		show_notification("游戏已保存")
+	else:
+		show_notification("保存失败")
 
 
 ## 切换游戏速度

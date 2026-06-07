@@ -275,40 +275,40 @@
 ```csharp
 public class TouchControls
 {
-    // 单指拖动 - 移动视角
-    public void OnSingleTouchDrag(Vector2 delta)
-    {
-        camera.transform.position += new Vector3(-delta.x, 0, -delta.y) * dragSpeed;
-    }
+	// 单指拖动 - 移动视角
+	public void OnSingleTouchDrag(Vector2 delta)
+	{
+		camera.transform.position += new Vector3(-delta.x, 0, -delta.y) * dragSpeed;
+	}
 
-    // 双指缩放 - 缩放视角
-    public void OnPinch(float scaleFactor)
-    {
-        camera.orthographicSize /= scaleFactor;
-        camera.orthographicSize = Mathf.Clamp(camera.orthographicSize, minZoom, maxZoom);
-    }
+	// 双指缩放 - 缩放视角
+	public void OnPinch(float scaleFactor)
+	{
+		camera.orthographicSize /= scaleFactor;
+		camera.orthographicSize = Mathf.Clamp(camera.orthographicSize, minZoom, maxZoom);
+	}
 
-    // 双指旋转 - 旋转视角
-    public void OnTwoFingerRotate(float angle)
-    {
-        camera.transform.Rotate(0, angle, 0);
-    }
+	// 双指旋转 - 旋转视角
+	public void OnTwoFingerRotate(float angle)
+	{
+		camera.transform.Rotate(0, angle, 0);
+	}
 
-    // 点击 - 选择/放置
-    public void OnTap(Vector2 position)
-    {
-        Ray ray = camera.ScreenPointToRay(position);
-        if (Physics.Raycast(ray, out RaycastHit hit))
-        {
-            SelectObject(hit.collider.gameObject);
-        }
-    }
+	// 点击 - 选择/放置
+	public void OnTap(Vector2 position)
+	{
+		Ray ray = camera.ScreenPointToRay(position);
+		if (Physics.Raycast(ray, out RaycastHit hit))
+		{
+			SelectObject(hit.collider.gameObject);
+		}
+	}
 
-    // 长按 - 显示信息
-    public void OnLongPress(Vector2 position)
-    {
-        ShowInfoPanel(position);
-    }
+	// 长按 - 显示信息
+	public void OnLongPress(Vector2 position)
+	{
+		ShowInfoPanel(position);
+	}
 }
 ```
 
@@ -317,34 +317,34 @@ public class TouchControls
 ```csharp
 public class UIAdapter
 {
-    // 根据屏幕尺寸调整UI
-    public void AdaptUI()
-    {
-        float screenRatio = (float)Screen.width / Screen.height;
+	// 根据屏幕尺寸调整UI
+	public void AdaptUI()
+	{
+		float screenRatio = (float)Screen.width / Screen.height;
 
-        if (screenRatio < 0.6f)  // 窄屏手机
-        {
-            ApplyMobileLayout();
-        }
-        else if (screenRatio < 0.8f)  // 宽屏手机/小平板
-        {
-            ApplyTabletLayout();
-        }
-        else  // 平板/PC
-        {
-            ApplyDesktopLayout();
-        }
-    }
+		if (screenRatio < 0.6f)  // 窄屏手机
+		{
+			ApplyMobileLayout();
+		}
+		else if (screenRatio < 0.8f)  // 宽屏手机/小平板
+		{
+			ApplyTabletLayout();
+		}
+		else  // 平板/PC
+		{
+			ApplyDesktopLayout();
+		}
+	}
 
-    // 安全区域适配
-    public void ApplySafeArea()
-    {
-        Rect safeArea = Screen.safeArea;
+	// 安全区域适配
+	public void ApplySafeArea()
+	{
+		Rect safeArea = Screen.safeArea;
 
-        // 调整UI元素位置
-        topPanel.anchorMin = new Vector2(0, safeArea.yMax / Screen.height);
-        bottomPanel.anchorMax = new Vector2(1, safeArea.yMin / Screen.height);
-    }
+		// 调整UI元素位置
+		topPanel.anchorMin = new Vector2(0, safeArea.yMax / Screen.height);
+		bottomPanel.anchorMax = new Vector2(1, safeArea.yMin / Screen.height);
+	}
 }
 ```
 
@@ -357,50 +357,50 @@ public class UIAdapter
 ```csharp
 public class UIAnimations
 {
-    // 淡入淡出
-    public IEnumerator FadeIn(CanvasGroup group, float duration)
-    {
-        float elapsed = 0;
-        while (elapsed < duration)
-        {
-            group.alpha = elapsed / duration;
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-        group.alpha = 1;
-    }
+	// 淡入淡出
+	public IEnumerator FadeIn(CanvasGroup group, float duration)
+	{
+		float elapsed = 0;
+		while (elapsed < duration)
+		{
+			group.alpha = elapsed / duration;
+			elapsed += Time.deltaTime;
+			yield return null;
+		}
+		group.alpha = 1;
+	}
 
-    // 滑入滑出
-    public IEnumerator SlideIn(RectTransform panel, Vector2 targetPos, float duration)
-    {
-        Vector2 startPos = panel.anchoredPosition;
-        float elapsed = 0;
-        while (elapsed < duration)
-        {
-            panel.anchoredPosition = Vector2.Lerp(startPos, targetPos, elapsed / duration);
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-        panel.anchoredPosition = targetPos;
-    }
+	// 滑入滑出
+	public IEnumerator SlideIn(RectTransform panel, Vector2 targetPos, float duration)
+	{
+		Vector2 startPos = panel.anchoredPosition;
+		float elapsed = 0;
+		while (elapsed < duration)
+		{
+			panel.anchoredPosition = Vector2.Lerp(startPos, targetPos, elapsed / duration);
+			elapsed += Time.deltaTime;
+			yield return null;
+		}
+		panel.anchoredPosition = targetPos;
+	}
 
-    // 弹出效果
-    public IEnumerator PopIn(RectTransform target, float duration)
-    {
-        Vector3 originalScale = target.localScale;
-        target.localScale = Vector3.zero;
+	// 弹出效果
+	public IEnumerator PopIn(RectTransform target, float duration)
+	{
+		Vector3 originalScale = target.localScale;
+		target.localScale = Vector3.zero;
 
-        float elapsed = 0;
-        while (elapsed < duration)
-        {
-            float t = elapsed / duration;
-            float scale = Mathf.Sin(t * Mathf.PI * 0.5f);  // 缓动效果
-            target.localScale = originalScale * scale;
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-        target.localScale = originalScale;
-    }
+		float elapsed = 0;
+		while (elapsed < duration)
+		{
+			float t = elapsed / duration;
+			float scale = Mathf.Sin(t * Mathf.PI * 0.5f);  // 缓动效果
+			target.localScale = originalScale * scale;
+			elapsed += Time.deltaTime;
+			yield return null;
+		}
+		target.localScale = originalScale;
+	}
 }
 ```
 
@@ -409,40 +409,40 @@ public class UIAnimations
 ```csharp
 public class FeedbackSystem
 {
-    // 震动反馈（移动端）
-    public void HapticFeedback(HapticType type)
-    {
+	// 震动反馈（移动端）
+	public void HapticFeedback(HapticType type)
+	{
 #if UNITY_IOS || UNITY_ANDROID
-        switch (type)
-        {
-            case HapticType.Light:
-                Handheld.Vibrate();  // 轻微震动
-                break;
-            case HapticType.Medium:
-                // 中等震动
-                break;
-            case HapticType.Heavy:
-                // 强烈震动
-                break;
-        }
+		switch (type)
+		{
+			case HapticType.Light:
+				Handheld.Vibrate();  // 轻微震动
+				break;
+			case HapticType.Medium:
+				// 中等震动
+				break;
+			case HapticType.Heavy:
+				// 强烈震动
+				break;
+		}
 #endif
-    }
+	}
 
-    // 音效反馈
-    public void PlaySound(SoundType type)
-    {
-        audioSource.PlayOneShot(GetSoundClip(type));
-    }
+	// 音效反馈
+	public void PlaySound(SoundType type)
+	{
+		audioSource.PlayOneShot(GetSoundClip(type));
+	}
 
-    // 视觉反馈
-    public void ShowFloatingText(Vector3 worldPos, string text, Color color)
-    {
-        var textObj = Instantiate(floatingTextPrefab, worldPos, Quaternion.identity);
-        textObj.GetComponent<TextMeshPro>().text = text;
-        textObj.GetComponent<TextMeshPro>().color = color;
-        // 淡出动画
-        StartCoroutine(FadeOutAndDestroy(textObj));
-    }
+	// 视觉反馈
+	public void ShowFloatingText(Vector3 worldPos, string text, Color color)
+	{
+		var textObj = Instantiate(floatingTextPrefab, worldPos, Quaternion.identity);
+		textObj.GetComponent<TextMeshPro>().text = text;
+		textObj.GetComponent<TextMeshPro>().color = color;
+		// 淡出动画
+		StartCoroutine(FadeOutAndDestroy(textObj));
+	}
 }
 ```
 
@@ -455,10 +455,10 @@ public class FeedbackSystem
 ```csharp
 public enum NotificationStyle
 {
-    Toast,          // 短暂提示（3秒自动消失）
-    Banner,         // 横幅提示（可点击展开）
-    Modal,          // 模态弹窗（需要确认）
-    Push            // 推送通知（应用外）
+	Toast,          // 短暂提示（3秒自动消失）
+	Banner,         // 横幅提示（可点击展开）
+	Modal,          // 模态弹窗（需要确认）
+	Push            // 推送通知（应用外）
 }
 ```
 
