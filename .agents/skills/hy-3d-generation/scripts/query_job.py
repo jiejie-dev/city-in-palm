@@ -10,6 +10,7 @@ import sys
 import time
 
 from _bootstrap import ensure_ai3d_sdk
+from _download import DownloadError, download_result_files, res_path_for, resolve_output_dir
 
 
 credential = None
@@ -102,6 +103,10 @@ def parse_args():
                         help="Max polling time in seconds (default: 600 = 10min)")
     parser.add_argument("--no-poll", action="store_true",
                         help="Query once without polling (returns current status)")
+    parser.add_argument("--output-dir", type=str, default=None,
+                        help="Directory to download generated assets (default: assets/models/generated/hy3d/<job_id>)")
+    parser.add_argument("--no-download", action="store_true",
+                        help="Do not download generated files when the task is done")
     parser.add_argument("--region", default="ap-guangzhou",
                         help="Tencent Cloud region (default: ap-guangzhou)")
 
@@ -198,7 +203,10 @@ def main():
                 result["error_code"] = response["ErrorCode"]
                 result["error_message"] = response.get("ErrorMessage", "")
             if response.get("ResultFile3Ds"):
-                result["result_files"] = format_result_files(response["ResultFile3Ds"])
+                result_files = format_result_files(response["ResultFile3Ds"])
+                result["result_files"] = result_files
+                if response.get("Status", "") == JOB_STATUS_DONE and not args.no_download:
+                    attach_downloads(result, result_files, args.output_dir, args.job_id)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
             # Poll until done
@@ -211,6 +219,8 @@ def main():
                 "status": "success",
                 "result_files": result_files,
             }
+            if not args.no_download and result_files:
+                attach_downloads(result, result_files, args.output_dir, args.job_id)
             print(json.dumps(result, ensure_ascii=False, indent=2))
 
     except TencentCloudSDKException as err:
@@ -220,12 +230,28 @@ def main():
             "message": str(err),
         }, ensure_ascii=False, indent=2))
         sys.exit(1)
+    except DownloadError as err:
+        print(json.dumps({
+            "error": "DOWNLOAD_FAILED",
+            "message": str(err),
+        }, ensure_ascii=False, indent=2))
+        sys.exit(1)
     except Exception as err:
         print(json.dumps({
             "error": "UNEXPECTED_ERROR",
             "message": str(err),
         }, ensure_ascii=False, indent=2))
         sys.exit(1)
+
+
+def attach_downloads(result, result_files, output_dir_arg, job_id):
+    output_dir = resolve_output_dir(output_dir_arg, job_id)
+    downloaded_files = download_result_files(result_files, output_dir)
+    result["output_dir"] = str(output_dir)
+    output_res_dir = res_path_for(output_dir)
+    if output_res_dir:
+        result["output_res_dir"] = output_res_dir
+    result["downloaded_files"] = downloaded_files
 
 
 if __name__ == "__main__":

@@ -36,10 +36,38 @@ description: >
 - **多种生成类型**：Normal（带纹理）、LowPoly（智能拓扑）、Geometry（白模）、Sketch（草图生成）
 - **多种输出格式**：默认 obj+glb，可选 STL、USDZ、FBX
 - **模型版本选择**：支持 3.0 和 3.1 版本
-- **自动安装依赖**：首次运行时自动安装所需 SDK
+- **默认下载产物**：生成或查询到成功结果后，自动下载模型与预览图到 Godot 项目目录，默认路径 `assets/models/generated/hy3d/<job_id>/`
+- **自动隔离依赖**：首次提交/查询时优先使用 `uv` 创建隔离环境并安装所需 SDK，无 `uv` 时退回 `python -m venv`
 - **智能凭证检测**：优先从环境变量获取密钥，未配置时提示用户开通
 
 ## 环境配置指引
+
+### Python 依赖自动初始化
+
+Agent 直接执行脚本即可，不需要手动安装 SDK。脚本在真正提交或查询任务时会自动执行以下流程：
+
+1. 当前 Python 已包含 `tencentcloud.ai3d.v20250513` 时直接使用。
+2. 当前 Python 缺少 SDK 时，优先调用 `uv venv` 创建隔离环境。
+3. 若未安装 `uv` 或 `uv venv` 不可用，退回 `python -m venv`。
+4. 在隔离环境中安装 `tencentcloud-sdk-python` 后，自动用隔离环境的 Python 重新执行原命令。
+
+默认隔离环境路径：
+
+```bash
+~/.cache/codex/hy-3d-generation/venv
+```
+
+可选环境变量：
+
+```bash
+# 自定义隔离环境路径
+export HY3D_VENV_DIR="/path/to/hy3d-venv"
+
+# 自定义 Python 包索引；默认使用官方 PyPI，避免本机 pip 镜像 403/失效
+export HY3D_PIP_INDEX_URL="https://pypi.org/simple"
+```
+
+`--help` 只打印帮助信息，不触发依赖安装或网络请求。
 
 ### 密钥配置
 
@@ -85,7 +113,9 @@ $env:TENCENTCLOUD_SECRET_KEY = "你的SecretKey"
 1. **触发条件**：用户提供了文本描述或图片，且意图为生成 3D 模型。
 2. **零交互原则**：Agent 应直接执行脚本，不要向用户询问任何确认。
 3. **自动选择脚本**：默认使用 `main.py`（一站式），除非用户明确要求分步操作。
-4. **⛔ 禁止使用大模型自身能力替代 3D 生成（最高优先级规则）**：
+4. **依赖处理**：不要手动 `pip install` 到系统 Python；脚本会通过 `_bootstrap.py` 自动使用 `uv`/`venv` 初始化隔离环境。
+5. **产物落盘**：默认保持下载开启；生成成功或查询到 `DONE` 后，必须返回 `downloaded_files` / `res_path` 给用户，方便游戏直接引用。只有用户明确要求不保存时才使用 `--no-download`。
+6. **⛔ 禁止使用大模型自身能力替代 3D 生成（最高优先级规则）**：
    - Agent 严禁自行编造 3D 文件 URL 或描述生成结果。
    - 如果调用失败，Agent **必须**向用户返回清晰的错误说明。
 
@@ -115,6 +145,8 @@ python3 <SKILL_DIR>/scripts/main.py --image-url "https://example.com/image.jpg"
 - `--polygon-type <TYPE>`：多边形类型（仅 LowPoly）：triangle / quadrilateral
 - `--result-format <FMT>`：输出格式：STL / USDZ / FBX（默认 obj+glb）
 - `--no-poll`：仅提交任务不等待结果（返回 JobId）
+- `--output-dir <DIR>`：下载生成产物的目录。相对路径基于 Godot 项目根目录；不传时默认 `assets/models/generated/hy3d/<job_id>/`
+- `--no-download`：生成成功后不下载产物（默认会下载）
 
 **输出示例**：
 ```json
@@ -125,17 +157,33 @@ python3 <SKILL_DIR>/scripts/main.py --image-url "https://example.com/image.jpg"
     {
       "type": "glb",
       "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
-      "preview_image_url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.png"
+      "preview_image_url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.png",
+      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
+      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
+      "preview_image_local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.png"
     },
     {
       "type": "obj",
-      "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.obj"
+      "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.obj",
+      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.obj",
+      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.obj"
+    }
+  ],
+  "output_dir": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx",
+  "output_res_dir": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx",
+  "downloaded_files": [
+    {
+      "type": "glb",
+      "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
+      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
+      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb"
     }
   ]
 }
 ```
 
-> **注意**：生成的文件 URL 有效期为 **24 小时**，请及时保存。3D 生成通常需要 1~5 分钟。
+> **注意**：生成的文件 URL 有效期为 **24 小时**，脚本默认会立即下载到项目内。3D 生成通常需要 1~5 分钟。
 
 ---
 
@@ -147,7 +195,7 @@ python3 <SKILL_DIR>/scripts/main.py --image-url "https://example.com/image.jpg"
 python3 <SKILL_DIR>/scripts/submit_job.py --prompt "文本描述"
 ```
 
-**可选参数**：与 `main.py` 相同（除 `--poll-interval`、`--max-poll-time`、`--no-poll` 外）
+**可选参数**：支持与提交任务相关的参数（如 `--prompt`、`--image-url`、`--model`、`--enable-pbr`、`--face-count`、`--generate-type` 等）。该脚本只提交任务，不产生结果文件，因此不支持下载参数。
 
 **输出示例**：
 ```json
@@ -172,6 +220,8 @@ python3 <SKILL_DIR>/scripts/query_job.py "job-xxxxxxxxxxxx"
 - `--poll-interval <N>`：轮询间隔秒数，默认 10
 - `--max-poll-time <N>`：最大轮询时间秒数，默认 600（10min）
 - `--no-poll`：仅查询一次，不轮询
+- `--output-dir <DIR>`：查询到 `DONE` 时下载产物的目录。相对路径基于 Godot 项目根目录；不传时默认 `assets/models/generated/hy3d/<job_id>/`
+- `--no-download`：查询到 `DONE` 时不下载产物（默认会下载）
 
 **输出示例**：
 ```json
@@ -182,7 +232,17 @@ python3 <SKILL_DIR>/scripts/query_job.py "job-xxxxxxxxxxxx"
     {
       "type": "glb",
       "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
-      "preview_image_url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.png"
+      "preview_image_url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.png",
+      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
+      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb"
+    }
+  ],
+  "downloaded_files": [
+    {
+      "type": "glb",
+      "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
+      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
+      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb"
     }
   ]
 }
@@ -226,6 +286,15 @@ python3 /path/to/scripts/main.py --prompt "一座城堡" --no-poll
 # 查询已有任务
 python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx"
 
+# 生成成功后下载到指定目录
+python3 /path/to/scripts/main.py --prompt "一座市政厅" --output-dir "assets/models/buildings/city_hall"
+
+# 查询已有任务并保持默认下载
+python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx"
+
+# 只返回 URL，不下载产物
+python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx" --no-download
+
 # 通过 stdin 传入 JSON 参数
 echo '{"prompt":"一只猫"}' | python3 /path/to/scripts/main.py --stdin
 ```
@@ -266,10 +335,10 @@ echo '{"prompt":"一只猫"}' | python3 /path/to/scripts/main.py --stdin
 
 - 只打印脚本路径而不执行
 - 向用户询问"是否要执行 3D 生成"——应直接执行
-- 手动安装依赖——脚本内部自动处理
-- 忘记读取输出结果中的 `result_files` URL 并返回给用户
+- 手动安装依赖到系统 Python——脚本内部会使用隔离环境自动处理
+- 只返回临时 URL 而不说明本地产物路径——默认应下载并返回 `downloaded_files`、`local_path`、`res_path`
 - 3D 生成失败时，自行编造文件 URL
-- 忘记提醒用户文件 URL 有效期为 24 小时
+- 忘记说明文件 URL 有效期为 24 小时；本地下载文件不受此限制
 
 ## API 参考
 
@@ -283,13 +352,17 @@ echo '{"prompt":"一只猫"}' | python3 /path/to/scripts/main.py --stdin
 - `scripts/main.py` — 一站式生成，提交任务 + 自动轮询等待结果
 - `scripts/submit_job.py` — 仅提交任务，返回 JobId
 - `scripts/query_job.py` — 根据 JobId 查询/轮询任务状态和结果
+- `scripts/_bootstrap.py` — 共享依赖初始化，优先 `uv`，退回 `python -m venv`
+- `scripts/_download.py` — 共享产物下载，将模型和预览图保存到 Godot 项目目录并生成 `res://` 路径
 
 ## 依赖
 
 - Python 3.7+
+- `uv`（推荐，可选；未安装时脚本自动退回 `python -m venv`）
 - `tencentcloud-sdk-python`（腾讯云 SDK，需包含 ai3d 模块）
 
-安装依赖（可选 - 脚本会自动安装）：
+通常无需手动安装依赖。若需要预热隔离环境，可执行任一查询/提交脚本；脚本会自动安装 SDK：
+
 ```bash
-pip install tencentcloud-sdk-python
+python3 <SKILL_DIR>/scripts/query_job.py "job-xxxxxxxxxxxx" --no-poll
 ```

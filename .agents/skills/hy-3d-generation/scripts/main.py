@@ -10,6 +10,7 @@ import sys
 import time
 
 from _bootstrap import ensure_ai3d_sdk
+from _download import DownloadError, download_result_files, res_path_for, resolve_output_dir
 
 
 credential = None
@@ -210,6 +211,10 @@ def parse_args():
                         help="Max total polling time in seconds (default: 600 = 10min)")
     parser.add_argument("--no-poll", action="store_true",
                         help="Submit task only, do not poll (returns JobId)")
+    parser.add_argument("--output-dir", type=str, default=None,
+                        help="Directory to download generated assets (default: assets/models/generated/hy3d/<job_id>)")
+    parser.add_argument("--no-download", action="store_true",
+                        help="Do not download generated files after success")
     parser.add_argument("--region", default="ap-guangzhou",
                         help="Tencent Cloud region (default: ap-guangzhou)")
 
@@ -231,6 +236,8 @@ def parse_args():
         args.generate_type = data.get("generate_type", args.generate_type)
         args.polygon_type = data.get("polygon_type", args.polygon_type)
         args.result_format = data.get("result_format", args.result_format)
+        args.output_dir = data.get("output_dir", args.output_dir)
+        args.no_download = data.get("no_download", args.no_download)
         args.region = data.get("region", args.region)
 
     if not args.prompt and not args.image_url and not args.image_base64:
@@ -412,6 +419,14 @@ def main():
             "status": "success",
             "result_files": result_files,
         }
+        if not args.no_download and result_files:
+            output_dir = resolve_output_dir(args.output_dir, job_id)
+            downloaded_files = download_result_files(result_files, output_dir)
+            result["output_dir"] = str(output_dir)
+            output_res_dir = res_path_for(output_dir)
+            if output_res_dir:
+                result["output_res_dir"] = output_res_dir
+            result["downloaded_files"] = downloaded_files
 
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
@@ -419,12 +434,20 @@ def main():
         print(f"\n[INFO] 3D model generated successfully!", file=sys.stderr)
         for f in result_files:
             print(f"[INFO]   {f['type']}: {f['url']}", file=sys.stderr)
+        if result.get("downloaded_files"):
+            print(f"[INFO] Downloaded files to: {result['output_dir']}", file=sys.stderr)
         print("[INFO] Note: File URLs are valid for 24 hours. Please save promptly.", file=sys.stderr)
 
     except TencentCloudSDKException as err:
         print(json.dumps({
             "error": "AI3D_API_ERROR",
             "code": err.code if hasattr(err, "code") else "UNKNOWN",
+            "message": str(err),
+        }, ensure_ascii=False, indent=2))
+        sys.exit(1)
+    except DownloadError as err:
+        print(json.dumps({
+            "error": "DOWNLOAD_FAILED",
             "message": str(err),
         }, ensure_ascii=False, indent=2))
         sys.exit(1)
