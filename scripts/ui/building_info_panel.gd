@@ -4,6 +4,7 @@ extends PanelContainer
 var name_label: Label = null
 var level_label: Label = null
 var status_label: Label = null
+var progress_bar: ProgressBar = null
 var production_label: Label = null
 var upgrade_button: Button = null
 var demolish_button: Button = null
@@ -49,6 +50,8 @@ func _bind_nodes() -> void:
 		level_label = get_node_or_null("MarginContainer/VBoxContainer/LevelLabel") as Label
 	if not status_label:
 		status_label = get_node_or_null("MarginContainer/VBoxContainer/StatusLabel") as Label
+	if not progress_bar:
+		progress_bar = get_node_or_null("MarginContainer/VBoxContainer/ProgressBar") as ProgressBar
 	if not production_label:
 		production_label = get_node_or_null("MarginContainer/VBoxContainer/ProductionLabel") as Label
 	if not upgrade_button:
@@ -79,6 +82,7 @@ func _update_display() -> void:
 		return
 	if status_label:
 		status_label.text = _format_building_status(current_instance)
+	_update_progress_bar(current_instance, null)
 
 	var config := BuildingDatabase.get_building_config(current_instance.config_id)
 	if not config:
@@ -98,6 +102,7 @@ func _update_display() -> void:
 		var chain: ProductionChainInstance = chains[0]
 		var chain_config: ProductionChain = ProductionManager.get_all_chain_configs().get(chain.config_id)
 		if chain_config:
+			_update_progress_bar(current_instance, chain)
 			if chain.is_paused:
 				production_label.text = "生产暂停 - 资源不足"
 			else:
@@ -121,6 +126,27 @@ func _update_display() -> void:
 	if upgrade_button:
 		upgrade_button.disabled = current_instance.level >= config.max_level
 		upgrade_button.text = "升级 (Lv.%d)" % (current_instance.level + 1)
+
+
+func _update_progress_bar(instance: BuildingInstance, chain: ProductionChainInstance = null) -> void:
+	if not progress_bar:
+		return
+
+	progress_bar.max_value = 100.0
+	progress_bar.show_percentage = false
+
+	if instance.is_under_construction:
+		progress_bar.visible = true
+		progress_bar.value = clampf(instance.construction_progress, 0.0, 1.0) * 100.0
+		return
+
+	if chain:
+		progress_bar.visible = true
+		progress_bar.value = clampf(chain.progress, 0.0, 1.0) * 100.0
+		return
+
+	progress_bar.visible = false
+	progress_bar.value = 0.0
 
 
 func _format_building_status(instance: BuildingInstance) -> String:

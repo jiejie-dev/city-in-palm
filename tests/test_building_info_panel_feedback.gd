@@ -23,6 +23,8 @@ func test_refresh_updates_selected_building_construction_status() -> void:
 	panel.upgrade_button = Button.new()
 	panel.demolish_button = Button.new()
 	panel.close_button = Button.new()
+	var progress_bar := ProgressBar.new()
+	panel.set("progress_bar", progress_bar)
 
 	var instance: BuildingInstance = BuildingInstanceScript.create("house", Vector2i.ZERO)
 	instance.is_under_construction = true
@@ -36,9 +38,11 @@ func test_refresh_updates_selected_building_construction_status() -> void:
 
 	panel.refresh_selected_building()
 	assert_eq(panel.status_label.text, "建造中: 25%", "首次刷新应显示当前建造进度")
+	assert_eq(progress_bar.value, 25.0, "首次刷新应同步建造进度条")
 
 	instance.construction_progress = 0.75
 	panel.refresh_selected_building()
 
 	assert_eq(panel.status_label.text, "建造中: 75%", "再次刷新应反映最新建造进度")
+	assert_eq(progress_bar.value, 75.0, "再次刷新应同步建造进度条")
 	panel.free()
