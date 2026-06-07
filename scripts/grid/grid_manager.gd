@@ -44,6 +44,23 @@ func initialize_grid_with_size(width: int, height: int) -> void:
 	print("[GridManager] Grid initialized: %dx%d" % [width, height])
 
 
+## 检查网格数据是否已初始化
+func has_grid_data() -> bool:
+	if grid_width <= 0 or grid_height <= 0:
+		return false
+	if _grid.size() < grid_width:
+		return false
+
+	for x in range(grid_width):
+		var column = _grid[x]
+		if not column is Array:
+			return false
+		if column.size() < grid_height:
+			return false
+
+	return true
+
+
 ## 生成地形
 func _generate_terrain() -> void:
 	if seed_value == 0:
@@ -115,6 +132,8 @@ func is_valid_grid_position(pos: Vector2i) -> bool:
 ## 获取指定位置的地块数据
 func get_tile(x: int, y: int) -> GridTileData:
 	if not is_valid_position(x, y):
+		return null
+	if not has_grid_data():
 		return null
 	return _grid[x][y]
 

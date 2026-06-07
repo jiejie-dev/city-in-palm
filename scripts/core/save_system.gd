@@ -5,6 +5,8 @@ const SAVE_DIR = "user://save/"
 const SAVE_PREFIX = "save_"
 const MAX_SLOTS = 5
 
+var _last_loaded_save_data: Dictionary = {}
+
 
 func _ready() -> void:
 	# 确保存档目录存在
@@ -14,6 +16,10 @@ func _ready() -> void:
 
 ## 保存游戏
 func save_game(save_id: String = "autosave") -> bool:
+	EventSystem.publish(GameEvents.GAME_SAVING, {
+		"save_id": save_id,
+	})
+
 	var save_data := _create_save_data()
 	var json_string := JSON.stringify(save_data, "\t")
 	var file_path := SAVE_DIR + SAVE_PREFIX + save_id + ".json"
@@ -55,6 +61,7 @@ func load_game(save_id: String) -> bool:
 		var error := json.parse(json_string)
 		if error == OK:
 			var save_data: Dictionary = json.data
+			_last_loaded_save_data = save_data.duplicate(true)
 			_apply_save_data(save_data)
 			_notify_game_loaded(save_data)
 			print("[SaveSystem] Game loaded from: %s" % file_path)
@@ -107,6 +114,14 @@ func save_exists(save_id: String) -> bool:
 	return FileAccess.file_exists(file_path)
 
 
+func get_last_loaded_save_data() -> Dictionary:
+	return _last_loaded_save_data.duplicate(true)
+
+
+func clear_last_loaded_save_data() -> void:
+	_last_loaded_save_data.clear()
+
+
 ## 创建存档数据
 func _create_save_data() -> Dictionary:
 	var data := {
@@ -121,7 +136,8 @@ func _create_save_data() -> Dictionary:
 		"resources": {},
 		"buildings": [],
 		"grid": {},
-		"production_chains": []
+		"production_chains": [],
+		"tutorial_objectives": {},
 	}
 
 	# 资源数据
@@ -143,7 +159,24 @@ func _create_save_data() -> Dictionary:
 			chains.append(chain.to_dict())
 		data["production_chains"] = chains
 
+	var tutorial_data := _get_tutorial_objectives_save_data()
+	if not tutorial_data.is_empty():
+		data["tutorial_objectives"] = tutorial_data
+
 	return data
+
+
+func _get_tutorial_objectives_save_data() -> Dictionary:
+	var current_scene := get_tree().current_scene
+	if not current_scene:
+		return {}
+
+	var hud := current_scene.get_node_or_null("HUD")
+	if hud and hud.has_method("get_tutorial_save_data"):
+		var data = hud.call("get_tutorial_save_data")
+		if data is Dictionary:
+			return data
+	return {}
 
 
 ## 应用存档数据

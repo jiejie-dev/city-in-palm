@@ -24,18 +24,21 @@ func _ready() -> void:
 	# 订阅网格初始化事件
 	EventSystem.subscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
 
-	# 创建网格可视化
-	_create_grid_visualization()
+	if GridManager.has_grid_data():
+		_create_grid_visualization()
 
 
 ## 游戏状态变更回调
 func _on_game_state_changed(data) -> void:
-	if data == Constants.GameState.PLAYING:
+	if data == Constants.GameState.PLAYING and GridManager.has_grid_data():
 		_create_grid_visualization()
 
 
 ## 创建网格可视化
 func _create_grid_visualization() -> void:
+	if not GridManager.has_grid_data():
+		return
+
 	# 清除旧的可视化
 	if _mesh_instance:
 		_mesh_instance.queue_free()

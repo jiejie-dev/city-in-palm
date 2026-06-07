@@ -1,0 +1,84 @@
+extends SceneTree
+
+const SAVE_ID := "tutorial_objectives_smoke"
+
+var _failed := false
+var _save_system: Node
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	await process_frame
+
+	_save_system = root.get_node_or_null("SaveSystem")
+	_check(_save_system != null, "找到 SaveSystem")
+	if _failed:
+		_finish(null)
+		return
+
+	var game_scene: Node = load("res://scenes/game_scene.tscn").instantiate()
+	root.add_child(game_scene)
+	current_scene = game_scene
+	await process_frame
+
+	var hud := game_scene.get_node_or_null("HUD")
+	_check(hud != null, "游戏场景包含 HUD")
+
+	_save_system.call("delete_save", SAVE_ID)
+	_check(_save_system.call("save_game", SAVE_ID), "可以保存带 HUD 的临时存档")
+
+	var save_data := _read_save_file(SAVE_ID)
+	var tutorial_data: Dictionary = save_data.get("tutorial_objectives", {})
+	var completed_ids: Array = tutorial_data.get("completed_ids", [])
+	_check(completed_ids.has("save_game"), "存档写入保存目标完成状态")
+
+	_finish(game_scene)
+
+
+func _read_save_file(save_id: String) -> Dictionary:
+	var file_path := "user://save/save_%s.json" % save_id
+	if not FileAccess.file_exists(file_path):
+		_check(false, "临时存档文件存在")
+		return {}
+
+	var file := FileAccess.open(file_path, FileAccess.READ)
+	if not file:
+		_check(false, "可以读取临时存档文件")
+		return {}
+
+	var json_string := file.get_as_text()
+	file.close()
+
+	var json := JSON.new()
+	if json.parse(json_string) != OK:
+		_check(false, "临时存档 JSON 可解析")
+		return {}
+
+	return json.data if json.data is Dictionary else {}
+
+
+func _check(condition: bool, message: String) -> void:
+	if condition:
+		print("[tutorial save smoke] 通过: %s" % message)
+	else:
+		_failed = true
+		push_error("[tutorial save smoke] 失败: %s" % message)
+
+
+func _finish(game_scene: Node) -> void:
+	if _save_system:
+		_save_system.call("delete_save", SAVE_ID)
+	if game_scene:
+		if current_scene == game_scene:
+			current_scene = null
+		root.remove_child(game_scene)
+		game_scene.free()
+	if _failed:
+		print("[tutorial save smoke] 结果: 未通过")
+		quit(1)
+	else:
+		print("[tutorial save smoke] 结果: 通过")
+		quit(0)

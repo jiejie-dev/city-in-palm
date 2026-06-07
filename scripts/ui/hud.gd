@@ -36,10 +36,12 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
+	EventSystem.subscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.subscribe(GameEvents.GAME_SAVED, _on_game_saved)
 
 	# 初始化显示
 	_sync_tutorial_from_current_game()
+	_restore_tutorial_from_last_loaded_save()
 	_update_resource_display()
 	_update_time_display()
 	_update_production_display()
@@ -52,6 +54,7 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
+	EventSystem.unsubscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVED, _on_game_saved)
 
 
@@ -277,9 +280,15 @@ func _on_build_failed(data) -> void:
 func _on_game_feedback_refresh(_data = null) -> void:
 	_tutorial_objectives.reset()
 	_sync_tutorial_from_current_game()
+	if _data is Dictionary:
+		_restore_tutorial_from_save_data(_data)
 	_update_resource_display()
 	_update_production_display()
 	_update_tutorial_display()
+
+
+func _on_game_saving(_data = null) -> void:
+	_handle_tutorial_completion(_tutorial_objectives.mark_saved())
 
 
 func _on_game_saved(_data = null) -> void:
@@ -288,6 +297,23 @@ func _on_game_saved(_data = null) -> void:
 
 func _sync_tutorial_from_current_game() -> void:
 	_tutorial_objectives.mark_existing_buildings(BuildingManager.get_all_buildings())
+
+
+func _restore_tutorial_from_last_loaded_save() -> void:
+	var save_data := SaveSystem.get_last_loaded_save_data()
+	if not save_data.is_empty():
+		_restore_tutorial_from_save_data(save_data)
+
+
+func _restore_tutorial_from_save_data(save_data: Dictionary) -> void:
+	var tutorial_data: Dictionary = save_data.get("tutorial_objectives", {})
+	if tutorial_data.is_empty():
+		return
+	_tutorial_objectives.load_from_dict(tutorial_data)
+
+
+func get_tutorial_save_data() -> Dictionary:
+	return _tutorial_objectives.to_dict()
 
 
 func _handle_tutorial_completion(completed: Dictionary) -> void:
@@ -358,8 +384,15 @@ func show_notification(text: String, duration: float = 3.0) -> void:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notification_panel.add_child(label)
 
-	# 自动移除
-	await get_tree().create_timer(duration).timeout
+	var cleanup_timer := Timer.new()
+	cleanup_timer.one_shot = true
+	cleanup_timer.wait_time = duration
+	cleanup_timer.timeout.connect(_remove_notification_label.bind(label))
+	label.add_child(cleanup_timer)
+	cleanup_timer.start()
+
+
+func _remove_notification_label(label: Label) -> void:
 	if is_instance_valid(label):
 		if is_instance_valid(notification_panel) and label.get_parent() == notification_panel:
 			notification_panel.remove_child(label)

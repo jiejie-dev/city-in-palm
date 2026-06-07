@@ -130,6 +130,7 @@ func start_new_game(p_city_name: String) -> void:
 	_auto_save_timer = 0.0
 	_last_maintenance_day = -1
 
+	SaveSystem.clear_last_loaded_save_data()
 	BuildingManager.reset()
 	ProductionManager.reset()
 	ResourceManager.initialize()

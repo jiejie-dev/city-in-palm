@@ -46,5 +46,20 @@ func test_hud_save_button_writes_autosave_slot() -> void:
 	)
 
 
+func test_hud_exposes_tutorial_state_for_save_system() -> void:
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(hud_script.contains("func get_tutorial_save_data()"), "HUD 需要向 SaveSystem 暴露新手目标存档数据")
+	assert_true(hud_script.contains("GameEvents.GAME_SAVING"), "HUD 需要在写入存档前同步保存目标")
+	assert_true(hud_script.contains("_tutorial_objectives.to_dict()"), "HUD 存档数据应来自新手目标追踪器")
+
+
+func test_hud_notifications_use_owned_timer_nodes() -> void:
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(hud_script.contains("Timer.new()"), "通知自动清理计时器应该跟随 HUD 场景释放")
+	assert_false(hud_script.contains("create_timer(duration)"), "通知不应使用 SceneTreeTimer 避免场景快速释放时泄漏")
+
+
 func _is_above(upper: Control, lower: Control, gap: float) -> bool:
 	return upper.offset_bottom + gap <= lower.offset_top

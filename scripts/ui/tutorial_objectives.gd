@@ -83,6 +83,25 @@ func get_display_rows() -> Array[Dictionary]:
 	return rows
 
 
+func to_dict() -> Dictionary:
+	var completed_ids: Array[String] = []
+	for objective in _objectives:
+		if objective.get("completed", false):
+			completed_ids.append(objective.get("id", ""))
+
+	return {
+		"completed_ids": completed_ids,
+	}
+
+
+func load_from_dict(data: Dictionary) -> void:
+	reset()
+	var completed_ids: Array = data.get("completed_ids", [])
+	for objective_id in completed_ids:
+		if objective_id is String:
+			_set_objective_completed(objective_id)
+
+
 func get_current_hint() -> String:
 	for objective in _objectives:
 		if not objective.get("completed", false):
@@ -114,3 +133,10 @@ func _complete_objective(objective_id: String) -> Dictionary:
 			objective["completed"] = true
 			return objective.duplicate(true)
 	return {}
+
+
+func _set_objective_completed(objective_id: String) -> void:
+	for objective in _objectives:
+		if objective.get("id", "") == objective_id:
+			objective["completed"] = true
+			return

@@ -64,3 +64,35 @@ func test_ignores_unrelated_or_duplicate_progress() -> void:
 	completed = objectives.mark_building_completed("house")
 	assert_true(completed.is_empty(), "重复住宅完成事件不应重复完成目标")
 	assert_eq(objectives.get_completed_count(), 1, "重复事件不应增加完成数量")
+
+
+func test_serializes_and_restores_completed_objectives() -> void:
+	assert_true(ResourceLoader.exists(OBJECTIVES_PATH), "需要轻量新手目标追踪器")
+	if not ResourceLoader.exists(OBJECTIVES_PATH):
+		return
+
+	var script: Script = ResourceLoader.load(
+		OBJECTIVES_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var objectives = script.new()
+	objectives.mark_building_completed("house")
+	objectives.mark_building_completed("woodcutter")
+	objectives.mark_resource_changed({
+		"resource_id": ResourceData.Ids.WOOD,
+		"change_amount": 10,
+		"is_add": true
+	})
+
+	assert_true(objectives.has_method("to_dict"), "新手目标需要可写入存档的序列化方法")
+	assert_true(objectives.has_method("load_from_dict"), "新手目标需要可从存档恢复的方法")
+	if not objectives.has_method("to_dict") or not objectives.has_method("load_from_dict"):
+		return
+
+	var save_data: Dictionary = objectives.to_dict()
+	var restored = script.new()
+	restored.load_from_dict(save_data)
+
+	assert_eq(restored.get_completed_count(), 3, "读档后应恢复已完成的新手目标数量")
+	assert_eq(restored.get_current_hint(), "保存一次游戏，确认城市进度可以保留", "读档后应继续提示下一个未完成目标")
