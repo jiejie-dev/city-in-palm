@@ -31,10 +31,12 @@ func _ready() -> void:
 	if demolish_confirm_dialog and not demolish_confirm_dialog.confirmed.is_connected(_confirm_demolish):
 		demolish_confirm_dialog.confirmed.connect(_confirm_demolish)
 	EventSystem.subscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
+	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
+	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 
 
 func _process(delta: float) -> void:
@@ -81,6 +83,15 @@ func _on_building_selected(instance) -> void:
 		show()
 
 
+func _on_building_completed(instance) -> void:
+	if not current_instance or not instance is BuildingInstance:
+		return
+	if instance.id != current_instance.id:
+		return
+	current_instance = instance
+	refresh_selected_building()
+
+
 ## 刷新当前选中建筑
 func refresh_selected_building() -> void:
 	_update_display()
@@ -112,10 +123,10 @@ func _update_display() -> void:
 	_update_construction_remaining_label(current_instance)
 
 	# 生产信息
-	var chains := ProductionManager.get_active_chains_for_building(current_instance.id)
+	var chains := _get_active_chains_for_building(current_instance.id)
 	if chains.size() > 0:
 		var chain: ProductionChainInstance = chains[0]
-		var chain_config: ProductionChain = ProductionManager.get_all_chain_configs().get(chain.config_id)
+		var chain_config: ProductionChain = _get_production_chain_config(chain.config_id)
 		if chain_config:
 			_update_progress_bar(current_instance, chain)
 			if chain.is_paused:
@@ -215,6 +226,18 @@ func _format_management_summary(instance: BuildingInstance) -> String:
 		worker_text,
 		roundi(instance.efficiency * 100.0),
 	]
+
+
+func _get_active_chains_for_building(building_id: String) -> Array:
+	if Engine.is_editor_hint():
+		return []
+	return ProductionManager.get_active_chains_for_building(building_id)
+
+
+func _get_production_chain_config(chain_id: String) -> ProductionChain:
+	if Engine.is_editor_hint():
+		return null
+	return ProductionManager.get_all_chain_configs().get(chain_id)
 
 
 func _get_resource_names_from_step(step: Dictionary) -> Dictionary:

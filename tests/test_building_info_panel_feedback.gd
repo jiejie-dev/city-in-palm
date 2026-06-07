@@ -105,6 +105,52 @@ func test_refresh_shows_construction_remaining_time() -> void:
 	panel.free()
 
 
+func test_completion_event_refreshes_selected_building_panel() -> void:
+	var panel_script: Script = ResourceLoader.load(
+		PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var panel = panel_script.new()
+	panel.name_label = Label.new()
+	panel.level_label = Label.new()
+	panel.status_label = Label.new()
+	panel.set("construction_remaining_label", Label.new())
+	panel.production_label = Label.new()
+	panel.upgrade_button = Button.new()
+	panel.demolish_button = Button.new()
+	panel.close_button = Button.new()
+	panel.progress_bar = ProgressBar.new()
+
+	var instance: BuildingInstance = BuildingInstanceScript.create("house", Vector2i.ZERO)
+	instance.is_under_construction = true
+	instance.construction_progress = 0.6
+	panel.current_instance = instance
+	panel.visible = true
+	panel.refresh_selected_building()
+
+	assert_true(panel.has_method("_on_building_completed"), "建筑信息面板需要响应建造完成事件")
+	if not panel.has_method("_on_building_completed"):
+		panel.free()
+		return
+
+	instance.is_under_construction = false
+	instance.construction_progress = 1.0
+	panel.call("_on_building_completed", instance)
+
+	var remaining_label := panel.get("construction_remaining_label") as Label
+	assert_eq(panel.status_label.text, "运行中", "当前建筑完成后面板应立即切换到运行状态")
+	assert_true(remaining_label != null and remaining_label.visible == false, "当前建筑完成后应隐藏剩余时间")
+	assert_false(panel.progress_bar.visible, "当前建筑完成后施工进度条应隐藏")
+
+	var unrelated := BuildingInstanceScript.create("house", Vector2i.ONE)
+	panel.status_label.text = "保持当前"
+	panel.call("_on_building_completed", unrelated)
+	assert_eq(panel.status_label.text, "保持当前", "其他建筑完成不应刷新当前面板")
+
+	panel.free()
+
+
 func test_building_info_panel_requires_demolish_confirmation() -> void:
 	var panel_script_text := FileAccess.get_file_as_string(PANEL_SCRIPT_PATH)
 

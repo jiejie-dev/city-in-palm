@@ -153,14 +153,14 @@ func _hud_building_started_notification(game_scene: Node) -> bool:
 
 
 func _building_info_shows_construction_remaining_time(game_scene: Node) -> bool:
-	if not game_scene or not _building_manager:
+	if not game_scene or not _building_manager or not _event_system:
 		return false
 
 	var panel := game_scene.get_node_or_null("BuildingInfoPanel")
 	if not panel:
 		return false
 
-	var instance = _building_manager.call("start_building", "house", Vector2i(48, 46))
+	var instance = _building_manager.call("start_building", "farm", Vector2i(48, 46))
 	await process_frame
 	if not instance:
 		return false
@@ -171,7 +171,8 @@ func _building_info_shows_construction_remaining_time(game_scene: Node) -> bool:
 	var status_label := panel.get_node_or_null("%StatusLabel") as Label
 	var remaining_label := panel.get_node_or_null("%ConstructionRemainingLabel") as Label
 	var progress_bar := panel.get_node_or_null("%ProgressBar") as ProgressBar
-	if not status_label or not remaining_label or not progress_bar:
+	var production_label := panel.get_node_or_null("%ProductionLabel") as Label
+	if not status_label or not remaining_label or not progress_bar or not production_label:
 		_building_manager.call("demolish_building", instance.id)
 		return false
 
@@ -194,9 +195,21 @@ func _building_info_shows_construction_remaining_time(game_scene: Node) -> bool:
 		and progress_bar.value <= 61.0
 	)
 
+	instance.is_under_construction = false
+	instance.construction_progress = 1.0
+	_event_system.call("publish", GameEvents.BUILDING_COMPLETED, instance)
+	await process_frame
+
+	var completed_refresh: bool = (
+		status_label.text == "运行中"
+		and remaining_label.visible == false
+		and not production_label.text.contains("建造中")
+		and production_label.text != ""
+	)
+
 	_building_manager.call("demolish_building", instance.id)
 	panel.hide()
-	return showed_initial and refreshed_progress
+	return showed_initial and refreshed_progress and completed_refresh
 
 
 func _completed_building_gets_map_highlight(game_scene: Node) -> bool:
