@@ -16,7 +16,16 @@ func initialize() -> void:
 	_resources.clear()
 	_production_records.clear()
 
-	# 从数据库加载所有资源配置
+	_load_resource_configs()
+
+	# 添加初始资源
+	_add_starting_resources()
+
+	print("[ResourceManager] Initialized with %d resource types" % _resources.size())
+
+
+## 从数据库加载所有资源配置
+func _load_resource_configs() -> void:
 	var dir_path := "res://resources/resources/"
 
 	if DirAccess.dir_exists_absolute(dir_path):
@@ -35,11 +44,6 @@ func initialize() -> void:
 				file_name = dir.get_next()
 
 			dir.list_dir_end()
-
-	# 添加初始资源
-	_add_starting_resources()
-
-	print("[ResourceManager] Initialized with %d resource types" % _resources.size())
 
 
 ## 添加初始资源
@@ -251,6 +255,8 @@ func _get_resource_config(resource_id: String) -> ResourceData:
 ## 从存档数据加载
 func load_from_dict(data: Dictionary) -> void:
 	_resources.clear()
+	_production_records.clear()
+	_load_resource_configs()
 
 	for resource_id in data:
 		if data[resource_id] is Dictionary:

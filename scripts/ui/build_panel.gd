@@ -1,20 +1,46 @@
 extends PanelContainer
 ## 建造面板 - 建筑选择界面
 
-@onready var category_tabs: TabContainer = %CategoryTabs
-@onready var building_info: VBoxContainer = %BuildingInfo
-@onready var close_button: Button = %CloseButton
+var category_tabs: TabContainer = null
+var building_info: VBoxContainer = null
+var close_button: Button = null
 
 var selected_building: BuildingData = null
 
 
 func _ready() -> void:
-	close_button.pressed.connect(_on_close)
+	_bind_nodes()
+	if close_button and not close_button.pressed.is_connected(_on_close):
+		close_button.pressed.connect(_on_close)
+	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	_populate_categories()
+
+
+func _exit_tree() -> void:
+	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+
+
+## 绑定场景节点，兼容唯一名称引用失效的运行时情况
+func _bind_nodes() -> void:
+	if not category_tabs:
+		category_tabs = get_node_or_null("MarginContainer/VBoxContainer/Content/CategoryTabs") as TabContainer
+	if not building_info:
+		building_info = get_node_or_null("MarginContainer/VBoxContainer/Content/BuildingInfo") as VBoxContainer
+	if not close_button:
+		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
 
 
 ## 填充建筑分类
 func _populate_categories() -> void:
+	_bind_nodes()
+	if not category_tabs:
+		push_warning("[BuildPanel] CategoryTabs node not found")
+		return
+
+	for child in category_tabs.get_children():
+		category_tabs.remove_child(child)
+		child.queue_free()
+
 	var categories := [
 		{"name": "住宅", "category": Constants.BuildingCategory.RESIDENTIAL},
 		{"name": "商业", "category": Constants.BuildingCategory.COMMERCIAL},
@@ -48,8 +74,14 @@ func _on_building_selected(building: BuildingData) -> void:
 
 ## 显示建筑信息
 func _show_building_info(building: BuildingData) -> void:
+	_bind_nodes()
+	if not building_info:
+		push_warning("[BuildPanel] BuildingInfo node not found")
+		return
+
 	# 清除现有信息
 	for child in building_info.get_children():
+		building_info.remove_child(child)
 		child.queue_free()
 
 	# 建筑名称
@@ -100,6 +132,12 @@ func _show_building_info(building: BuildingData) -> void:
 
 	# 检查是否可以建造
 	build_btn.disabled = not building.has_build_cost()
+
+
+## 资源变化时刷新当前建筑成本
+func _on_resource_changed(_data = null) -> void:
+	if selected_building:
+		_show_building_info(selected_building)
 
 
 ## 点击建造

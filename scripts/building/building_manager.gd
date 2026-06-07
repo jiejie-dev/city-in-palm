@@ -20,6 +20,12 @@ func get_building_count() -> int:
 	return _buildings.size()
 
 
+## 重置建筑运行时状态
+func reset() -> void:
+	_buildings.clear()
+	_construction_queue.clear()
+
+
 func _process(delta: float) -> void:
 	# 更新建造进度
 	_update_construction(delta)
@@ -285,8 +291,7 @@ func get_all_buildings_array() -> Array:
 
 ## 从存档数据加载
 func load_from_array(data: Array) -> void:
-	_buildings.clear()
-	_construction_queue.clear()
+	reset()
 
 	for building_dict in data:
 		var instance := BuildingInstanceScript.from_dict(building_dict)

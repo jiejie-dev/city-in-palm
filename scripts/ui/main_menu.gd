@@ -23,8 +23,8 @@ func _on_new_game() -> void:
 
 
 func _on_load_game() -> void:
-	GameManager.load_game("autosave")
-	get_tree().change_scene_to_file("res://scenes/game_scene.tscn")
+	if GameManager.load_game("autosave"):
+		get_tree().change_scene_to_file("res://scenes/game_scene.tscn")
 
 
 func _on_settings() -> void:

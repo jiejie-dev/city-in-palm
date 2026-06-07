@@ -3,6 +3,8 @@ class_name GameEvents
 
 # 游戏状态事件
 const GAME_STATE_CHANGED: String = "game_state_changed"
+const GAME_STARTED: String = "game_started"
+const GAME_LOADED: String = "game_loaded"
 
 # 建造事件
 const BUILDING_PLACED: String = "building_placed"

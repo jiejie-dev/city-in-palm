@@ -20,7 +20,18 @@ var _camera: Camera3D
 
 func _ready() -> void:
 	_camera = get_viewport().get_camera_3d()
+	EventSystem.subscribe(GameEvents.BUILDING_REMOVED, _on_building_removed)
+	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_started)
+	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
+	if BuildingManager.get_building_count() > 0:
+		rebuild_building_objects()
 	print("[BuildingPlacer] Ready, camera: %s" % ("OK" if _camera else "NULL"))
+
+
+func _exit_tree() -> void:
+	EventSystem.unsubscribe(GameEvents.BUILDING_REMOVED, _on_building_removed)
+	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_started)
+	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 
 
 var _left_was_pressed: bool = false
@@ -102,10 +113,8 @@ func _create_preview_object() -> void:
 	preview_object.name = "BuildingPreview"
 	add_child(preview_object)
 
-	# 禁用碰撞体
-	for child in preview_object.get_children():
-		if child is CollisionShape3D or child is StaticBody3D:
-			child.set_deferred("disabled", true)
+	# 禁用预览碰撞体，避免它挡住地形射线
+	_set_collision_enabled(preview_object, false)
 
 	# 设置为半透明
 	_set_preview_material(valid_material)
@@ -212,6 +221,7 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 	building_obj.name = "Building_%s" % instance.id
 	building_obj.position = world_pos
 	add_child(building_obj)
+	_connect_building_selection(building_obj, instance)
 
 	# 添加建筑组件
 	var building_component := BuildingObject.new()
@@ -221,6 +231,74 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 	# 如果正在建造中，设置半透明
 	if instance.is_under_construction:
 		_set_building_transparency(building_obj, 0.5)
+
+
+## 从建筑管理器重建场景中的建筑对象
+func rebuild_building_objects() -> void:
+	clear_building_objects()
+
+	for instance in BuildingManager.get_all_buildings().values():
+		if instance is BuildingInstance:
+			_spawn_building_object(instance)
+
+
+## 清空场景中的建筑对象
+func clear_building_objects() -> void:
+	for child in get_children():
+		if str(child.name).begins_with("Building_"):
+			remove_child(child)
+			child.queue_free()
+
+
+func _on_game_started(_data = null) -> void:
+	clear_building_objects()
+
+
+func _on_game_loaded(_data = null) -> void:
+	rebuild_building_objects()
+
+
+func _on_building_removed(instance) -> void:
+	if not instance is BuildingInstance:
+		return
+	var building_node := get_node_or_null("Building_%s" % instance.id)
+	if building_node:
+		remove_child(building_node)
+		building_node.queue_free()
+
+
+func _connect_building_selection(node: Node, instance: BuildingInstance) -> void:
+	if node is CollisionObject3D:
+		var collision_object := node as CollisionObject3D
+		collision_object.input_ray_pickable = true
+		collision_object.input_event.connect(_on_building_input_event.bind(instance))
+
+	for child in node.get_children():
+		_connect_building_selection(child, instance)
+
+
+func _on_building_input_event(
+	_camera_node: Node,
+	event: InputEvent,
+	_position: Vector3,
+	_normal: Vector3,
+	_shape_idx: int,
+	instance: BuildingInstance
+) -> void:
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			EventSystem.publish(GameEvents.BUILDING_SELECTED, instance)
+
+
+func _set_collision_enabled(node: Node, enabled: bool) -> void:
+	if node is CollisionObject3D:
+		(node as CollisionObject3D).input_ray_pickable = enabled
+	if node is CollisionShape3D:
+		(node as CollisionShape3D).disabled = not enabled
+
+	for child in node.get_children():
+		_set_collision_enabled(child, enabled)
 
 
 ## 创建程序化建筑模型

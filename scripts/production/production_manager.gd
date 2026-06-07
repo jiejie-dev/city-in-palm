@@ -20,6 +20,12 @@ func _ready() -> void:
 	_load_chain_configs()
 
 
+## 重置生产运行时状态
+func reset() -> void:
+	_active_chains.clear()
+	_update_timer = 0.0
+
+
 func _process(delta: float) -> void:
 	_update_timer += delta
 
@@ -300,6 +306,16 @@ func try_resume_all_paused_chains() -> void:
 ## 获取所有生产链配置
 func get_all_chain_configs() -> Dictionary:
 	return _chain_configs
+
+
+## 从存档数据加载生产链
+func load_from_array(chains_data: Array) -> void:
+	reset()
+
+	for chain_dict in chains_data:
+		var instance := ProductionChainInstanceScript.from_dict(chain_dict)
+		var instance_id := "%s_%s" % [instance.building_id, instance.config_id]
+		_active_chains[instance_id] = instance
 
 
 ## 获取指定建筑的所有生产链配置

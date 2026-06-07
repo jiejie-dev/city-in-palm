@@ -1,7 +1,6 @@
 extends Node
 ## 存档管理器 - 处理游戏数据的保存和加载
 
-const ProductionChainInstanceScript = preload("res://scripts/production/production_chain_instance.gd")
 const SAVE_DIR = "user://save/"
 const SAVE_PREFIX = "save_"
 const MAX_SLOTS = 5
@@ -53,6 +52,7 @@ func load_game(save_id: String) -> bool:
 		if error == OK:
 			var save_data: Dictionary = json.data
 			_apply_save_data(save_data)
+			_notify_game_loaded(save_data)
 			print("[SaveSystem] Game loaded from: %s" % file_path)
 			return true
 		else:
@@ -157,24 +157,28 @@ func _apply_save_data(save_data: Dictionary) -> void:
 		GridManager.load_from_dict(save_data["grid"])
 
 	# 恢复资源
-	if ResourceManager and save_data.has("resources"):
-		ResourceManager.load_from_dict(save_data["resources"])
+	if ResourceManager:
+		ResourceManager.load_from_dict(save_data.get("resources", {}))
 
 	# 恢复建筑
-	if BuildingManager and save_data.has("buildings"):
-		BuildingManager.load_from_array(save_data["buildings"])
+	if BuildingManager:
+		BuildingManager.load_from_array(save_data.get("buildings", []))
 
 	# 恢复生产链
-	if ProductionManager and save_data.has("production_chains"):
-		_load_production_chains(save_data["production_chains"])
+	if ProductionManager:
+		ProductionManager.load_from_array(save_data.get("production_chains", []))
 
 
-## 加载生产链数据
-func _load_production_chains(chains_data: Array) -> void:
-	for chain_dict in chains_data:
-		var instance := ProductionChainInstanceScript.from_dict(chain_dict)
-		var instance_id := "%s_%s" % [instance.building_id, instance.config_id]
-		ProductionManager.get_all_active_chains()[instance_id] = instance
+## 通知场景读档完成
+func _notify_game_loaded(save_data: Dictionary) -> void:
+	EventSystem.publish(GameEvents.GAME_LOADED, save_data)
+
+	var current_scene := get_tree().current_scene
+	if not current_scene:
+		return
+	var placer := current_scene.get_node_or_null("BuildingPlacer")
+	if placer and placer.has_method("rebuild_building_objects"):
+		placer.call("rebuild_building_objects")
 
 
 ## 获取存档信息

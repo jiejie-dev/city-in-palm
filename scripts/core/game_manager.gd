@@ -125,17 +125,38 @@ func start_new_game(p_city_name: String) -> void:
 	game_time = 0.0
 	city_level = 1
 	population = 0
+	max_population = 0
+	_population_timer = 0.0
+	_auto_save_timer = 0.0
+	_last_maintenance_day = -1
 
+	BuildingManager.reset()
+	ProductionManager.reset()
 	ResourceManager.initialize()
 	GridManager.initialize_grid()
 	change_state(Constants.GameState.PLAYING)
+	EventSystem.publish(GameEvents.GAME_STARTED, {
+		"city_name": city_name
+	})
+	_clear_current_scene_buildings()
 
 
 ## 加载游戏
-func load_game(save_id: String) -> void:
+func load_game(save_id: String) -> bool:
 	print("[GameManager] Loading game: %s" % save_id)
-	SaveSystem.load_game(save_id)
-	change_state(Constants.GameState.PLAYING)
+	if SaveSystem.load_game(save_id):
+		change_state(Constants.GameState.PLAYING)
+		return true
+	return false
+
+
+func _clear_current_scene_buildings() -> void:
+	var current_scene := get_tree().current_scene
+	if not current_scene:
+		return
+	var placer := current_scene.get_node_or_null("BuildingPlacer")
+	if placer and placer.has_method("clear_building_objects"):
+		placer.call("clear_building_objects")
 
 
 ## 保存游戏
