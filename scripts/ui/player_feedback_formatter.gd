@@ -1,0 +1,82 @@
+class_name PlayerFeedbackFormatter
+extends RefCounted
+## 玩家可见反馈文本格式化器
+
+
+func format_missing_cost(
+	build_cost: Array,
+	current_amounts: Dictionary,
+	resource_names: Dictionary = {}
+) -> String:
+	var missing_parts: Array[String] = []
+
+	for cost in build_cost:
+		var resource_id: String = cost.get("resource_id", "")
+		var amount: int = cost.get("amount", 0)
+		var current: int = current_amounts.get(resource_id, 0)
+		var missing: int = amount - current
+		if missing > 0:
+			missing_parts.append("%s还差 %d" % [_get_resource_name(resource_id, resource_names), missing])
+
+	if missing_parts.is_empty():
+		return ""
+
+	return "资源不足：%s" % "，".join(missing_parts)
+
+
+func format_production_line(
+	building_name: String,
+	chain_name: String,
+	progress: float,
+	is_paused: bool,
+	step: Dictionary,
+	efficiency: float = 1.0,
+	resource_names: Dictionary = {}
+) -> String:
+	var status := "暂停 - 资源不足" if is_paused else "%d%%" % roundi(clampf(progress, 0.0, 1.0) * 100.0)
+	var output_summary := format_step_output(step, efficiency, resource_names)
+
+	if output_summary == "":
+		return "%s：%s %s" % [building_name, chain_name, status]
+
+	return "%s：%s %s | %s" % [building_name, chain_name, status, output_summary]
+
+
+func format_step_output(
+	step: Dictionary,
+	efficiency: float = 1.0,
+	resource_names: Dictionary = {}
+) -> String:
+	var output: Array = step.get("output", [])
+	if output.is_empty():
+		return ""
+
+	var production_time: float = step.get("production_time", 1.0)
+	var time_text := _format_seconds(production_time)
+	var parts: Array[String] = []
+
+	for item in output:
+		var resource_id: String = item.get("resource_id", "")
+		var amount: int = item.get("amount_per_cycle", 0)
+		var produced_amount: int = roundi(amount * efficiency)
+		parts.append("+%d %s/%s" % [
+			produced_amount,
+			_get_resource_name(resource_id, resource_names),
+			time_text,
+		])
+
+	return "，".join(parts)
+
+
+func format_building_completed(building_name: String) -> String:
+	return "%s 建造完成" % building_name
+
+
+func _get_resource_name(resource_id: String, resource_names: Dictionary) -> String:
+	return resource_names.get(resource_id, resource_id)
+
+
+func _format_seconds(seconds: float) -> String:
+	if is_equal_approx(seconds, roundf(seconds)):
+		return "%d秒" % roundi(seconds)
+	return "%.1f秒" % seconds

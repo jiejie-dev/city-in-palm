@@ -1,36 +1,80 @@
 extends CanvasLayer
 ## 游戏内HUD界面
 
-@onready var resource_bar: HBoxContainer = %ResourceBar
-@onready var build_button: Button = %BuildButton
-@onready var time_label: Label = %TimeLabel
-@onready var speed_button: Button = %SpeedButton
-@onready var notification_panel: VBoxContainer = %NotificationPanel
+var resource_bar: HBoxContainer = null
+var build_button: Button = null
+var time_label: Label = null
+var speed_button: Button = null
+var notification_panel: VBoxContainer = null
+var production_list: VBoxContainer = null
 
 var current_speed_index: int = 0
 var speed_options: Array[float] = [0.5, 1.0, 2.0, 3.0]
+var production_refresh_interval: float = 0.5
+var _production_refresh_timer: float = 0.0
+var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
 func _ready() -> void:
-	build_button.pressed.connect(_on_build_pressed)
-	speed_button.pressed.connect(_on_speed_pressed)
+	_bind_nodes()
+	if build_button and not build_button.pressed.is_connected(_on_build_pressed):
+		build_button.pressed.connect(_on_build_pressed)
+	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
+		speed_button.pressed.connect(_on_speed_pressed)
 
-	# 订阅资源变更事件
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
+	EventSystem.subscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
+	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
+	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
 
 	# 初始化显示
 	_update_resource_display()
 	_update_time_display()
+	_update_production_display()
 
 
-func _process(_delta: float) -> void:
+func _exit_tree() -> void:
+	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
+	EventSystem.unsubscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
+	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
+	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
+
+
+func _process(delta: float) -> void:
 	_update_time_display()
+	_production_refresh_timer += delta
+	if _production_refresh_timer >= production_refresh_interval:
+		_production_refresh_timer = 0.0
+		_update_production_display()
+
+
+## 绑定场景节点
+func _bind_nodes() -> void:
+	if not resource_bar:
+		resource_bar = get_node_or_null("TopBar/MarginContainer/HBoxContainer/ResourceBar") as HBoxContainer
+	if not build_button:
+		build_button = get_node_or_null("BottomBar/BuildButton") as Button
+	if not time_label:
+		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/TimeLabel") as Label
+	if not speed_button:
+		speed_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/SpeedButton") as Button
+	if not notification_panel:
+		notification_panel = get_node_or_null("NotificationPanel") as VBoxContainer
+	if not production_list:
+		production_list = get_node_or_null("ProductionPanel/MarginContainer/VBoxContainer/ProductionList") as VBoxContainer
 
 
 ## 更新资源显示
 func _update_resource_display() -> void:
+	_bind_nodes()
+	if not resource_bar:
+		return
+
 	# 清除现有显示
 	for child in resource_bar.get_children():
+		resource_bar.remove_child(child)
 		child.queue_free()
 
 	# 显示主要资源
@@ -76,6 +120,10 @@ func _update_resource_display() -> void:
 
 ## 更新时间显示
 func _update_time_display() -> void:
+	_bind_nodes()
+	if not time_label or not speed_button:
+		return
+
 	var game_time := GameManager.game_time
 	var hours := fmod(game_time / 60.0, 24.0)
 	var minutes := fmod(game_time, 60.0)
@@ -88,6 +136,123 @@ func _update_time_display() -> void:
 ## 资源变更回调
 func _on_resource_changed(_data) -> void:
 	_update_resource_display()
+	_update_production_display()
+
+
+## 更新生产状态显示
+func _update_production_display() -> void:
+	_bind_nodes()
+	if not production_list:
+		return
+
+	for child in production_list.get_children():
+		production_list.remove_child(child)
+		child.queue_free()
+
+	var chains := ProductionManager.get_all_active_chains()
+	if chains.is_empty():
+		_add_production_empty_state()
+		return
+
+	for chain in chains.values():
+		if chain is ProductionChainInstance:
+			_add_production_chain_row(chain)
+
+	if production_list.get_child_count() == 0:
+		_add_production_empty_state()
+
+
+func _add_production_empty_state() -> void:
+	var empty_label := Label.new()
+	empty_label.text = "暂无生产建筑"
+	empty_label.add_theme_font_size_override("font_size", 13)
+	empty_label.modulate = Color(0.75, 0.75, 0.75)
+	production_list.add_child(empty_label)
+
+
+func _add_production_chain_row(chain: ProductionChainInstance) -> void:
+	var chain_config: ProductionChain = ProductionManager.get_all_chain_configs().get(chain.config_id)
+	if not chain_config:
+		return
+
+	var building_name := _get_building_name(chain.building_id)
+	var step := chain.get_current_step(chain_config)
+	var label := Label.new()
+	label.text = _feedback_formatter.format_production_line(
+		building_name,
+		chain_config.chain_name,
+		chain.progress,
+		chain.is_paused,
+		step,
+		chain.efficiency,
+		_get_resource_names_from_step(step)
+	)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 13)
+	if chain.is_paused:
+		label.modulate = Color(1.0, 0.45, 0.35)
+	production_list.add_child(label)
+
+	var progress := ProgressBar.new()
+	progress.custom_minimum_size = Vector2(320, 8)
+	progress.max_value = 100.0
+	progress.value = clampf(chain.progress, 0.0, 1.0) * 100.0
+	progress.show_percentage = false
+	production_list.add_child(progress)
+
+
+func _get_building_name(building_id: String) -> String:
+	var building := BuildingManager.get_building(building_id)
+	if building:
+		var config := BuildingDatabase.get_building_config(building.config_id)
+		if config:
+			return config.building_name
+	return building_id
+
+
+func _get_resource_names_from_step(step: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	var output: Array = step.get("output", [])
+	for item in output:
+		var resource_id: String = item.get("resource_id", "")
+		if resource_id != "":
+			result[resource_id] = _get_resource_display_name(resource_id)
+	return result
+
+
+func _get_resource_display_name(resource_id: String) -> String:
+	var resource_path := "res://resources/resources/%s.tres" % resource_id
+	if FileAccess.file_exists(resource_path):
+		var resource = load(resource_path)
+		if resource is ResourceData:
+			return (resource as ResourceData).display_name
+	return resource_id
+
+
+## 建造完成回调
+func _on_building_completed(instance) -> void:
+	if not instance is BuildingInstance:
+		return
+
+	var config := BuildingDatabase.get_building_config(instance.config_id)
+	var building_name: String = config.building_name if config else instance.config_id
+	show_notification(_feedback_formatter.format_building_completed(building_name))
+	_update_production_display()
+
+
+## 建造失败回调
+func _on_build_failed(data) -> void:
+	if not data is Dictionary:
+		return
+
+	var building_name: String = data.get("building_name", "建筑")
+	var reason: String = data.get("reason", "无法建造")
+	show_notification("无法建造 %s：%s" % [building_name, reason])
+
+
+func _on_game_feedback_refresh(_data = null) -> void:
+	_update_resource_display()
+	_update_production_display()
 
 
 ## 打开建造面板
@@ -105,12 +270,19 @@ func _on_speed_pressed() -> void:
 
 ## 显示通知
 func show_notification(text: String, duration: float = 3.0) -> void:
+	_bind_nodes()
+	if not notification_panel:
+		return
+
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", 18)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notification_panel.add_child(label)
 
 	# 自动移除
 	await get_tree().create_timer(duration).timeout
 	if is_instance_valid(label):
+		if is_instance_valid(notification_panel) and label.get_parent() == notification_panel:
+			notification_panel.remove_child(label)
 		label.queue_free()

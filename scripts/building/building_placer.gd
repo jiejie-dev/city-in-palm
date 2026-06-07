@@ -196,6 +196,12 @@ func _place_building() -> void:
 			is_placing = false
 			current_config_id = ""
 			current_config = null
+	else:
+		EventSystem.publish(GameEvents.BUILDING_BUILD_FAILED, {
+			"config_id": current_config_id,
+			"building_name": current_config.building_name if current_config else current_config_id,
+			"reason": "资源不足" if current_config and not current_config.has_build_cost() else "当前位置不可建造"
+		})
 
 
 ## 生成建筑对象

@@ -12,6 +12,7 @@ const BUILDING_UPGRADED: String = "building_upgraded"
 const BUILDING_REMOVED: String = "building_removed"
 const BUILDING_COMPLETED: String = "building_completed"
 const BUILDING_SELECTED: String = "building_selected"
+const BUILDING_BUILD_FAILED: String = "building_build_failed"
 
 # 资源事件
 const RESOURCE_CHANGED: String = "resource_changed"

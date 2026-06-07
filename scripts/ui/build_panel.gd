@@ -6,6 +6,7 @@ var building_info: VBoxContainer = null
 var close_button: Button = null
 
 var selected_building: BuildingData = null
+var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
 func _ready() -> void:
@@ -117,6 +118,19 @@ func _show_building_info(building: BuildingData) -> void:
 
 		building_info.add_child(cost_item)
 
+	var missing_cost_text := _feedback_formatter.format_missing_cost(
+		building.build_cost,
+		_get_current_amounts(building.build_cost),
+		_get_resource_names(building.build_cost)
+	)
+	if missing_cost_text != "":
+		var missing_label := Label.new()
+		missing_label.text = missing_cost_text
+		missing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		missing_label.add_theme_font_size_override("font_size", 14)
+		missing_label.modulate = Color(1.0, 0.25, 0.2)
+		building_info.add_child(missing_label)
+
 	# 建造时间
 	var time_label := Label.new()
 	time_label.text = "建造时间: %.1f秒" % building.build_time
@@ -132,12 +146,40 @@ func _show_building_info(building: BuildingData) -> void:
 
 	# 检查是否可以建造
 	build_btn.disabled = not building.has_build_cost()
+	if build_btn.disabled:
+		build_btn.text = "资源不足"
 
 
 ## 资源变化时刷新当前建筑成本
 func _on_resource_changed(_data = null) -> void:
 	if selected_building:
 		_show_building_info(selected_building)
+
+
+func _get_current_amounts(build_cost: Array) -> Dictionary:
+	var result: Dictionary = {}
+	for cost in build_cost:
+		var resource_id: String = cost.get("resource_id", "")
+		result[resource_id] = ResourceManager.get_resource_amount(resource_id)
+	return result
+
+
+func _get_resource_names(build_cost: Array) -> Dictionary:
+	var result: Dictionary = {}
+	for cost in build_cost:
+		var resource_id: String = cost.get("resource_id", "")
+		if resource_id != "":
+			result[resource_id] = _get_resource_display_name(resource_id)
+	return result
+
+
+func _get_resource_display_name(resource_id: String) -> String:
+	var resource_path := "res://resources/resources/%s.tres" % resource_id
+	if FileAccess.file_exists(resource_path):
+		var resource = load(resource_path)
+		if resource is ResourceData:
+			return (resource as ResourceData).display_name
+	return resource_id
 
 
 ## 点击建造
