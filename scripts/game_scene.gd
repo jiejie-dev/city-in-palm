@@ -70,12 +70,12 @@ func _handle_camera_pointer_input(event: InputEvent) -> void:
 
 func _handle_camera_mouse_button(event: InputEventMouseButton) -> void:
 	if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-		_zoom_camera(-camera_zoom_speed)
+		_zoom_camera(-_get_camera_zoom_speed())
 		_mark_input_handled()
 		return
 
 	if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-		_zoom_camera(camera_zoom_speed)
+		_zoom_camera(_get_camera_zoom_speed())
 		_mark_input_handled()
 		return
 
@@ -97,14 +97,35 @@ func _handle_camera_mouse_motion(event: InputEventMouseMotion) -> void:
 		return
 
 	var height_scale: float = maxf(camera.position.y / 80.0, 0.5)
-	camera.position.x -= event.relative.x * camera_drag_sensitivity * height_scale
-	camera.position.z -= event.relative.y * camera_drag_sensitivity * height_scale
+	var drag_sensitivity := _get_camera_drag_sensitivity()
+	camera.position.x -= event.relative.x * drag_sensitivity * height_scale
+	camera.position.z -= event.relative.y * drag_sensitivity * height_scale
 	_clamp_camera_to_grid()
 	_mark_input_handled()
 
 
 func _zoom_camera(height_delta: float) -> void:
 	camera.position.y = clampf(camera.position.y + height_delta, min_height, max_height)
+
+
+func _get_camera_drag_sensitivity() -> float:
+	var settings_manager := _get_settings_manager()
+	if settings_manager and settings_manager.has_method("get_camera_drag_sensitivity"):
+		return settings_manager.call("get_camera_drag_sensitivity")
+	return camera_drag_sensitivity
+
+
+func _get_camera_zoom_speed() -> float:
+	var settings_manager := _get_settings_manager()
+	if settings_manager and settings_manager.has_method("get_camera_zoom_speed"):
+		return settings_manager.call("get_camera_zoom_speed")
+	return camera_zoom_speed
+
+
+func _get_settings_manager() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().root.get_node_or_null("SettingsManager")
 
 
 func _clamp_camera_to_grid() -> void:

@@ -5,6 +5,7 @@ const HUD_SCENE_PATH := "res://scenes/ui/hud.tscn"
 const BUILDING_INFO_SCENE_PATH := "res://scenes/ui/building_info_panel.tscn"
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
 const SAVE_SLOTS_SCENE_PATH := "res://scenes/ui/save_slots_panel.tscn"
+const SETTINGS_PANEL_SCENE_PATH := "res://scenes/ui/settings_panel.tscn"
 
 
 func suite_name() -> String:
@@ -30,11 +31,13 @@ func test_hud_exposes_visible_save_button() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
 	var save_button := hud.get_node_or_null("BottomBar/SaveButton") as Button
+	var menu_button := hud.get_node_or_null("BottomBar/MenuButton") as Button
 
 	assert_true(save_button != null, "HUD 底部应提供可见保存按钮")
 	if save_button:
 		assert_eq(save_button.text, "保存", "保存按钮文案应清楚直接")
 	assert_true(hud.has_method("save_current_game"), "HUD 需要可测试的保存入口")
+	assert_true(menu_button != null, "HUD 底部应提供系统菜单按钮")
 
 	hud.free()
 
@@ -144,6 +147,65 @@ func test_hud_mounts_save_slots_panel_for_saving() -> void:
 	assert_true(hud_script.contains("SaveSystem.save_game"), "HUD 选择槽位后应执行保存")
 	assert_true(hud_script.contains("refresh_slot_summaries"), "保存成功后应刷新槽位摘要")
 
+	hud.free()
+
+
+func test_hud_exposes_system_menu_controls() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var hud := hud_scene.instantiate()
+	var system_menu := hud.get_node_or_null("%SystemMenuPanel") as Control
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(system_menu != null, "HUD 需要系统菜单面板")
+	assert_true(system_menu.get_node_or_null("%ResumeButton") != null, "系统菜单需要继续游戏按钮")
+	assert_true(system_menu.get_node_or_null("%MenuSaveButton") != null, "系统菜单需要保存入口")
+	assert_true(system_menu.get_node_or_null("%MenuLoadButton") != null, "系统菜单需要读取入口")
+	assert_true(system_menu.get_node_or_null("%ReturnMainMenuButton") != null, "系统菜单需要返回主菜单入口")
+	assert_true(system_menu.get_node_or_null("%SettingsButton") != null, "系统菜单需要可用设置入口")
+	assert_true(hud_script.contains("GameEvents.GAME_STATE_CHANGED"), "HUD 应根据游戏状态显示/隐藏系统菜单")
+	assert_true(hud_script.contains("change_scene_to_file(\"res://scenes/main_menu.tscn\")"), "返回主菜单应切换到主菜单场景")
+	assert_true(hud_script.contains("open_settings_panel"), "系统菜单设置按钮应打开设置面板")
+
+	hud.free()
+
+
+func test_settings_panel_exposes_player_controls() -> void:
+	assert_true(ResourceLoader.exists(SETTINGS_PANEL_SCENE_PATH), "需要可复用的设置面板场景")
+	if not ResourceLoader.exists(SETTINGS_PANEL_SCENE_PATH):
+		return
+
+	var panel_scene: PackedScene = ResourceLoader.load(
+		SETTINGS_PANEL_SCENE_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var panel := panel_scene.instantiate()
+	var panel_script := FileAccess.get_file_as_string("res://scripts/ui/settings_panel.gd")
+
+	assert_true(panel_script.contains("func open_settings_panel()"), "设置面板需要打开入口")
+	assert_true(panel.get_node_or_null("%MasterVolumeSlider") != null, "设置面板需要音量滑块")
+	assert_true(panel.get_node_or_null("%CameraDragSlider") != null, "设置面板需要镜头拖动灵敏度滑块")
+	assert_true(panel.get_node_or_null("%CameraZoomSlider") != null, "设置面板需要镜头缩放速度滑块")
+	assert_true(panel.get_node_or_null("%AutoSaveToggle") != null, "设置面板需要自动保存开关")
+	assert_true(panel.get_node_or_null("%CloseButton") != null, "设置面板需要关闭按钮")
+
+	panel.free()
+
+
+func test_main_menu_and_hud_mount_settings_panel() -> void:
+	var main_menu_scene: PackedScene = load(MAIN_MENU_SCENE_PATH)
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var main_menu := main_menu_scene.instantiate()
+	var hud := hud_scene.instantiate()
+	var main_menu_script := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(main_menu.get_node_or_null("%SettingsPanel") != null, "主菜单需要挂载设置面板")
+	assert_true(hud.get_node_or_null("%SettingsPanel") != null, "HUD 需要挂载设置面板")
+	assert_true(main_menu_script.contains("open_settings_panel"), "主菜单设置按钮应打开设置面板")
+	assert_true(hud_script.contains("open_settings_panel"), "HUD 设置按钮应打开设置面板")
+
+	main_menu.free()
 	hud.free()
 
 

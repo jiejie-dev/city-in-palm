@@ -17,6 +17,8 @@ var terrain_colors: Dictionary = {
 }
 
 var _mesh_instance: MeshInstance3D
+var _terrain_collision_body: StaticBody3D
+var _grid_lines_instance: MeshInstance3D
 var _grid_mesh: ArrayMesh
 
 
@@ -39,9 +41,7 @@ func _create_grid_visualization() -> void:
 	if not GridManager.has_grid_data():
 		return
 
-	# 清除旧的可视化
-	if _mesh_instance:
-		_mesh_instance.queue_free()
+	_clear_grid_visualization()
 
 	_mesh_instance = MeshInstance3D.new()
 	add_child(_mesh_instance)
@@ -82,6 +82,7 @@ func _create_terrain_mesh() -> void:
 func _create_terrain_collision() -> void:
 	var static_body := StaticBody3D.new()
 	static_body.name = "TerrainCollision"
+	_terrain_collision_body = static_body
 
 	var collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -134,6 +135,7 @@ func _add_tile_to_mesh(surface_tool: SurfaceTool, x: int, y: int, tile: GridTile
 func _create_grid_lines() -> void:
 	var immediate_mesh := ImmediateMesh.new()
 	var mesh_instance := MeshInstance3D.new()
+	_grid_lines_instance = mesh_instance
 
 	immediate_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 
@@ -182,6 +184,18 @@ func _create_grid_lines() -> void:
 	mesh_instance.material_override = material
 
 	add_child(mesh_instance)
+
+
+func _clear_grid_visualization() -> void:
+	if _mesh_instance:
+		_mesh_instance.queue_free()
+		_mesh_instance = null
+	if _terrain_collision_body:
+		_terrain_collision_body.queue_free()
+		_terrain_collision_body = null
+	if _grid_lines_instance:
+		_grid_lines_instance.queue_free()
+		_grid_lines_instance = null
 
 
 ## 刷新网格可视化

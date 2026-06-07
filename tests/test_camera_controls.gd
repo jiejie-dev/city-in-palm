@@ -65,3 +65,11 @@ func test_left_drag_event_pans_camera_when_not_placing() -> void:
 		camera.position.x != 500.0 or camera.position.z != 470.0,
 		"左键拖拽地图空白区域应该平移相机"
 	)
+
+
+func test_camera_controls_read_sensitivity_from_settings_manager() -> void:
+	var game_scene_script_text := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+
+	assert_true(game_scene_script_text.contains("get_camera_drag_sensitivity"), "相机拖动灵敏度应来自设置")
+	assert_true(game_scene_script_text.contains("get_camera_zoom_speed"), "相机缩放速度应来自设置")
+	assert_true(game_scene_script_text.contains('get_node_or_null("SettingsManager")'), "相机应通过 SettingsManager 读取本地设置")

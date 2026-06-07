@@ -6,10 +6,18 @@ const TutorialObjectivesScript = preload("res://scripts/ui/tutorial_objectives.g
 var resource_bar: HBoxContainer = null
 var build_button: Button = null
 var save_button: Button = null
+var menu_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
 var city_summary_label: Label = null
 var save_slots_panel: Control = null
+var system_menu_panel: Control = null
+var resume_button: Button = null
+var menu_save_button: Button = null
+var menu_load_button: Button = null
+var menu_settings_button: Button = null
+var return_main_menu_button: Button = null
+var settings_panel: Control = null
 var notification_panel: VBoxContainer = null
 var production_list: VBoxContainer = null
 var objectives_progress_label: Label = null
@@ -22,6 +30,7 @@ var production_refresh_interval: float = 0.5
 var _production_refresh_timer: float = 0.0
 var _feedback_formatter := PlayerFeedbackFormatter.new()
 var _tutorial_objectives = TutorialObjectivesScript.new()
+var _save_slots_action: String = "save"
 
 
 func _ready() -> void:
@@ -30,14 +39,27 @@ func _ready() -> void:
 		build_button.pressed.connect(_on_build_pressed)
 	if save_button and not save_button.pressed.is_connected(save_current_game):
 		save_button.pressed.connect(save_current_game)
+	if menu_button and not menu_button.pressed.is_connected(open_system_menu):
+		menu_button.pressed.connect(open_system_menu)
 	if save_slots_panel and not save_slots_panel.slot_selected.is_connected(_on_save_slot_selected):
 		save_slots_panel.slot_selected.connect(_on_save_slot_selected)
 	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
 		speed_button.pressed.connect(_on_speed_pressed)
+	if resume_button and not resume_button.pressed.is_connected(_on_resume_pressed):
+		resume_button.pressed.connect(_on_resume_pressed)
+	if menu_save_button and not menu_save_button.pressed.is_connected(_on_system_menu_save_pressed):
+		menu_save_button.pressed.connect(_on_system_menu_save_pressed)
+	if menu_load_button and not menu_load_button.pressed.is_connected(_on_system_menu_load_pressed):
+		menu_load_button.pressed.connect(_on_system_menu_load_pressed)
+	if menu_settings_button and not menu_settings_button.pressed.is_connected(_on_system_menu_settings_pressed):
+		menu_settings_button.pressed.connect(_on_system_menu_settings_pressed)
+	if return_main_menu_button and not return_main_menu_button.pressed.is_connected(_on_return_main_menu_pressed):
+		return_main_menu_button.pressed.connect(_on_return_main_menu_pressed)
 
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.subscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
+	EventSystem.subscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.subscribe(GameEvents.GAME_SAVING, _on_game_saving)
@@ -49,6 +71,7 @@ func _ready() -> void:
 	_update_resource_display()
 	_update_time_display()
 	_update_city_summary_display()
+	_update_system_menu_visibility(GameManager.current_state)
 	_update_production_display()
 	_update_tutorial_display()
 	_show_loaded_game_feedback_from_last_loaded_save()
@@ -58,6 +81,7 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
+	EventSystem.unsubscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVING, _on_game_saving)
@@ -81,6 +105,8 @@ func _bind_nodes() -> void:
 		build_button = get_node_or_null("BottomBar/BuildButton") as Button
 	if not save_button:
 		save_button = get_node_or_null("BottomBar/SaveButton") as Button
+	if not menu_button:
+		menu_button = get_node_or_null("BottomBar/MenuButton") as Button
 	if not time_label:
 		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/TimeLabel") as Label
 	if not speed_button:
@@ -89,6 +115,20 @@ func _bind_nodes() -> void:
 		city_summary_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CitySummaryLabel") as Label
 	if not save_slots_panel:
 		save_slots_panel = get_node_or_null("SaveSlotsPanel") as Control
+	if not system_menu_panel:
+		system_menu_panel = get_node_or_null("SystemMenuPanel") as Control
+	if not resume_button:
+		resume_button = get_node_or_null("SystemMenuPanel/MarginContainer/VBoxContainer/ResumeButton") as Button
+	if not menu_save_button:
+		menu_save_button = get_node_or_null("SystemMenuPanel/MarginContainer/VBoxContainer/MenuSaveButton") as Button
+	if not menu_load_button:
+		menu_load_button = get_node_or_null("SystemMenuPanel/MarginContainer/VBoxContainer/MenuLoadButton") as Button
+	if not menu_settings_button:
+		menu_settings_button = get_node_or_null("SystemMenuPanel/MarginContainer/VBoxContainer/SettingsButton") as Button
+	if not return_main_menu_button:
+		return_main_menu_button = get_node_or_null("SystemMenuPanel/MarginContainer/VBoxContainer/ReturnMainMenuButton") as Button
+	if not settings_panel:
+		settings_panel = get_node_or_null("SettingsPanel") as Control
 	if not notification_panel:
 		notification_panel = get_node_or_null("NotificationPanel") as VBoxContainer
 	if not production_list:
@@ -319,6 +359,17 @@ func _on_game_loaded(data = null) -> void:
 		_show_loaded_game_feedback(data)
 
 
+func _on_game_state_changed(state) -> void:
+	_update_system_menu_visibility(state)
+
+
+func _update_system_menu_visibility(state) -> void:
+	_bind_nodes()
+	if not system_menu_panel:
+		return
+	system_menu_panel.visible = state == Constants.GameState.PAUSED
+
+
 func _on_game_saving(_data = null) -> void:
 	_handle_tutorial_completion(_tutorial_objectives.mark_saved())
 
@@ -412,6 +463,7 @@ func _on_build_pressed() -> void:
 ## 保存当前游戏
 func save_current_game() -> void:
 	_bind_nodes()
+	_save_slots_action = "save"
 	if save_slots_panel and save_slots_panel.has_method("open_for_save"):
 		save_slots_panel.open_for_save()
 	else:
@@ -419,6 +471,10 @@ func save_current_game() -> void:
 
 
 func _on_save_slot_selected(save_id: String) -> void:
+	if _save_slots_action == "load":
+		_load_selected_slot(save_id)
+		return
+
 	if SaveSystem.save_game(save_id):
 		if save_slots_panel and save_slots_panel.has_method("refresh_slot_summaries"):
 			save_slots_panel.refresh_slot_summaries()
@@ -427,11 +483,60 @@ func _on_save_slot_selected(save_id: String) -> void:
 		show_notification("保存失败：%s" % _get_save_slot_label(save_id))
 
 
+func _load_selected_slot(save_id: String) -> void:
+	if SaveSystem.load_game(save_id):
+		GameManager.resume_game()
+		if system_menu_panel:
+			system_menu_panel.visible = false
+		show_notification("已读取：%s" % _get_save_slot_label(save_id))
+	else:
+		show_notification("读取失败：%s" % _get_save_slot_label(save_id))
+		if save_slots_panel and save_slots_panel.has_method("refresh_slot_summaries"):
+			save_slots_panel.refresh_slot_summaries()
+
+
 func _get_save_slot_label(save_id: String) -> String:
 	for slot in SaveSystem.get_standard_save_slots():
 		if slot.get("id", "") == save_id:
 			return slot.get("label", save_id)
 	return save_id
+
+
+func open_system_menu() -> void:
+	if GameManager.current_state == Constants.GameState.PLAYING:
+		GameManager.pause_game()
+	else:
+		_update_system_menu_visibility(Constants.GameState.PAUSED)
+
+
+func _on_resume_pressed() -> void:
+	GameManager.resume_game()
+
+
+func _on_system_menu_save_pressed() -> void:
+	_save_slots_action = "save"
+	if save_slots_panel:
+		save_slots_panel.open_for_save()
+
+
+func _on_system_menu_load_pressed() -> void:
+	_save_slots_action = "load"
+	if save_slots_panel:
+		save_slots_panel.open_for_load()
+
+
+func _on_system_menu_settings_pressed() -> void:
+	open_settings_panel()
+
+
+func open_settings_panel() -> void:
+	if settings_panel and settings_panel.has_method("open_settings_panel"):
+		settings_panel.open_settings_panel()
+
+
+func _on_return_main_menu_pressed() -> void:
+	GameManager.change_state(Constants.GameState.MAIN_MENU)
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 
 ## 切换游戏速度

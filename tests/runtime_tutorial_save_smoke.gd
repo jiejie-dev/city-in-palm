@@ -4,6 +4,8 @@ const SAVE_ID := "tutorial_objectives_smoke"
 
 var _failed := false
 var _save_system: Node
+var _game_manager: Node
+var _settings_manager: Node
 
 
 func _init() -> void:
@@ -14,7 +16,11 @@ func _run() -> void:
 	await process_frame
 
 	_save_system = root.get_node_or_null("SaveSystem")
+	_game_manager = root.get_node_or_null("GameManager")
+	_settings_manager = root.get_node_or_null("SettingsManager")
 	_check(_save_system != null, "找到 SaveSystem")
+	_check(_game_manager != null, "找到 GameManager")
+	_check(_settings_manager != null, "找到 SettingsManager")
 	if _failed:
 		_finish(null)
 		return
@@ -27,6 +33,8 @@ func _run() -> void:
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
 	_check(_hud_save_slots_panel_can_save(hud), "HUD 存档槽面板可以保存到手动槽")
+	_check(await _hud_system_menu_can_pause_and_resume(hud), "HUD 系统菜单可以暂停并继续游戏")
+	_check(_hud_settings_panel_can_update_settings(hud), "HUD 设置面板可以更新并应用本地设置")
 
 	_save_system.call("delete_save", SAVE_ID)
 	_check(_save_system.call("save_game", SAVE_ID), "可以保存带 HUD 的临时存档")
@@ -83,6 +91,67 @@ func _slot_list_mentions(slot_list: Node, text: String) -> bool:
 		if child is Button and child.text.contains(text):
 			return true
 	return false
+
+
+func _hud_system_menu_can_pause_and_resume(hud: Node) -> bool:
+	if not hud or not hud.has_method("open_system_menu"):
+		return false
+
+	hud.call("open_system_menu")
+	await process_frame
+
+	var system_menu := hud.get_node_or_null("SystemMenuPanel")
+	if not system_menu or not system_menu.visible:
+		return false
+	if int(_game_manager.get("current_state")) != Constants.GameState.PAUSED:
+		return false
+
+	var resume_button := hud.get_node_or_null("%ResumeButton") as Button
+	if not resume_button:
+		return false
+	resume_button.pressed.emit()
+	await process_frame
+
+	return (
+		int(_game_manager.get("current_state")) == Constants.GameState.PLAYING
+		and system_menu.visible == false
+	)
+
+
+func _hud_settings_panel_can_update_settings(hud: Node) -> bool:
+	if not hud or not hud.has_method("open_settings_panel") or not _settings_manager:
+		return false
+
+	var original_settings: Dictionary = _settings_manager.call("to_dict")
+	hud.call("open_settings_panel")
+
+	var settings_panel := hud.get_node_or_null("SettingsPanel")
+	if not settings_panel or not settings_panel.visible:
+		return false
+
+	var volume_slider := settings_panel.get_node_or_null("%MasterVolumeSlider") as HSlider
+	var drag_slider := settings_panel.get_node_or_null("%CameraDragSlider") as HSlider
+	var zoom_slider := settings_panel.get_node_or_null("%CameraZoomSlider") as HSlider
+	var auto_save_toggle := settings_panel.get_node_or_null("%AutoSaveToggle") as CheckBox
+	if not volume_slider or not drag_slider or not zoom_slider or not auto_save_toggle:
+		return false
+
+	volume_slider.value = 0.6
+	drag_slider.value = 0.65
+	zoom_slider.value = 21.0
+	auto_save_toggle.button_pressed = false
+	settings_panel.call("_on_setting_changed")
+
+	var updated := (
+		is_equal_approx(float(_settings_manager.get("master_volume")), 0.6)
+		and is_equal_approx(float(_settings_manager.get("camera_drag_sensitivity")), 0.65)
+		and is_equal_approx(float(_settings_manager.get("camera_zoom_speed")), 21.0)
+		and bool(_settings_manager.get("auto_save_enabled")) == false
+		and bool(_game_manager.get("auto_save_enabled")) == false
+	)
+
+	_settings_manager.call("update_settings", original_settings)
+	return updated
 
 
 func _reload_game_scene(current_game_scene: Node) -> Node:

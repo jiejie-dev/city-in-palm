@@ -7,6 +7,7 @@ extends Control
 @onready var settings_btn: Button = %SettingsButton
 @onready var quit_btn: Button = %QuitButton
 @onready var save_slots_panel: Control = %SaveSlotsPanel
+@onready var settings_panel: Control = %SettingsPanel
 
 
 func _ready() -> void:
@@ -50,8 +51,8 @@ func _update_continue_game_state() -> void:
 
 
 func _on_settings() -> void:
-	# TODO: 打开设置面板
-	pass
+	if settings_panel and settings_panel.has_method("open_settings_panel"):
+		settings_panel.open_settings_panel()
 
 
 func _on_quit() -> void:
