@@ -118,6 +118,21 @@ func get_save_info(save_id: String) -> Dictionary:
 	return _get_save_info(SAVE_DIR + SAVE_PREFIX + save_id + ".json")
 
 
+func get_standard_save_slots() -> Array:
+	var slots: Array[Dictionary] = [
+		{"id": "autosave", "label": "自动存档"},
+		{"id": "quicksave", "label": "快速存档"},
+	]
+
+	for index in range(1, MAX_SLOTS + 1):
+		slots.append({
+			"id": "slot_%d" % index,
+			"label": "手动槽 %d" % index,
+		})
+
+	return slots
+
+
 func format_game_duration(game_time: float) -> String:
 	var total_minutes := maxi(0, int(floor(game_time)))
 	var day := int(total_minutes / (24 * 60)) + 1

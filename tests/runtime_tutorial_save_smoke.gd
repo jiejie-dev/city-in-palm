@@ -26,6 +26,7 @@ func _run() -> void:
 
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
+	_check(_hud_save_slots_panel_can_save(hud), "HUD 存档槽面板可以保存到手动槽")
 
 	_save_system.call("delete_save", SAVE_ID)
 	_check(_save_system.call("save_game", SAVE_ID), "可以保存带 HUD 的临时存档")
@@ -45,6 +46,26 @@ func _run() -> void:
 	_check(_hud_city_summary_mentions_city(loaded_hud, "新城市"), "读档后 HUD 显示当前城市摘要")
 
 	_finish(loaded_scene)
+
+
+func _hud_save_slots_panel_can_save(hud: Node) -> bool:
+	if not hud:
+		return false
+
+	var save_slots_panel := hud.get_node_or_null("SaveSlotsPanel")
+	if not save_slots_panel:
+		return false
+
+	save_slots_panel.call("open_for_save")
+	var slot_list := save_slots_panel.get_node_or_null("%SlotList")
+	if not slot_list or slot_list.get_child_count() != 7:
+		return false
+
+	_save_system.call("delete_save", "slot_1")
+	save_slots_panel.emit_signal("slot_selected", "slot_1")
+	var saved := bool(_save_system.call("save_exists", "slot_1"))
+	_save_system.call("delete_save", "slot_1")
+	return saved
 
 
 func _reload_game_scene(current_game_scene: Node) -> Node:

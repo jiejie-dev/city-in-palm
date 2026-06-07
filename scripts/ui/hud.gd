@@ -9,6 +9,7 @@ var save_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
 var city_summary_label: Label = null
+var save_slots_panel: Control = null
 var notification_panel: VBoxContainer = null
 var production_list: VBoxContainer = null
 var objectives_progress_label: Label = null
@@ -29,6 +30,8 @@ func _ready() -> void:
 		build_button.pressed.connect(_on_build_pressed)
 	if save_button and not save_button.pressed.is_connected(save_current_game):
 		save_button.pressed.connect(save_current_game)
+	if save_slots_panel and not save_slots_panel.slot_selected.is_connected(_on_save_slot_selected):
+		save_slots_panel.slot_selected.connect(_on_save_slot_selected)
 	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
 		speed_button.pressed.connect(_on_speed_pressed)
 
@@ -84,6 +87,8 @@ func _bind_nodes() -> void:
 		speed_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/SpeedButton") as Button
 	if not city_summary_label:
 		city_summary_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CitySummaryLabel") as Label
+	if not save_slots_panel:
+		save_slots_panel = get_node_or_null("SaveSlotsPanel") as Control
 	if not notification_panel:
 		notification_panel = get_node_or_null("NotificationPanel") as VBoxContainer
 	if not production_list:
@@ -406,10 +411,25 @@ func _on_build_pressed() -> void:
 
 ## 保存当前游戏
 func save_current_game() -> void:
-	if SaveSystem.save_game("autosave"):
-		show_notification("游戏已保存")
+	_bind_nodes()
+	if save_slots_panel and save_slots_panel.has_method("open_for_save"):
+		save_slots_panel.open_for_save()
 	else:
-		show_notification("保存失败")
+		_on_save_slot_selected("autosave")
+
+
+func _on_save_slot_selected(save_id: String) -> void:
+	if SaveSystem.save_game(save_id):
+		show_notification("游戏已保存：%s" % _get_save_slot_label(save_id))
+	else:
+		show_notification("保存失败：%s" % _get_save_slot_label(save_id))
+
+
+func _get_save_slot_label(save_id: String) -> String:
+	for slot in SaveSystem.get_standard_save_slots():
+		if slot.get("id", "") == save_id:
+			return slot.get("label", save_id)
+	return save_id
 
 
 ## 切换游戏速度

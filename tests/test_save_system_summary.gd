@@ -46,6 +46,27 @@ func test_formats_save_summary_with_city_population_and_buildings() -> void:
 	save_system.free()
 
 
+func test_exposes_standard_save_slots_for_lightweight_slot_ui() -> void:
+	var save_system: Node = _create_save_system()
+
+	assert_true(save_system.has_method("get_standard_save_slots"), "SaveSystem 需要提供标准存档槽列表")
+	if not save_system.has_method("get_standard_save_slots"):
+		save_system.free()
+		return
+
+	var slots: Array = save_system.call("get_standard_save_slots")
+
+	assert_eq(slots.size(), 7, "应包含自动存档、快速存档和 5 个手动槽")
+	assert_eq(slots[0].get("id", ""), "autosave")
+	assert_eq(slots[0].get("label", ""), "自动存档")
+	assert_eq(slots[1].get("id", ""), "quicksave")
+	assert_eq(slots[1].get("label", ""), "快速存档")
+	assert_eq(slots[6].get("id", ""), "slot_5")
+	assert_eq(slots[6].get("label", ""), "手动槽 5")
+
+	save_system.free()
+
+
 func _create_save_system() -> Node:
 	var save_system_script: Script = ResourceLoader.load(
 		SAVE_SYSTEM_PATH,

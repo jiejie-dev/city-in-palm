@@ -6,6 +6,7 @@ extends Control
 @onready var save_info_label: Label = %SaveInfoLabel
 @onready var settings_btn: Button = %SettingsButton
 @onready var quit_btn: Button = %QuitButton
+@onready var save_slots_panel: Control = %SaveSlotsPanel
 
 
 func _ready() -> void:
@@ -13,6 +14,7 @@ func _ready() -> void:
 	load_game_btn.pressed.connect(_on_load_game)
 	settings_btn.pressed.connect(_on_settings)
 	quit_btn.pressed.connect(_on_quit)
+	save_slots_panel.slot_selected.connect(_on_load_slot_selected)
 
 	_update_continue_game_state()
 
@@ -23,7 +25,11 @@ func _on_new_game() -> void:
 
 
 func _on_load_game() -> void:
-	if GameManager.load_game("autosave"):
+	save_slots_panel.open_for_load()
+
+
+func _on_load_slot_selected(save_id: String) -> void:
+	if GameManager.load_game(save_id):
 		get_tree().change_scene_to_file("res://scenes/game_scene.tscn")
 
 
