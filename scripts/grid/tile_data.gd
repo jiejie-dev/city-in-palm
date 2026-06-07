@@ -94,7 +94,7 @@ func place_building(p_building_id: String) -> void:
 func remove_building() -> void:
 	building_id = ""
 	type = Constants.TileType.PLAIN
-	can_build = true
+	_init_properties(type)
 
 
 ## 转换为存档字典

@@ -300,7 +300,7 @@ func load_from_array(data: Array) -> void:
 		# 在网格上放置建筑
 		var config := BuildingDatabase.get_building_config(instance.config_id)
 		if config:
-			GridManager.place_building(instance.id, instance.position, config.size)
+			GridManager.restore_building_occupancy(instance.id, instance.position, config.size)
 
 		# 如果正在建造中，添加到建造队列
 		if instance.is_under_construction:

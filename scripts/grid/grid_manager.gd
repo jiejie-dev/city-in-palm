@@ -183,20 +183,41 @@ func place_building(building_id: String, pos: Vector2i, size: Constants.Building
 
 ## 移除建筑
 func remove_building(building_id: String) -> bool:
-	if not _building_positions.has(building_id):
+	var removed := false
+	var pos: Variant = _building_positions.get(building_id, null)
+
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var tile := get_tile(x, y)
+			if tile and tile.building_id == building_id:
+				tile.remove_building()
+				removed = true
+
+	if not removed:
 		push_warning("[GridManager] Building not found: %s" % building_id)
 		return false
-
-	var pos: Vector2i = _building_positions[building_id]
-
-	# 清除该位置的建筑标记
-	var tile := get_tile_at(pos)
-	if tile:
-		tile.remove_building()
 
 	_building_positions.erase(building_id)
 
 	print("[GridManager] Building %s removed from %s" % [building_id, pos])
+	return true
+
+
+## 从存档恢复建筑占用格，不执行常规放置校验
+func restore_building_occupancy(building_id: String, pos: Vector2i, size: Constants.BuildingSize) -> bool:
+	var size_value: int = size + 1
+	for x in range(pos.x, pos.x + size_value):
+		for y in range(pos.y, pos.y + size_value):
+			var tile := get_tile(x, y)
+			if tile == null:
+				push_warning("[GridManager] Cannot restore building %s outside grid at %s" % [building_id, Vector2i(x, y)])
+				return false
+
+	for x in range(pos.x, pos.x + size_value):
+		for y in range(pos.y, pos.y + size_value):
+			get_tile(x, y).place_building(building_id)
+
+	_building_positions[building_id] = pos
 	return true
 
 
