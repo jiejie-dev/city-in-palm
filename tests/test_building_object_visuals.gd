@@ -41,3 +41,45 @@ func test_construction_completion_restores_opaque_material() -> void:
 	)
 
 	root.free()
+
+
+func test_construction_progress_updates_scale_and_alpha() -> void:
+	var building_object_script: Script = ResourceLoader.load(
+		BUILDING_OBJECT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var root := Node3D.new()
+	var mesh := MeshInstance3D.new()
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.8, 0.7, 0.5, 0.35)
+	mesh.material_override = material
+	root.add_child(mesh)
+
+	var building_object = building_object_script.new()
+	root.add_child(building_object)
+
+	var instance: BuildingInstance = BuildingInstanceScript.create("house", Vector2i.ZERO)
+	instance.construction_progress = 0.5
+	building_object.instance = instance
+	building_object.is_under_construction = true
+
+	assert_true(
+		building_object.has_method("apply_construction_visual_progress"),
+		"建筑对象需要可测试的施工进度视觉入口"
+	)
+	if not building_object.has_method("apply_construction_visual_progress"):
+		root.free()
+		return
+
+	building_object.apply_construction_visual_progress()
+
+	assert_eq(root.scale.y, 0.625, "50% 建造进度时建筑高度应处于 25%-100% 的中间")
+	assert_true(
+		is_equal_approx(material.albedo_color.a, 0.675),
+		"50% 建造进度时透明度应处于 35%-100% 的中间"
+	)
+	assert_eq(material.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA, "施工中仍应使用 alpha 透明")
+
+	root.free()

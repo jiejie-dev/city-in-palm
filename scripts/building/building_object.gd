@@ -5,6 +5,8 @@ extends Node3D
 var instance: BuildingInstance
 var construction_progress: float = 0.0
 var is_under_construction: bool = false
+var min_construction_scale: float = 0.25
+var min_construction_alpha: float = 0.35
 
 
 func initialize(p_instance: BuildingInstance) -> void:
@@ -29,15 +31,31 @@ func _update_construction_visual() -> void:
 
 	# 更新建造进度
 	construction_progress = instance.construction_progress
+	apply_construction_visual_progress()
 
-	# 可以在这里添加建造中的视觉效果
-	# 例如：逐渐显示建筑、添加脚手架等
+
+## 根据建造进度更新建筑视觉
+func apply_construction_visual_progress() -> void:
+	if not instance:
+		return
+
+	var building_root := get_parent()
+	if not building_root:
+		return
+
+	var progress := clampf(instance.construction_progress, 0.0, 1.0)
+	var visual_scale := lerpf(min_construction_scale, 1.0, progress)
+	building_root.scale.y = visual_scale
+
+	var alpha := lerpf(min_construction_alpha, 1.0, progress)
+	_set_node_alpha(building_root, alpha)
 
 
 ## 建造完成回调
 func _on_building_completed(data) -> void:
 	if data is BuildingInstance and data.id == instance.id:
 		is_under_construction = false
+		_restore_full_scale()
 		_restore_opaque_materials()
 		print("[BuildingObject] Construction completed: %s" % name)
 
@@ -59,6 +77,24 @@ func _restore_opaque_materials() -> void:
 	var building_root := get_parent()
 	if building_root:
 		_set_node_opaque(building_root)
+
+
+func _restore_full_scale() -> void:
+	var building_root := get_parent()
+	if building_root:
+		building_root.scale.y = 1.0
+
+
+func _set_node_alpha(node: Node, alpha: float) -> void:
+	if node is MeshInstance3D:
+		var mesh := node as MeshInstance3D
+		if mesh.material_override is StandardMaterial3D:
+			var material := mesh.material_override as StandardMaterial3D
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			material.albedo_color.a = alpha
+
+	for child in node.get_children():
+		_set_node_alpha(child, alpha)
 
 
 func _set_node_opaque(node: Node) -> void:
