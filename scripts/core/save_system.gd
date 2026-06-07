@@ -23,6 +23,10 @@ func save_game(save_id: String = "autosave") -> bool:
 		file.store_string(json_string)
 		file.close()
 		print("[SaveSystem] Game saved to: %s" % file_path)
+		EventSystem.publish(GameEvents.GAME_SAVED, {
+			"save_id": save_id,
+			"file_path": file_path,
+		})
 		return true
 	else:
 		push_error("[SaveSystem] Failed to save game: %s" % file_path)

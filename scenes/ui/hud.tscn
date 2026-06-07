@@ -69,10 +69,93 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -300.0
-offset_top = 80.0
+offset_top = 300.0
 offset_right = -20.0
 grow_horizontal = 0
 theme_override_constants/separation = 10
+
+[node name="ObjectivesPanel" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -340.0
+offset_top = 80.0
+offset_right = -20.0
+offset_bottom = 280.0
+grow_horizontal = 0
+custom_minimum_size = Vector2(320, 170)
+
+[node name="MarginContainer" type="MarginContainer" parent="ObjectivesPanel"]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 0)
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBoxContainer" type="VBoxContainer" parent="ObjectivesPanel/MarginContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_constants/separation = 7
+
+[node name="Header" type="HBoxContainer" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "新手目标"
+
+[node name="ProgressLabel" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0/4"
+
+[node name="HintLabel" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_font_sizes/font_size = 13
+text = "先建造一栋简易住宅"
+autowrap_mode = 3
+
+[node name="ObjectivesList" type="VBoxContainer" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_constants/separation = 3
+
+[node name="ObjectiveBuildHouse" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList"]
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_font_sizes/font_size = 13
+text = "[ ] 建造一栋简易住宅"
+autowrap_mode = 3
+
+[node name="ObjectiveBuildWoodcutter" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList"]
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_font_sizes/font_size = 13
+text = "[ ] 建造一座伐木场"
+autowrap_mode = 3
+
+[node name="ObjectiveProduceWood" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList"]
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_font_sizes/font_size = 13
+text = "[ ] 产出第一批木材"
+autowrap_mode = 3
+
+[node name="ObjectiveSaveGame" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList"]
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_font_sizes/font_size = 13
+text = "[ ] 保存一次游戏"
+autowrap_mode = 3
 
 [node name="ProductionPanel" type="PanelContainer" parent="."]
 anchors_preset = 0

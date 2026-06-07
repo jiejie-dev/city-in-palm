@@ -1,18 +1,24 @@
 extends CanvasLayer
 ## 游戏内HUD界面
 
+const TutorialObjectivesScript = preload("res://scripts/ui/tutorial_objectives.gd")
+
 var resource_bar: HBoxContainer = null
 var build_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
 var notification_panel: VBoxContainer = null
 var production_list: VBoxContainer = null
+var objectives_progress_label: Label = null
+var objectives_hint_label: Label = null
+var objectives_list: VBoxContainer = null
 
 var current_speed_index: int = 0
 var speed_options: Array[float] = [0.5, 1.0, 2.0, 3.0]
 var production_refresh_interval: float = 0.5
 var _production_refresh_timer: float = 0.0
 var _feedback_formatter := PlayerFeedbackFormatter.new()
+var _tutorial_objectives = TutorialObjectivesScript.new()
 
 
 func _ready() -> void:
@@ -27,11 +33,14 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
+	EventSystem.subscribe(GameEvents.GAME_SAVED, _on_game_saved)
 
 	# 初始化显示
+	_sync_tutorial_from_current_game()
 	_update_resource_display()
 	_update_time_display()
 	_update_production_display()
+	_update_tutorial_display()
 
 
 func _exit_tree() -> void:
@@ -40,6 +49,7 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
+	EventSystem.unsubscribe(GameEvents.GAME_SAVED, _on_game_saved)
 
 
 func _process(delta: float) -> void:
@@ -64,6 +74,12 @@ func _bind_nodes() -> void:
 		notification_panel = get_node_or_null("NotificationPanel") as VBoxContainer
 	if not production_list:
 		production_list = get_node_or_null("ProductionPanel/MarginContainer/VBoxContainer/ProductionList") as VBoxContainer
+	if not objectives_progress_label:
+		objectives_progress_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/Header/ProgressLabel") as Label
+	if not objectives_hint_label:
+		objectives_hint_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/HintLabel") as Label
+	if not objectives_list:
+		objectives_list = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList") as VBoxContainer
 
 
 ## 更新资源显示
@@ -135,6 +151,8 @@ func _update_time_display() -> void:
 
 ## 资源变更回调
 func _on_resource_changed(_data) -> void:
+	if _data is Dictionary:
+		_handle_tutorial_completion(_tutorial_objectives.mark_resource_changed(_data))
 	_update_resource_display()
 	_update_production_display()
 
@@ -237,6 +255,7 @@ func _on_building_completed(instance) -> void:
 	var config := BuildingDatabase.get_building_config(instance.config_id)
 	var building_name: String = config.building_name if config else instance.config_id
 	show_notification(_feedback_formatter.format_building_completed(building_name))
+	_handle_tutorial_completion(_tutorial_objectives.mark_building_completed(instance.config_id))
 	_update_production_display()
 
 
@@ -251,8 +270,54 @@ func _on_build_failed(data) -> void:
 
 
 func _on_game_feedback_refresh(_data = null) -> void:
+	_tutorial_objectives.reset()
+	_sync_tutorial_from_current_game()
 	_update_resource_display()
 	_update_production_display()
+	_update_tutorial_display()
+
+
+func _on_game_saved(_data = null) -> void:
+	_handle_tutorial_completion(_tutorial_objectives.mark_saved())
+
+
+func _sync_tutorial_from_current_game() -> void:
+	_tutorial_objectives.mark_existing_buildings(BuildingManager.get_all_buildings())
+
+
+func _handle_tutorial_completion(completed: Dictionary) -> void:
+	if completed.is_empty():
+		return
+	_update_tutorial_display()
+	show_notification("目标完成：%s" % completed.get("text", "新手目标"))
+
+
+func _update_tutorial_display() -> void:
+	_bind_nodes()
+	if not objectives_list:
+		return
+
+	if objectives_progress_label:
+		objectives_progress_label.text = "%d/%d" % [
+			_tutorial_objectives.get_completed_count(),
+			_tutorial_objectives.get_total_count(),
+		]
+	if objectives_hint_label:
+		objectives_hint_label.text = _tutorial_objectives.get_current_hint()
+
+	for child in objectives_list.get_children():
+		objectives_list.remove_child(child)
+		child.queue_free()
+
+	for objective in _tutorial_objectives.get_display_rows():
+		var row := Label.new()
+		var done: bool = objective.get("completed", false)
+		row.custom_minimum_size = Vector2(296, 0)
+		row.text = "%s %s" % ["[x]" if done else "[ ]", objective.get("text", "")]
+		row.add_theme_font_size_override("font_size", 13)
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.modulate = Color(0.65, 0.9, 0.65) if done else Color(0.92, 0.92, 0.92)
+		objectives_list.add_child(row)
 
 
 ## 打开建造面板
