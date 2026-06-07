@@ -21,6 +21,9 @@ const BUILDING_PLACEMENT_FEEDBACK: String = "building_placement_feedback"
 const RESOURCE_CHANGED: String = "resource_changed"
 const RESOURCE_FULL: String = "resource_full"
 
+# 生产事件
+const PRODUCTION_STATUS_CHANGED: String = "production_status_changed"
+
 # 交易事件
 const TRADE_OFFER_RECEIVED: String = "trade_offer_received"
 const TRADE_COMPLETED: String = "trade_completed"

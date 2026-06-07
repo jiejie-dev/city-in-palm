@@ -69,6 +69,7 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
+	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 	EventSystem.subscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.subscribe(GameEvents.GAME_SAVED, _on_game_saved)
 	EventSystem.subscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
@@ -93,6 +94,7 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
+	EventSystem.unsubscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVED, _on_game_saved)
 	EventSystem.unsubscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
@@ -286,16 +288,20 @@ func _add_production_chain_row(chain: ProductionChainInstance) -> void:
 
 	var building_name := _get_building_name(chain.building_id)
 	var step := chain.get_current_step(chain_config)
+	var resource_names := _get_resource_names_from_step(step)
 	var label := Label.new()
-	label.text = _feedback_formatter.format_production_line(
-		building_name,
-		chain_config.chain_name,
-		chain.progress,
-		chain.is_paused,
-		step,
-		chain.efficiency,
-		_get_resource_names_from_step(step)
-	)
+	if chain.is_paused:
+		label.text = _format_paused_production_label(building_name, chain_config, chain, step, resource_names)
+	else:
+		label.text = _feedback_formatter.format_production_line(
+			building_name,
+			chain_config.chain_name,
+			chain.progress,
+			false,
+			step,
+			chain.efficiency,
+			resource_names
+		)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", 13)
 	if chain.is_paused:
@@ -321,11 +327,41 @@ func _get_building_name(building_id: String) -> String:
 
 func _get_resource_names_from_step(step: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
-	var output: Array = step.get("output", [])
-	for item in output:
+	for key in ["input", "output"]:
+		var items: Array = step.get(key, [])
+		for item in items:
+			var resource_id: String = item.get("resource_id", "")
+			if resource_id != "":
+				result[resource_id] = _get_resource_display_name(resource_id)
+	return result
+
+
+func _format_paused_production_label(
+	building_name: String,
+	chain_config: ProductionChain,
+	chain: ProductionChainInstance,
+	step: Dictionary,
+	resource_names: Dictionary
+) -> String:
+	var missing_text := _feedback_formatter.format_missing_production_inputs(
+		step,
+		_get_current_amounts_from_step(step),
+		resource_names
+	)
+	var status := "暂停 - 资源不足" if missing_text == "" else "暂停 - %s" % missing_text
+	var output_summary := _feedback_formatter.format_step_output(step, chain.efficiency, resource_names)
+	if output_summary == "":
+		return "%s：%s %s" % [building_name, chain_config.chain_name, status]
+	return "%s：%s %s | %s" % [building_name, chain_config.chain_name, status, output_summary]
+
+
+func _get_current_amounts_from_step(step: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	var input: Array = step.get("input", [])
+	for item in input:
 		var resource_id: String = item.get("resource_id", "")
 		if resource_id != "":
-			result[resource_id] = _get_resource_display_name(resource_id)
+			result[resource_id] = ResourceManager.get_resource_amount(resource_id)
 	return result
 
 
@@ -371,6 +407,31 @@ func _on_build_failed(data) -> void:
 	var building_name: String = data.get("building_name", "建筑")
 	var reason: String = data.get("reason", "无法建造")
 	show_notification("无法建造 %s：%s" % [building_name, reason])
+
+
+func _on_production_status_changed(data) -> void:
+	if not data is Dictionary:
+		return
+
+	var building_id: String = data.get("building_id", "")
+	var building_name := _get_building_name(building_id)
+	var status: String = data.get("status", "")
+	var step: Dictionary = data.get("step", {})
+	var reason := ""
+	if status == "paused":
+		reason = _feedback_formatter.format_missing_production_inputs(
+			step,
+			_get_current_amounts_from_step(step),
+			_get_resource_names_from_step(step)
+		)
+	var notification_text := _feedback_formatter.format_production_status_notification(
+		building_name,
+		status,
+		reason
+	)
+	if notification_text != "":
+		show_notification(notification_text, 4.0)
+	_update_production_display()
 
 
 func _on_placement_feedback(data) -> void:

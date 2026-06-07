@@ -9,6 +9,44 @@ func suite_name() -> String:
 	return "building_object_visuals"
 
 
+func test_paused_production_with_missing_inputs_creates_status_marker() -> void:
+	var building_object_script: Script = ResourceLoader.load(
+		BUILDING_OBJECT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var root := Node3D.new()
+	var building_object = building_object_script.new()
+	root.add_child(building_object)
+
+	var instance: BuildingInstance = BuildingInstanceScript.create("house", Vector2i.ZERO)
+	building_object.instance = instance
+
+	assert_true(
+		building_object.has_method("_on_production_status_changed"),
+		"建筑对象需要响应生产状态变化事件"
+	)
+	if not building_object.has_method("_on_production_status_changed"):
+		root.free()
+		return
+
+	building_object.call(
+		"_on_production_status_changed",
+		{
+			"building_id": instance.id,
+			"status": "paused",
+			"missing_inputs": {"water": {"missing": 4}}
+		}
+	)
+
+	assert_true(
+		root.get_node_or_null("ProductionStatusMarker") != null,
+		"生产暂停且缺少投入时建筑根节点应出现状态标记"
+	)
+
+	root.free()
+
+
 func test_construction_completion_restores_opaque_material() -> void:
 	var building_object_script: Script = ResourceLoader.load(
 		BUILDING_OBJECT_PATH,

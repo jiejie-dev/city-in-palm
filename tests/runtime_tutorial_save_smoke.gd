@@ -164,7 +164,9 @@ func _building_info_shows_construction_remaining_time(game_scene: Node) -> bool:
 		return false
 
 	var panel := game_scene.get_node_or_null("BuildingInfoPanel")
-	if not panel:
+	var hud := game_scene.get_node_or_null("HUD")
+	var placer := game_scene.get_node_or_null("BuildingPlacer")
+	if not panel or not hud or not placer:
 		return false
 
 	var instance = _building_manager.call("start_building", "farm", Vector2i(48, 46))
@@ -224,7 +226,9 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 		return false
 
 	var panel := game_scene.get_node_or_null("BuildingInfoPanel")
-	if not panel:
+	var hud := game_scene.get_node_or_null("HUD")
+	var placer := game_scene.get_node_or_null("BuildingPlacer")
+	if not panel or not hud or not placer:
 		return false
 
 	var chain_id := "smoke_water_chain"
@@ -254,6 +258,15 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 
 	instance.is_under_construction = false
 	instance.construction_progress = 0.0
+	placer.call("_spawn_building_object", instance)
+	await process_frame
+
+	var building_node: Node = placer.get_node_or_null("Building_%s" % instance.id)
+	if not building_node:
+		_building_manager.call("demolish_building", instance.id)
+		_restore_smoke_chain_config(chain_configs, chain_id, had_previous_config, previous_config)
+		return false
+
 	_resource_manager.call("remove_resource", ResourceData.Ids.WATER, water_before)
 
 	var chain = _production_manager.call("create_production_chain", chain_id, instance.id)
@@ -262,13 +275,36 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 
 	var production_label := panel.get_node_or_null("%ProductionLabel") as Label
 	var text := production_label.text if production_label else ""
-	var shows_missing_inputs: bool = (
+	var production_list: Node = hud.get_node_or_null("ProductionPanel/MarginContainer/VBoxContainer/ProductionList")
+	var notification_panel: Node = hud.get_node_or_null("NotificationPanel")
+	var shows_missing_inputs_in_panel: bool = (
 		chain != null
 		and chain.is_paused
 		and text.contains("暂停")
 		and text.contains("缺少：水资源还差 4")
 		and text.contains("+15 食物/8秒")
 	)
+	var shows_missing_inputs_in_hud: bool = (
+		production_list != null
+		and _node_tree_contains_text(production_list, "缺少：水资源还差 4")
+	)
+	var shows_paused_notification: bool = (
+		notification_panel != null
+		and _node_tree_contains_text(notification_panel, "生产暂停")
+		and _node_tree_contains_text(notification_panel, "缺少：水资源还差 4")
+	)
+	var map_marker_visible: bool = building_node.get_node_or_null("ProductionStatusMarker") != null
+
+	_resource_manager.call("add_resource", ResourceData.Ids.WATER, 4)
+	await process_frame
+	await process_frame
+
+	var recovered: bool = chain != null and not chain.is_paused and chain.is_active
+	var shows_recovered_notification: bool = (
+		notification_panel != null
+		and _node_tree_contains_text(notification_panel, "生产已恢复")
+	)
+	var map_marker_removed: bool = building_node.get_node_or_null("ProductionStatusMarker") == null
 
 	_building_manager.call("demolish_building", instance.id)
 	_restore_smoke_chain_config(chain_configs, chain_id, had_previous_config, previous_config)
@@ -279,7 +315,15 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 		_resource_manager.call("remove_resource", ResourceData.Ids.WATER, water_after - water_before)
 	panel.hide()
 
-	return shows_missing_inputs
+	return (
+		shows_missing_inputs_in_panel
+		and shows_missing_inputs_in_hud
+		and shows_paused_notification
+		and map_marker_visible
+		and recovered
+		and shows_recovered_notification
+		and map_marker_removed
+	)
 
 
 func _restore_smoke_chain_config(

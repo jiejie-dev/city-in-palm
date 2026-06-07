@@ -9,6 +9,8 @@ var min_construction_scale: float = 0.25
 var min_construction_alpha: float = 0.35
 var completion_highlight_duration: float = 2.5
 
+const PRODUCTION_STATUS_MARKER_NAME := "ProductionStatusMarker"
+
 
 func initialize(p_instance: BuildingInstance) -> void:
 	instance = p_instance
@@ -18,6 +20,7 @@ func initialize(p_instance: BuildingInstance) -> void:
 	# 订阅事件
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.subscribe(GameEvents.BUILDING_UPGRADED, _on_building_upgraded)
+	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
 func _process(_delta: float) -> void:
@@ -72,10 +75,28 @@ func _on_building_upgraded(data) -> void:
 		print("[BuildingObject] Building upgraded: %s to level %d" % [name, data.level])
 
 
+func _on_production_status_changed(data) -> void:
+	if not instance or not (data is Dictionary):
+		return
+
+	if data.get("building_id", "") != instance.id:
+		return
+
+	var status := str(data.get("status", ""))
+	var missing_inputs = data.get("missing_inputs", {})
+	var has_missing_inputs := _has_missing_inputs(missing_inputs)
+
+	if status == "paused" and has_missing_inputs:
+		_show_production_status_marker()
+	else:
+		_remove_production_status_marker()
+
+
 func _exit_tree() -> void:
 	# 取消事件订阅
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_UPGRADED, _on_building_upgraded)
+	EventSystem.unsubscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
 ## 建造完成后恢复建筑为不透明材质
@@ -140,6 +161,98 @@ func _create_completion_highlight_material() -> StandardMaterial3D:
 	material.albedo_color = Color(1.0, 0.82, 0.18, 0.45)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return material
+
+
+func _show_production_status_marker() -> void:
+	var building_root := get_parent()
+	if not building_root:
+		return
+
+	if building_root.get_node_or_null(PRODUCTION_STATUS_MARKER_NAME):
+		return
+
+	var marker_root := Node3D.new()
+	marker_root.name = PRODUCTION_STATUS_MARKER_NAME
+	marker_root.position = Vector3(0.0, _get_production_marker_height(building_root), 0.0)
+	building_root.add_child(marker_root)
+
+	var marker_body := MeshInstance3D.new()
+	marker_body.name = "MarkerBody"
+	var sphere := SphereMesh.new()
+	sphere.radius = Constants.CELL_SIZE * 0.08
+	sphere.height = Constants.CELL_SIZE * 0.16
+	marker_body.mesh = sphere
+	marker_body.material_override = _create_production_status_marker_material()
+	marker_root.add_child(marker_body)
+
+
+func _remove_production_status_marker() -> void:
+	var building_root := get_parent()
+	if not building_root:
+		return
+
+	var marker := building_root.get_node_or_null(PRODUCTION_STATUS_MARKER_NAME)
+	if marker and is_instance_valid(marker):
+		if marker.get_parent():
+			marker.get_parent().remove_child(marker)
+		marker.queue_free()
+
+
+func _create_production_status_marker_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.25, 0.04, 1.0)
+	material.emission_enabled = true
+	material.emission = Color(1.0, 0.18, 0.02)
+	material.emission_energy_multiplier = 1.4
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return material
+
+
+func _get_production_marker_height(building_root: Node) -> float:
+	var top_y := 0.0
+	for child in building_root.get_children():
+		if child == self or child.name == PRODUCTION_STATUS_MARKER_NAME:
+			continue
+		top_y = maxf(top_y, _get_visual_top_y(child, Transform3D.IDENTITY))
+
+	return maxf(top_y + Constants.CELL_SIZE * 0.22, Constants.CELL_SIZE * 0.9)
+
+
+func _get_visual_top_y(node: Node, parent_transform: Transform3D) -> float:
+	var node_transform := parent_transform
+	if node is Node3D:
+		node_transform = parent_transform * (node as Node3D).transform
+
+	var top_y := 0.0
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh:
+			var aabb := mesh_instance.mesh.get_aabb()
+			for corner in _get_aabb_corners(aabb):
+				top_y = maxf(top_y, (node_transform * corner).y)
+
+	for child in node.get_children():
+		top_y = maxf(top_y, _get_visual_top_y(child, node_transform))
+
+	return top_y
+
+
+func _get_aabb_corners(aabb: AABB) -> Array[Vector3]:
+	var end := aabb.end
+	return [
+		Vector3(aabb.position.x, aabb.position.y, aabb.position.z),
+		Vector3(end.x, aabb.position.y, aabb.position.z),
+		Vector3(aabb.position.x, end.y, aabb.position.z),
+		Vector3(end.x, end.y, aabb.position.z),
+		Vector3(aabb.position.x, aabb.position.y, end.z),
+		Vector3(end.x, aabb.position.y, end.z),
+		Vector3(aabb.position.x, end.y, end.z),
+		Vector3(end.x, end.y, end.z),
+	]
+
+
+func _has_missing_inputs(missing_inputs) -> bool:
+	return missing_inputs is Dictionary and not missing_inputs.is_empty()
 
 
 func _set_node_alpha(node: Node, alpha: float) -> void:

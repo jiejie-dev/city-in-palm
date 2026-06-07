@@ -119,6 +119,28 @@ func test_formats_missing_production_inputs() -> void:
 	)
 
 
+func test_formats_production_status_notification() -> void:
+	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
+	if not ResourceLoader.exists(FORMATTER_PATH):
+		return
+
+	var formatter = _create_formatter()
+	assert_true(formatter.has_method("format_production_status_notification"), "需要格式化生产暂停/恢复通知")
+	if not formatter.has_method("format_production_status_notification"):
+		return
+
+	assert_eq(
+		formatter.format_production_status_notification("农场", "paused", "缺少：水资源还差 4"),
+		"农场 生产暂停：缺少：水资源还差 4",
+		"暂停通知应告诉玩家具体原因"
+	)
+	assert_eq(
+		formatter.format_production_status_notification("农场", "active", ""),
+		"农场 生产已恢复",
+		"恢复通知应短而明确"
+	)
+
+
 func test_formats_building_completed_notification() -> void:
 	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
 	if not ResourceLoader.exists(FORMATTER_PATH):

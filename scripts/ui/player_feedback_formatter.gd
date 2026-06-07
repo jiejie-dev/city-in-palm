@@ -77,6 +77,20 @@ func format_missing_production_inputs(
 	return "缺少：%s" % "，".join(missing_parts)
 
 
+func format_production_status_notification(
+	building_name: String,
+	status: String,
+	reason: String = ""
+) -> String:
+	if status == "paused":
+		if reason != "":
+			return "%s 生产暂停：%s" % [building_name, reason]
+		return "%s 生产暂停：资源不足" % building_name
+	if status == "active" or status == "running":
+		return "%s 生产已恢复" % building_name
+	return ""
+
+
 func format_step_output(
 	step: Dictionary,
 	efficiency: float = 1.0,

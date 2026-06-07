@@ -18,6 +18,11 @@ var _update_timer: float = 0.0
 
 func _ready() -> void:
 	_load_chain_configs()
+	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+
+
+func _exit_tree() -> void:
+	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 
 
 ## 重置生产运行时状态
@@ -114,6 +119,8 @@ func create_production_chain(chain_config_id: String, building_id: String) -> Pr
 
 	var instance_id := "%s_%s" % [building_id, chain_config_id]
 	_active_chains[instance_id] = instance
+	if instance.is_paused:
+		_publish_chain_status_changed(instance)
 
 	print("[ProductionManager] Created production chain %s for building %s" % [chain_config_id, building_id])
 	return instance
@@ -181,6 +188,7 @@ func _advance_to_next_step(instance: ProductionChainInstance, config: Production
 		else:
 			instance.is_active = false
 			instance.is_paused = true
+			_publish_chain_status_changed(instance)
 
 	return true
 
@@ -203,6 +211,7 @@ func _complete_chain(instance_id: String) -> void:
 		else:
 			instance.is_active = false
 			instance.is_paused = true
+			_publish_chain_status_changed(instance)
 
 		print("[ProductionManager] Production chain completed and reset: %s" % instance.config_id)
 
@@ -218,17 +227,55 @@ func _has_enough_input_resources(instance: ProductionChainInstance, config: Prod
 
 ## 检查步骤是否有足够的输入资源
 func _has_enough_input_resources_for_step(step: Dictionary) -> bool:
+	return get_missing_inputs_for_step(step).is_empty()
+
+
+func get_missing_inputs_for_step(step: Dictionary, current_amounts: Dictionary = {}) -> Dictionary:
+	var result: Dictionary = {}
 	var input: Array = step.get("input", [])
-	if input.is_empty():
-		return true
 
 	for item in input:
 		var resource_id: String = item.get("resource_id", "")
 		var amount: int = item.get("amount_per_cycle", 0)
-		if ResourceManager.get_resource_amount(resource_id) < amount:
-			return false
+		if resource_id == "" or amount <= 0:
+			continue
 
-	return true
+		var current: int = 0
+		if current_amounts.has(resource_id):
+			current = int(current_amounts.get(resource_id, 0))
+		else:
+			current = ResourceManager.get_resource_amount(resource_id)
+
+		var missing := amount - current
+		if missing > 0:
+			result[resource_id] = {
+				"required": amount,
+				"current": current,
+				"missing": missing,
+			}
+
+	return result
+
+
+func build_chain_status_report(
+	instance: ProductionChainInstance,
+	current_amounts: Dictionary = {}
+) -> Dictionary:
+	var config: ProductionChain = _chain_configs.get(instance.config_id)
+	var step := instance.get_current_step(config) if config else {}
+	var missing_inputs := get_missing_inputs_for_step(step, current_amounts)
+
+	return {
+		"building_id": instance.building_id,
+		"chain_id": instance.config_id,
+		"chain_name": config.chain_name if config else instance.config_id,
+		"status": "paused" if instance.is_paused else "active",
+		"is_paused": instance.is_paused,
+		"progress": instance.progress,
+		"efficiency": instance.efficiency,
+		"step": step,
+		"missing_inputs": missing_inputs,
+	}
 
 
 ## 消耗输入资源
@@ -280,6 +327,7 @@ func pause_production_chain(building_id: String, chain_config_id: String) -> voi
 		var instance: ProductionChainInstance = _active_chains[instance_id]
 		instance.is_paused = true
 		instance.is_active = false
+		_publish_chain_status_changed(instance)
 
 
 ## 恢复生产链
@@ -291,6 +339,7 @@ func resume_production_chain(building_id: String, chain_config_id: String) -> vo
 		if config and _has_enough_input_resources(instance, config):
 			instance.is_paused = false
 			instance.is_active = true
+			_publish_chain_status_changed(instance)
 
 
 ## 尝试恢复所有暂停的生产链
@@ -299,9 +348,10 @@ func try_resume_all_paused_chains() -> void:
 		if instance.is_paused:
 			var config: ProductionChain = _chain_configs.get(instance.config_id)
 			if config and _has_enough_input_resources(instance, config):
-				_consume_input_resources(instance, config)
 				instance.is_paused = false
 				instance.is_active = true
+				_consume_input_resources(instance, config)
+				_publish_chain_status_changed(instance)
 
 
 ## 获取所有生产链配置
@@ -330,3 +380,11 @@ func get_chains_by_building(building_id: String) -> Array:
 				break
 
 	return result
+
+
+func _on_resource_changed(_data = null) -> void:
+	try_resume_all_paused_chains()
+
+
+func _publish_chain_status_changed(instance: ProductionChainInstance) -> void:
+	EventSystem.publish(GameEvents.PRODUCTION_STATUS_CHANGED, build_chain_status_report(instance))
