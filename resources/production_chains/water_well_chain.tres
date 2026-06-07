@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "water_well_chain"
 chain_name = "取水生产"
-description = "从地下水源产出基础用水"
+description = "抽取地下水供给城市"
 steps = [{
 "step_name": "取水",
 "building_id": "water_well",

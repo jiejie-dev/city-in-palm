@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stadium"
+building_name = "体育馆"
+description = "提供大型娱乐服务"
+category = 3
+size = 1
+build_time = 40.0
+required_city_level = 7
+max_workers = 18
+maintenance_cost = 75.0
+effect_radius = 8.0
+effect_type = "entertainment"
+build_cost = [{"amount": 200, "resource_id": "steel"}, {"amount": 150, "resource_id": "concrete"}, {"amount": 60, "resource_id": "glass"}]
+input_resources = [{"amount_per_cycle": 6, "resource_id": "energy"}, {"amount_per_cycle": 4, "resource_id": "water"}]

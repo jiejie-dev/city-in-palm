@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "electronics_factory_chain"
+chain_name = "电子元件制造"
+description = "使用硅、铜和化工品制造电子元件与玻璃"
+steps = [{
+"step_name": "电子组装",
+"building_id": "electronics_factory",
+"input": [{"amount_per_cycle": 5, "resource_id": "silicon"}, {"amount_per_cycle": 4, "resource_id": "copper"}, {"amount_per_cycle": 1, "resource_id": "chemicals"}],
+"output": [{"amount_per_cycle": 3, "resource_id": "electronics"}, {"amount_per_cycle": 2, "resource_id": "glass"}],
+"production_time": 16.0,
+"base_efficiency": 1.0
+}]

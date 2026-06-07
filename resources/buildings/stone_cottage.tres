@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stone_cottage"
+building_name = "石砌小屋"
+description = "更坚固的小型住宅，提供更高居住容量"
+category = 0
+size = 0
+build_time = 8.0
+required_city_level = 2
+max_workers = 0
+maintenance_cost = 7.0
+build_cost = [{"amount": 30, "resource_id": "stone"}, {"amount": 10, "resource_id": "wood"}]
+input_resources = [{"amount_per_cycle": 3, "resource_id": "food"}, {"amount_per_cycle": 2, "resource_id": "water"}]

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "composite_material"
+display_name = "复合材料"
+description = "飞机制造使用的高级复合材料"
+type = 1
+base_price = 60.0
+min_price = 18.0
+max_price = 180.0
+price_volatility = 0.10
+default_max_storage = 800
+is_tradeable = true
+is_storable = true

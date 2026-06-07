@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rubber"
+display_name = "橡胶"
+description = "车辆和高级工业制品使用的弹性材料"
+type = 0
+base_price = 11.0
+min_price = 3.3
+max_price = 33.0
+price_volatility = 0.10
+default_max_storage = 1200
+is_tradeable = true
+is_storable = true

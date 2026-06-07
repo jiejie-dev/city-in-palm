@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fishery"
+building_name = "渔场"
+description = "在水域附近获取鱼获，Phase 1 并入粮食库存"
+category = 2
+size = 0
+build_time = 8.0
+required_city_level = 2
+max_workers = 3
+maintenance_cost = 7.0
+build_cost = [{"amount": 25, "resource_id": "wood"}, {"amount": 10, "resource_id": "stone"}]
+output_resources = [{"amount_per_cycle": 10, "resource_id": "food"}]

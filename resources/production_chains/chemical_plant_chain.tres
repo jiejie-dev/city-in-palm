@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chemical_plant_chain"
+chain_name = "化工生产"
+description = "将原油和电力转化为化工品与复合材料"
+steps = [{
+"step_name": "化工合成",
+"building_id": "chemical_plant",
+"input": [{"amount_per_cycle": 4, "resource_id": "oil"}, {"amount_per_cycle": 3, "resource_id": "energy"}],
+"output": [{"amount_per_cycle": 4, "resource_id": "chemicals"}, {"amount_per_cycle": 1, "resource_id": "composite_material"}],
+"production_time": 14.0,
+"base_efficiency": 1.0
+}]

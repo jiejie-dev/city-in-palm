@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lumber"
+display_name = "木材加工品"
+description = "由木材加工而成的标准化建材"
+type = 1
+base_price = 12.0
+min_price = 3.6
+max_price = 36.0
+price_volatility = 0.10
+default_max_storage = 1800
+is_tradeable = true
+is_storable = true

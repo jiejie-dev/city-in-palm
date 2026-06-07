@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "premium_apartment"
+building_name = "高级公寓"
+description = "高品质中密度住宅，提升城市居住水平"
+category = 0
+size = 1
+build_time = 28.0
+required_city_level = 6
+max_workers = 0
+maintenance_cost = 30.0
+build_cost = [{"amount": 150, "resource_id": "steel"}, {"amount": 100, "resource_id": "concrete"}]
+input_resources = [{"amount_per_cycle": 6, "resource_id": "processed_food"}, {"amount_per_cycle": 8, "resource_id": "water"}, {"amount_per_cycle": 5, "resource_id": "energy"}]

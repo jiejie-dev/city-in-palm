@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "car_factory_chain"
+chain_name = "汽车制造"
+description = "使用钢材、电子元件和橡胶组装汽车"
+steps = [{
+"step_name": "汽车组装",
+"building_id": "car_factory",
+"input": [{"amount_per_cycle": 8, "resource_id": "steel"}, {"amount_per_cycle": 3, "resource_id": "electronics"}, {"amount_per_cycle": 4, "resource_id": "rubber"}],
+"output": [{"amount_per_cycle": 1, "resource_id": "car"}],
+"production_time": 24.0,
+"base_efficiency": 1.0
+}]

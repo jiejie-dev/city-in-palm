@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "furniture"
+display_name = "家具"
+description = "面向居民和商业的高级消费品"
+type = 2
+base_price = 45.0
+min_price = 13.5
+max_price = 135.0
+price_volatility = 0.10
+default_max_storage = 1000
+is_tradeable = true
+is_storable = true

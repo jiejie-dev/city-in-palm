@@ -29,6 +29,13 @@ class Ids:
 	const FOOD = "food"
 	const WATER = "water"
 	const ENERGY = "energy"
+	const COAL = "coal"
+	const COTTON = "cotton"
+	const OIL = "oil"
+	const SILICON = "silicon"
+	const COPPER = "copper"
+	const RUBBER = "rubber"
+	const RARE_METAL = "rare_metal"
 
 	# 加工资源
 	const LUMBER = "lumber"
@@ -37,11 +44,16 @@ class Ids:
 	const PROCESSED_FOOD = "processed_food"
 	const CHEMICALS = "chemicals"
 	const ELECTRONICS = "electronics"
+	const CONCRETE = "concrete"
+	const GLASS = "glass"
+	const TITANIUM_ALLOY = "titanium_alloy"
+	const COMPOSITE_MATERIAL = "composite_material"
 
 	# 高级商品
 	const FURNITURE = "furniture"
 	const CAR = "car"
 	const CHIP = "chip"
+	const AIRCRAFT = "aircraft"
 
 	# 特殊资源
 	const GOLD = "gold"

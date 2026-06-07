@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chemicals"
+display_name = "化工品"
+description = "由原油加工而成的工业原料"
+type = 1
+base_price = 24.0
+min_price = 7.2
+max_price = 72.0
+price_volatility = 0.10
+default_max_storage = 1200
+is_tradeable = true
+is_storable = true

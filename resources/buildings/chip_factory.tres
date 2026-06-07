@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chip_factory"
+building_name = "芯片厂"
+description = "使用硅和稀有金属制造芯片"
+category = 2
+size = 1
+build_time = 50.0
+required_city_level = 9
+max_workers = 18
+maintenance_cost = 120.0
+build_cost = [{"amount": 180, "resource_id": "steel"}, {"amount": 100, "resource_id": "electronics"}, {"amount": 80, "resource_id": "glass"}]
+input_resources = [{"amount_per_cycle": 8, "resource_id": "silicon"}, {"amount_per_cycle": 3, "resource_id": "rare_metal"}, {"amount_per_cycle": 2, "resource_id": "chemicals"}]
+output_resources = [{"amount_per_cycle": 2, "resource_id": "chip"}]

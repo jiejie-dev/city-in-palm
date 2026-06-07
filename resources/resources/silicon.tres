@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "silicon"
+display_name = "硅"
+description = "电子元件和芯片制造的基础材料"
+type = 0
+base_price = 16.0
+min_price = 4.8
+max_price = 48.0
+price_volatility = 0.10
+default_max_storage = 1200
+is_tradeable = true
+is_storable = true

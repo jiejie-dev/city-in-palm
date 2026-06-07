@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "house"
 building_name = "简易住宅"
-description = "为居民提供住所"
+description = "为居民提供住所的初始住宅"
 category = 0
 size = 0
 build_time = 5.0

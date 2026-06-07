@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "food_processing_plant"
+building_name = "食品加工厂"
+description = "将粮食和水加工为零售食品"
+category = 2
+size = 1
+build_time = 18.0
+required_city_level = 3
+max_workers = 8
+maintenance_cost = 24.0
+build_cost = [{"amount": 70, "resource_id": "wood"}, {"amount": 50, "resource_id": "stone"}]
+input_resources = [{"amount_per_cycle": 10, "resource_id": "food"}, {"amount_per_cycle": 2, "resource_id": "water"}]
+output_resources = [{"amount_per_cycle": 6, "resource_id": "processed_food"}]

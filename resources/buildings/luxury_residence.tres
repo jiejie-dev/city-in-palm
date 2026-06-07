@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "luxury_residence"
+building_name = "豪华住宅"
+description = "面向高端居民的大型住宅区"
+category = 0
+size = 2
+build_time = 40.0
+required_city_level = 8
+max_workers = 0
+maintenance_cost = 55.0
+build_cost = [{"amount": 300, "resource_id": "steel"}, {"amount": 200, "resource_id": "concrete"}, {"amount": 100, "resource_id": "glass"}]
+input_resources = [{"amount_per_cycle": 10, "resource_id": "processed_food"}, {"amount_per_cycle": 12, "resource_id": "water"}, {"amount_per_cycle": 8, "resource_id": "energy"}]

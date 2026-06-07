@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lumber_mill_chain"
+chain_name = "木材加工"
+description = "将木材加工为木材加工品"
+steps = [{
+"step_name": "锯切加工",
+"building_id": "lumber_mill",
+"input": [{"amount_per_cycle": 10, "resource_id": "wood"}],
+"output": [{"amount_per_cycle": 6, "resource_id": "lumber"}],
+"production_time": 10.0,
+"base_efficiency": 1.0
+}]

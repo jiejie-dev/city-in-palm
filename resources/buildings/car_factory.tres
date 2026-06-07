@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "car_factory"
+building_name = "汽车厂"
+description = "使用钢材、电子元件和橡胶组装汽车"
+category = 2
+size = 2
+build_time = 45.0
+required_city_level = 8
+max_workers = 20
+maintenance_cost = 100.0
+build_cost = [{"amount": 250, "resource_id": "steel"}, {"amount": 80, "resource_id": "electronics"}, {"amount": 120, "resource_id": "concrete"}]
+input_resources = [{"amount_per_cycle": 8, "resource_id": "steel"}, {"amount_per_cycle": 3, "resource_id": "electronics"}, {"amount_per_cycle": 4, "resource_id": "rubber"}]
+output_resources = [{"amount_per_cycle": 1, "resource_id": "car"}]

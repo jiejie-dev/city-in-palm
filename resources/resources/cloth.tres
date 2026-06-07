@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cloth"
+display_name = "布料"
+description = "由棉花纺织而成的加工材料"
+type = 1
+base_price = 14.0
+min_price = 4.2
+max_price = 42.0
+price_volatility = 0.10
+default_max_storage = 1500
+is_tradeable = true
+is_storable = true

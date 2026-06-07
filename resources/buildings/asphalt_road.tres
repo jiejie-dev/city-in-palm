@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "asphalt_road"
+building_name = "柏油路"
+description = "高效交通道路"
+category = 4
+size = 0
+build_time = 3.0
+required_city_level = 6
+max_workers = 0
+maintenance_cost = 3.0
+build_cost = [{"amount": 5, "resource_id": "stone"}, {"amount": 1, "resource_id": "chemicals"}]

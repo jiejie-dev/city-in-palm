@@ -5,13 +5,13 @@
 [resource]
 script = ExtResource("1")
 id = "farm_chain"
-chain_name = "粮食生产"
-description = "种植作物产出粮食"
+chain_name = "农业生产"
+description = "种植粮食、棉花和橡胶"
 steps = [{
 "step_name": "种植",
 "building_id": "farm",
 "input": [],
-"output": [{"amount_per_cycle": 15, "resource_id": "food"}],
+"output": [{"amount_per_cycle": 15, "resource_id": "food"}, {"amount_per_cycle": 5, "resource_id": "cotton"}, {"amount_per_cycle": 2, "resource_id": "rubber"}],
 "production_time": 8.0,
 "base_efficiency": 1.0
 }]

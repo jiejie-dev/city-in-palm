@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "steel_mill_chain"
+chain_name = "钢材冶炼"
+description = "将铁矿石、煤炭和稀有金属冶炼为钢材与钛合金"
+steps = [{
+"step_name": "冶炼",
+"building_id": "steel_mill",
+"input": [{"amount_per_cycle": 8, "resource_id": "iron_ore"}, {"amount_per_cycle": 4, "resource_id": "coal"}, {"amount_per_cycle": 1, "resource_id": "rare_metal"}],
+"output": [{"amount_per_cycle": 5, "resource_id": "steel"}, {"amount_per_cycle": 1, "resource_id": "titanium_alloy"}],
+"production_time": 14.0,
+"base_efficiency": 1.0
+}]

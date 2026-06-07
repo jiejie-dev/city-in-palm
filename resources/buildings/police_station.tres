@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "police_station"
+building_name = "警察局"
+description = "提供治安覆盖"
+category = 3
+size = 0
+build_time = 14.0
+required_city_level = 3
+max_workers = 8
+maintenance_cost = 30.0
+effect_radius = 6.0
+effect_type = "security"
+build_cost = [{"amount": 60, "resource_id": "stone"}, {"amount": 20, "resource_id": "steel"}]

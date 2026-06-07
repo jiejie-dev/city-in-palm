@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "textile_mill"
+building_name = "纺织厂"
+description = "将棉花纺织为布料"
+category = 2
+size = 1
+build_time = 20.0
+required_city_level = 4
+max_workers = 10
+maintenance_cost = 30.0
+build_cost = [{"amount": 60, "resource_id": "wood"}, {"amount": 60, "resource_id": "stone"}]
+input_resources = [{"amount_per_cycle": 6, "resource_id": "cotton"}]
+output_resources = [{"amount_per_cycle": 4, "resource_id": "cloth"}]

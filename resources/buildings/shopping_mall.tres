@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shopping_mall"
+building_name = "综合商场"
+description = "面向多品类消费的中型商业建筑"
+category = 1
+size = 1
+build_time = 24.0
+required_city_level = 5
+max_workers = 12
+maintenance_cost = 35.0
+build_cost = [{"amount": 80, "resource_id": "stone"}, {"amount": 40, "resource_id": "steel"}]
+input_resources = [{"amount_per_cycle": 8, "resource_id": "processed_food"}, {"amount_per_cycle": 6, "resource_id": "cloth"}, {"amount_per_cycle": 2, "resource_id": "furniture"}, {"amount_per_cycle": 5, "resource_id": "energy"}]

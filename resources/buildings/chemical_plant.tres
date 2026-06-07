@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "chemical_plant"
+building_name = "化工厂"
+description = "将原油加工为化工品和复合材料"
+category = 2
+size = 1
+build_time = 28.0
+required_city_level = 5
+max_workers = 12
+maintenance_cost = 55.0
+build_cost = [{"amount": 80, "resource_id": "steel"}, {"amount": 60, "resource_id": "concrete"}]
+input_resources = [{"amount_per_cycle": 4, "resource_id": "oil"}, {"amount_per_cycle": 3, "resource_id": "energy"}]
+output_resources = [{"amount_per_cycle": 4, "resource_id": "chemicals"}, {"amount_per_cycle": 1, "resource_id": "composite_material"}]

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "lumber_mill"
+building_name = "木材加工厂"
+description = "将木材加工为标准化木材加工品"
+category = 2
+size = 1
+build_time = 18.0
+required_city_level = 3
+max_workers = 8
+maintenance_cost = 22.0
+build_cost = [{"amount": 80, "resource_id": "wood"}, {"amount": 40, "resource_id": "stone"}]
+input_resources = [{"amount_per_cycle": 10, "resource_id": "wood"}]
+output_resources = [{"amount_per_cycle": 6, "resource_id": "lumber"}]

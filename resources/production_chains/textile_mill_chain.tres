@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "textile_mill_chain"
+chain_name = "布料纺织"
+description = "将棉花纺织为布料"
+steps = [{
+"step_name": "纺织",
+"building_id": "textile_mill",
+"input": [{"amount_per_cycle": 6, "resource_id": "cotton"}],
+"output": [{"amount_per_cycle": 4, "resource_id": "cloth"}],
+"production_time": 10.0,
+"base_efficiency": 1.0
+}]

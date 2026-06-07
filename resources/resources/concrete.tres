@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "concrete"
+display_name = "混凝土"
+description = "由石材和水制成的高级建筑材料"
+type = 1
+base_price = 18.0
+min_price = 5.4
+max_price = 54.0
+price_volatility = 0.10
+default_max_storage = 1600
+is_tradeable = true
+is_storable = true

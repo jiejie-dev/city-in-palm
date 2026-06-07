@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rare_metal"
+display_name = "稀有金属"
+description = "芯片和高级制造使用的稀有矿物"
+type = 3
+base_price = 35.0
+min_price = 10.5
+max_price = 105.0
+price_volatility = 0.10
+default_max_storage = 800
+is_tradeable = true
+is_storable = true

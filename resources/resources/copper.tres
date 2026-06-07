@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "copper"
+display_name = "铜"
+description = "电子制造和电力设施使用的导电金属"
+type = 0
+base_price = 12.0
+min_price = 3.6
+max_price = 36.0
+price_volatility = 0.10
+default_max_storage = 1200
+is_tradeable = true
+is_storable = true

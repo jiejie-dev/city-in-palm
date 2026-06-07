@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "steel_mill"
+building_name = "钢铁厂"
+description = "消耗铁矿石和煤炭生产钢材，并精炼少量钛合金"
+category = 2
+size = 1
+build_time = 25.0
+required_city_level = 4
+max_workers = 12
+maintenance_cost = 45.0
+build_cost = [{"amount": 100, "resource_id": "stone"}, {"amount": 30, "resource_id": "iron_ore"}]
+input_resources = [{"amount_per_cycle": 8, "resource_id": "iron_ore"}, {"amount_per_cycle": 4, "resource_id": "coal"}, {"amount_per_cycle": 1, "resource_id": "rare_metal"}]
+output_resources = [{"amount_per_cycle": 5, "resource_id": "steel"}, {"amount_per_cycle": 1, "resource_id": "titanium_alloy"}]

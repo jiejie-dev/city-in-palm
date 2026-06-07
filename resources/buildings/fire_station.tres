@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fire_station"
+building_name = "消防局"
+description = "提供消防覆盖"
+category = 3
+size = 0
+build_time = 14.0
+required_city_level = 3
+max_workers = 8
+maintenance_cost = 30.0
+effect_radius = 6.0
+effect_type = "fire_safety"
+build_cost = [{"amount": 60, "resource_id": "stone"}, {"amount": 20, "resource_id": "steel"}]
+input_resources = [{"amount_per_cycle": 3, "resource_id": "water"}]

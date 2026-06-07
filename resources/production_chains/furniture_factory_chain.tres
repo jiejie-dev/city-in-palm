@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "furniture_factory_chain"
+chain_name = "家具制造"
+description = "使用木材加工品和钢材制造家具"
+steps = [{
+"step_name": "家具制造",
+"building_id": "furniture_factory",
+"input": [{"amount_per_cycle": 5, "resource_id": "lumber"}, {"amount_per_cycle": 2, "resource_id": "steel"}],
+"output": [{"amount_per_cycle": 2, "resource_id": "furniture"}],
+"production_time": 15.0,
+"base_efficiency": 1.0
+}]

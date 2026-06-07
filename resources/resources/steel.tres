@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ResourceData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/resource_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "steel"
+display_name = "钢材"
+description = "由铁矿和煤炭冶炼而成的高级建材"
+type = 1
+base_price = 20.0
+min_price = 6.0
+max_price = 60.0
+price_volatility = 0.10
+default_max_storage = 1500
+is_tradeable = true
+is_storable = true

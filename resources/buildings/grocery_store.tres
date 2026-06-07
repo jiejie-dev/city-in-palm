@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "grocery_store"
+building_name = "杂货店"
+description = "提供基础零售服务的小型商业建筑"
+category = 1
+size = 0
+build_time = 5.0
+required_city_level = 1
+max_workers = 2
+maintenance_cost = 8.0
+build_cost = [{"amount": 15, "resource_id": "wood"}]
+input_resources = [{"amount_per_cycle": 4, "resource_id": "food"}]

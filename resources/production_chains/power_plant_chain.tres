@@ -6,12 +6,12 @@
 script = ExtResource("1")
 id = "power_plant_chain"
 chain_name = "电力生产"
-description = "发电厂产出建筑运营所需电力"
+description = "消耗煤炭产出建筑运营所需电力"
 steps = [{
 "step_name": "发电",
 "building_id": "power_plant",
-"input": [],
-"output": [{"amount_per_cycle": 10, "resource_id": "energy"}],
+"input": [{"amount_per_cycle": 2, "resource_id": "coal"}],
+"output": [{"amount_per_cycle": 20, "resource_id": "energy"}],
 "production_time": 8.0,
 "base_efficiency": 1.0
 }]

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "university"
+building_name = "大学"
+description = "提供高等教育和研究支撑"
+category = 3
+size = 2
+build_time = 45.0
+required_city_level = 8
+max_workers = 25
+maintenance_cost = 90.0
+effect_radius = 12.0
+effect_type = "education"
+build_cost = [{"amount": 250, "resource_id": "steel"}, {"amount": 180, "resource_id": "concrete"}, {"amount": 50, "resource_id": "electronics"}]

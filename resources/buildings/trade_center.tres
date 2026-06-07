@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "trade_center"
+building_name = "交易中心"
+description = "提升资源交易能力的大型商业设施"
+category = 1
+size = 2
+build_time = 35.0
+required_city_level = 7
+max_workers = 18
+maintenance_cost = 60.0
+build_cost = [{"amount": 200, "resource_id": "steel"}, {"amount": 150, "resource_id": "concrete"}]
+input_resources = [{"amount_per_cycle": 10, "resource_id": "energy"}, {"amount_per_cycle": 4, "resource_id": "electronics"}]

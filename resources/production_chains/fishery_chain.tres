@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fishery_chain"
+chain_name = "渔业生产"
+description = "捕捞鱼获并并入粮食库存"
+steps = [{
+"step_name": "捕捞",
+"building_id": "fishery",
+"input": [],
+"output": [{"amount_per_cycle": 10, "resource_id": "food"}],
+"production_time": 7.0,
+"base_efficiency": 1.0
+}]

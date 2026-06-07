@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "global_exchange"
+building_name = "全球交易所"
+description = "支持高级全局交易的超大型商业设施"
+category = 1
+size = 3
+build_time = 55.0
+required_city_level = 10
+max_workers = 30
+maintenance_cost = 120.0
+build_cost = [{"amount": 500, "resource_id": "steel"}, {"amount": 300, "resource_id": "concrete"}, {"amount": 100, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 20, "resource_id": "energy"}, {"amount_per_cycle": 10, "resource_id": "electronics"}]

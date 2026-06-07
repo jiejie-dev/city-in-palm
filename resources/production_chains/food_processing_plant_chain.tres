@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "food_processing_plant_chain"
+chain_name = "食品加工"
+description = "将粮食和水加工为加工食品"
+steps = [{
+"step_name": "食品加工",
+"building_id": "food_processing_plant",
+"input": [{"amount_per_cycle": 10, "resource_id": "food"}, {"amount_per_cycle": 2, "resource_id": "water"}],
+"output": [{"amount_per_cycle": 6, "resource_id": "processed_food"}],
+"production_time": 9.0,
+"base_efficiency": 1.0
+}]

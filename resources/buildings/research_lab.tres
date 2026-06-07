@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "research_lab"
+building_name = "研究所"
+description = "支撑科技研究的特殊建筑"
+category = 5
+size = 1
+build_time = 30.0
+required_city_level = 4
+max_workers = 15
+maintenance_cost = 70.0
+effect_radius = 8.0
+effect_type = "research"
+build_cost = [{"amount": 120, "resource_id": "steel"}, {"amount": 60, "resource_id": "glass"}, {"amount": 40, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 5, "resource_id": "energy"}]
