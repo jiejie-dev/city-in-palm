@@ -46,21 +46,21 @@
 
 ### 建筑尺寸规范
 
-```csharp
-public class BuildingArtSpec
-{
-	// 1×1 建筑 (10m × 10m)
-	public static readonly Vector3 SmallSize = new Vector3(10, 10, 10);
+```gdscript
+class_name BuildingArtSpec
+extends Resource
 
-	// 2×2 建筑 (20m × 20m)
-	public static readonly Vector3 MediumSize = new Vector3(20, 20, 20);
+# 1×1 建筑 (10m × 10m)
+const SMALL_SIZE := Vector3(10.0, 10.0, 10.0)
 
-	// 3×3 建筑 (30m × 30m)
-	public static readonly Vector3 LargeSize = new Vector3(30, 30, 30);
+# 2×2 建筑 (20m × 20m)
+const MEDIUM_SIZE := Vector3(20.0, 20.0, 20.0)
 
-	// 4×4 建筑 (40m × 40m)
-	public static readonly Vector3 HugeSize = new Vector3(40, 40, 40);
-}
+# 3×3 建筑 (30m × 30m)
+const LARGE_SIZE := Vector3(30.0, 30.0, 30.0)
+
+# 4×4 建筑 (40m × 40m)
+const HUGE_SIZE := Vector3(40.0, 40.0, 40.0)
 ```
 
 ### 建筑多边形预算
@@ -100,21 +100,21 @@ public class BuildingArtSpec
 
 ### 地形材质
 
-```csharp
-public class TerrainMaterial
-{
-	// 基础地形材质
-	public Material GrassMaterial;    // 草地
-	public Material DirtMaterial;     // 泥土
-	public Material RockMaterial;     // 岩石
-	public Material SandMaterial;     // 沙地
-	public Material WaterMaterial;    // 水面
+```gdscript
+class_name TerrainMaterial
+extends Resource
 
-	// 混合材质
-	public MaterialTransition GrassToDirt;
-	public MaterialTransition GrassToRock;
-	public MaterialTransition DirtToRock;
-}
+# 基础地形材质
+@export var grass_material: BaseMaterial3D  # 草地
+@export var dirt_material: BaseMaterial3D   # 泥土
+@export var rock_material: BaseMaterial3D   # 岩石
+@export var sand_material: BaseMaterial3D   # 沙地
+@export var water_material: BaseMaterial3D  # 水面
+
+# 混合材质
+@export var grass_to_dirt: ShaderMaterial
+@export var grass_to_rock: ShaderMaterial
+@export var dirt_to_rock: ShaderMaterial
 ```
 
 ---
@@ -130,14 +130,13 @@ public class TerrainMaterial
 
 ### 角色类型
 
-```csharp
-public enum CitizenType
-{
-	Worker,      // 工人
-	Resident,    // 居民
-	Merchant,    // 商人
-	Official,    // 官员
-	Tourist      // 游客
+```gdscript
+enum CitizenType {
+	WORKER,    # 工人
+	RESIDENT,  # 居民
+	MERCHANT,  # 商人
+	OFFICIAL,  # 官员
+	TOURIST    # 游客
 }
 ```
 
@@ -157,80 +156,80 @@ public enum CitizenType
 
 ### 色彩系统
 
-```csharp
-public class UIColorPalette
-{
-	// 主色调
-	public Color PrimaryBlue = new Color(0.2f, 0.5f, 0.8f);      // #3380CC
-	public Color PrimaryGreen = new Color(0.3f, 0.7f, 0.4f);     // #4DB366
-	public Color PrimaryGold = new Color(0.9f, 0.75f, 0.2f);     // #E6BF33
+```gdscript
+class_name UIColorPalette
+extends Resource
 
-	// 辅助色
-	public Color SecondaryRed = new Color(0.9f, 0.3f, 0.3f);     // #E64D4D
-	public Color SecondaryOrange = new Color(0.95f, 0.6f, 0.2f); // #F29933
-	public Color SecondaryPurple = new Color(0.6f, 0.3f, 0.8f);  // #994DCC
+# 主色调
+@export var primary_blue := Color(0.2, 0.5, 0.8)      # #3380CC
+@export var primary_green := Color(0.3, 0.7, 0.4)     # #4DB366
+@export var primary_gold := Color(0.9, 0.75, 0.2)     # #E6BF33
 
-	// 中性色
-	public Color NeutralWhite = new Color(0.95f, 0.95f, 0.95f);  // #F2F2F2
-	public Color NeutralGray = new Color(0.6f, 0.6f, 0.6f);      // #999999
-	public Color NeutralDark = new Color(0.2f, 0.2f, 0.2f);      // #333333
+# 辅助色
+@export var secondary_red := Color(0.9, 0.3, 0.3)     # #E64D4D
+@export var secondary_orange := Color(0.95, 0.6, 0.2) # #F29933
+@export var secondary_purple := Color(0.6, 0.3, 0.8)  # #994DCC
 
-	// 背景色
-	public Color BackgroundLight = new Color(0.95f, 0.95f, 0.95f, 0.9f);
-	public Color BackgroundDark = new Color(0.15f, 0.15f, 0.15f, 0.95f);
-}
+# 中性色
+@export var neutral_white := Color(0.95, 0.95, 0.95)  # #F2F2F2
+@export var neutral_gray := Color(0.6, 0.6, 0.6)      # #999999
+@export var neutral_dark := Color(0.2, 0.2, 0.2)      # #333333
+
+# 背景色
+@export var background_light := Color(0.95, 0.95, 0.95, 0.9)
+@export var background_dark := Color(0.15, 0.15, 0.15, 0.95)
 ```
 
 ### 字体规范
 
-```csharp
-public class UIFontSpec
-{
-	// 标题字体
-	public Font TitleFont;        // 衬线字体，用于标题
-	public int TitleLarge = 36;   // 大标题
-	public int TitleMedium = 28;  // 中标题
-	public int TitleSmall = 22;   // 小标题
+```gdscript
+class_name UIFontSpec
+extends Resource
 
-	// 正文字体
-	public Font BodyFont;         // 无衬线字体，用于正文
-	public int BodyLarge = 18;    // 大正文
-	public int BodyMedium = 16;   // 中正文
-	public int BodySmall = 14;    // 小正文
+# 标题字体
+@export var title_font: Font        # 衬线字体，用于标题
+@export var title_large: int = 36   # 大标题
+@export var title_medium: int = 28  # 中标题
+@export var title_small: int = 22   # 小标题
 
-	// 数字字体
-	public Font NumberFont;       // 等宽字体，用于数字
-}
+# 正文字体
+@export var body_font: Font         # 无衬线字体，用于正文
+@export var body_large: int = 18    # 大正文
+@export var body_medium: int = 16   # 中正文
+@export var body_small: int = 14    # 小正文
+
+# 数字字体
+@export var number_font: Font       # 等宽字体，用于数字
 ```
 
 ### 按钮样式
 
-```csharp
-public class UIButtonStyle
-{
-	// 主要按钮
-	public Color PrimaryNormal = new Color(0.2f, 0.5f, 0.8f);
-	public Color PrimaryHover = new Color(0.3f, 0.6f, 0.9f);
-	public Color PrimaryPressed = new Color(0.1f, 0.4f, 0.7f);
-	public Color PrimaryDisabled = new Color(0.5f, 0.5f, 0.5f);
+```gdscript
+class_name UIButtonStyle
+extends Resource
 
-	// 次要按钮
-	public Color SecondaryNormal = new Color(0.9f, 0.75f, 0.2f);
-	public Color SecondaryHover = new Color(0.95f, 0.8f, 0.3f);
-	public Color SecondaryPressed = new Color(0.85f, 0.7f, 0.15f);
+# 主要按钮
+@export var primary_normal := Color(0.2, 0.5, 0.8)
+@export var primary_hover := Color(0.3, 0.6, 0.9)
+@export var primary_pressed := Color(0.1, 0.4, 0.7)
+@export var primary_disabled := Color(0.5, 0.5, 0.5)
 
-	// 危险按钮
-	public Color DangerNormal = new Color(0.9f, 0.3f, 0.3f);
-	public Color DangerHover = new Color(0.95f, 0.4f, 0.4f);
-	public Color DangerPressed = new Color(0.85f, 0.2f, 0.2f);
+# 次要按钮
+@export var secondary_normal := Color(0.9, 0.75, 0.2)
+@export var secondary_hover := Color(0.95, 0.8, 0.3)
+@export var secondary_pressed := Color(0.85, 0.7, 0.15)
 
-	// 圆角
-	public float CornerRadius = 8f;
+# 危险按钮
+@export var danger_normal := Color(0.9, 0.3, 0.3)
+@export var danger_hover := Color(0.95, 0.4, 0.4)
+@export var danger_pressed := Color(0.85, 0.2, 0.2)
 
-	// 阴影
-	public Color ShadowColor = new Color(0, 0, 0, 0.3f);
-	public Vector2 ShadowOffset = new Vector2(2, -2);
-}
+# 圆角
+@export var corner_radius: float = 8.0
+
+# 阴影
+@export var shadow_color := Color(0.0, 0.0, 0.0, 0.3)
+@export var shadow_offset := Vector2(2.0, -2.0)
 ```
 
 ---
@@ -239,67 +238,67 @@ public class UIButtonStyle
 
 ### 建筑特效
 
-```csharp
-public class BuildingEffects
-{
-	// 建造动画
-	public ParticleSystem BuildParticles;     // 建造粒子
-	public AnimationCurve BuildScaleCurve;    // 建造缩放曲线
+```gdscript
+class_name BuildingEffects
+extends Resource
 
-	// 升级特效
-	public ParticleSystem UpgradeParticles;   // 升级粒子
-	public Material UpgradeGlowMaterial;      // 升级发光材质
+# 建造动画
+@export var build_particles: GPUParticles3D      # 建造粒子
+@export var build_scale_curve: Curve             # 建造缩放曲线
 
-	// 生产特效
-	public ParticleSystem SmokeParticles;     // 烟囱烟雾
-	public ParticleSystem SparkParticles;     // 火花特效
+# 升级特效
+@export var upgrade_particles: GPUParticles3D    # 升级粒子
+@export var upgrade_glow_material: ShaderMaterial # 升级发光材质
 
-	// 拆除特效
-	public ParticleSystem DemolishParticles;  // 拆除灰尘
-	public Animation DemolishAnimation;       // 拆除动画
-}
+# 生产特效
+@export var smoke_particles: GPUParticles3D      # 烟囱烟雾
+@export var spark_particles: GPUParticles3D      # 火花特效
+
+# 拆除特效
+@export var demolish_particles: GPUParticles3D   # 拆除灰尘
+@export var demolish_animation: Animation        # 拆除动画
 ```
 
 ### 环境特效
 
-```csharp
-public class EnvironmentEffects
-{
-	// 天气效果
-	public ParticleSystem RainParticles;
-	public ParticleSystem SnowParticles;
-	public ParticleSystem FogEffect;
+```gdscript
+class_name EnvironmentEffects
+extends Resource
 
-	// 时间效果
-	public Light SunLight;
-	public Material SkyboxMaterial;
-	public Gradient DayNightGradient;
+# 天气效果
+@export var rain_particles: GPUParticles3D
+@export var snow_particles: GPUParticles3D
+@export var fog_environment: Environment
 
-	// 季节效果
-	public Material SpringGrass;
-	public Material SummerGrass;
-	public Material AutumnGrass;
-	public Material WinterGrass;
-}
+# 时间效果
+@export var sun_light: DirectionalLight3D
+@export var sky_material: ProceduralSkyMaterial
+@export var day_night_gradient: Gradient
+
+# 季节效果
+@export var spring_grass: BaseMaterial3D
+@export var summer_grass: BaseMaterial3D
+@export var autumn_grass: BaseMaterial3D
+@export var winter_grass: BaseMaterial3D
 ```
 
 ### UI特效
 
-```csharp
-public class UIEffects
-{
-	// 资源变化特效
-	public GameObject ResourceGainEffect;     // 资源增加
-	public GameObject ResourceLossEffect;     // 资源减少
+```gdscript
+class_name UIEffects
+extends Resource
 
-	// 成就特效
-	public GameObject AchievementEffect;      // 成就达成
-	public GameObject LevelUpEffect;          // 升级特效
+# 资源变化特效
+@export var resource_gain_effect: PackedScene     # 资源增加
+@export var resource_loss_effect: PackedScene     # 资源减少
 
-	// 交易特效
-	public GameObject TradeCompleteEffect;    // 交易完成
-	public GameObject CoinEffect;             // 金币特效
-}
+# 成就特效
+@export var achievement_effect: PackedScene       # 成就达成
+@export var level_up_effect: PackedScene          # 升级特效
+
+# 交易特效
+@export var trade_complete_effect: PackedScene    # 交易完成
+@export var coin_effect: PackedScene              # 金币特效
 ```
 
 ---
@@ -308,50 +307,49 @@ public class UIEffects
 
 ### 光照设置
 
-```csharp
-public class LightingSettings
-{
-	// 主光源（太阳）
-	public Light SunLight;
-	public Color SunColor = new Color(1f, 0.95f, 0.8f);
-	public float SunIntensity = 1.2f;
-	public Vector3 SunRotation = new Vector3(50, -30, 0);
+```gdscript
+class_name LightingSettings
+extends Resource
 
-	// 环境光
-	public Color AmbientColor = new Color(0.4f, 0.45f, 0.5f);
-	public float AmbientIntensity = 0.6f;
+# 主光源（太阳）
+@export var sun_light: DirectionalLight3D
+@export var sun_color := Color(1.0, 0.95, 0.8)
+@export var sun_intensity: float = 1.2
+@export var sun_rotation := Vector3(50.0, -30.0, 0.0)
 
-	// 反射探针
-	public ReflectionProbe GlobalProbe;
-	public ReflectionProbe[] LocalProbes;
+# 环境光
+@export var ambient_color := Color(0.4, 0.45, 0.5)
+@export var ambient_intensity: float = 0.6
 
-	// 后处理
-	public PostProcessVolume PostProcess;
-}
+# 反射探针
+@export var global_probe: ReflectionProbe
+@export var local_probes: Array[ReflectionProbe] = []
+
+# 后处理与环境
+@export var world_environment: WorldEnvironment
 ```
 
 ### 渲染管线设置
 
-```csharp
-public class RenderPipelineSettings
-{
-	// 使用URP（Universal Render Pipeline）
-	public UniversalRenderPipelineAsset URPAsset;
+```gdscript
+class_name RenderPipelineSettings
+extends Resource
 
-	// 阴影设置
-	public ShadowResolution ShadowResolution = ShadowResolution._2048;
-	public float ShadowDistance = 200f;
-	public int ShadowCascadeCount = 4;
+# 使用 Godot GL Compatibility 渲染器
+@export var renderer_name: String = "GL Compatibility"
 
-	// 抗锯齿
-	public AntialiasingMode Antialiasing = AntialiasingMode.MSAA;
-	public int MSAASampleCount = 4;
+# 阴影设置
+@export var shadow_atlas_size: int = 2048
+@export var shadow_distance: float = 200.0
+@export var shadow_cascade_count: int = 4
 
-	// 后处理
-	public bool EnableBloom = true;
-	public bool EnableAmbientOcclusion = true;
-	public bool EnableColorGrading = true;
-}
+# 抗锯齿
+@export var msaa_3d: Viewport.MSAA = Viewport.MSAA_4X
+
+# 后处理
+@export var enable_bloom: bool = true
+@export var enable_ssao: bool = true
+@export var enable_color_adjustment: bool = true
 ```
 
 ---
@@ -360,55 +358,56 @@ public class RenderPipelineSettings
 
 ### 音乐
 
-```csharp
-public class MusicManager : Singleton<MusicManager>
-{
-	public AudioClip MainMenuTheme;
-	public AudioClip GameplayTheme;
-	public AudioClip NightTheme;
-	public AudioClip CelebrationTheme;
+```gdscript
+class_name MusicManager
+extends Node
 
-	public void PlayTheme(GameState state)
-	{
-		switch (state)
-		{
-			case GameState.MainMenu:
-				PlayMusic(MainMenuTheme);
-				break;
-			case GameState.Playing:
-				PlayMusic(GameplayTheme);
-				break;
-		}
-	}
-}
+@export var audio_player: AudioStreamPlayer
+@export var main_menu_theme: AudioStream
+@export var gameplay_theme: AudioStream
+@export var night_theme: AudioStream
+@export var celebration_theme: AudioStream
+
+func play_theme(state: Constants.GameState) -> void:
+	match state:
+		Constants.GameState.MAIN_MENU:
+			_play_music(main_menu_theme)
+		Constants.GameState.PLAYING:
+			_play_music(gameplay_theme)
+
+func _play_music(stream: AudioStream) -> void:
+	if audio_player.stream == stream and audio_player.playing:
+		return
+	audio_player.stream = stream
+	audio_player.play()
 ```
 
 ### 音效
 
-```csharp
-public class SoundEffects
-{
-	// 建筑音效
-	public AudioClip BuildSound;
-	public AudioClip UpgradeSound;
-	public AudioClip DemolishSound;
+```gdscript
+class_name SoundEffects
+extends Resource
 
-	// UI音效
-	public AudioClip ButtonClick;
-	public AudioClip ButtonHover;
-	public AudioClip MenuOpen;
-	public AudioClip MenuClose;
+# 建筑音效
+@export var build_sound: AudioStream
+@export var upgrade_sound: AudioStream
+@export var demolish_sound: AudioStream
 
-	// 环境音效
-	public AudioClip[] AmbientSounds;
-	public AudioClip TrafficSound;
-	public AudioClip NatureSound;
+# UI音效
+@export var button_click: AudioStream
+@export var button_hover: AudioStream
+@export var menu_open: AudioStream
+@export var menu_close: AudioStream
 
-	// 资源音效
-	public AudioClip CollectSound;
-	public AudioClip TradeSound;
-	public AudioClip CoinSound;
-}
+# 环境音效
+@export var ambient_sounds: Array[AudioStream] = []
+@export var traffic_sound: AudioStream
+@export var nature_sound: AudioStream
+
+# 资源音效
+@export var collect_sound: AudioStream
+@export var trade_sound: AudioStream
+@export var coin_sound: AudioStream
 ```
 
 ---
@@ -418,7 +417,7 @@ public class SoundEffects
 ### 建筑制作流程
 
 ```
-概念设计 → 3D建模 → UV展开 → 材质制作 → 灯光烘焙 → LOD制作 → 导入Unity
+概念设计 → 3D建模 → UV展开 → 材质制作 → 灯光烘焙 → LOD制作 → 导入Godot
 ```
 
 ### 资产命名规范
@@ -465,7 +464,7 @@ mat_ui_button_primary
 - 使用合理的多边形数量
 - 制作3级LOD
 - 合并相同材质的网格
-- 使用GPU Instancing
+- 使用 MultiMeshInstance3D / GPU 实例化
 
 ### 渲染优化
 

@@ -16,57 +16,56 @@
 
 ### 地块类型
 
-```csharp
-public enum TileType
-{
-	Empty,          // 空地
-	Plain,          // 平原
-	Forest,         // 森林
-	Mountain,       // 山地
-	Water,          // 水域
-	Desert,         // 沙漠
-	Farmland,       // 农田
-	Road,           // 道路
-	Building        // 已有建筑
+```gdscript
+enum TileType {
+	EMPTY,      # 空地
+	PLAIN,      # 平原
+	FOREST,     # 森林
+	MOUNTAIN,   # 山地
+	WATER,      # 水域
+	DESERT,     # 沙漠
+	FARMLAND,   # 农田
+	ROAD,       # 道路
+	BUILDING    # 已有建筑
 }
 ```
 
 ### 地形属性
 
-```csharp
-public class TileProperties
-{
-	public float BuildSpeed;      // 建造速度加成 (0.5 - 2.0)
-	public float ResourceBonus;   // 资源产出加成
-	public bool CanBuild;         // 是否可建造
-	public int MaxBuildingSize;   // 最大建筑占用格子数
-	public MovementCost;          // 移动消耗
-}
+```gdscript
+class TileProperties:
+	var build_speed: float = 1.0      # 建造速度加成 (0.5 - 2.0)
+	var resource_bonus: float = 1.0   # 资源产出加成
+	var can_build: bool = true        # 是否可建造
+	var max_building_size: int = 1    # 最大建筑占用格子数
+	var movement_cost: float = 1.0    # 移动消耗
 ```
 
 ### 网格坐标系统
 
-```csharp
-public struct GridPosition
-{
-	public int X;
-	public int Y;
+```gdscript
+class_name GridPosition
+extends RefCounted
 
-	// 世界坐标转换
-	public Vector3 ToWorldPosition()
-	{
-		return new Vector3(X * CELL_SIZE, 0, Y * CELL_SIZE);
-	}
+const CELL_SIZE := 10.0
 
-	// 从世界坐标转换
-	public static GridPosition FromWorldPosition(Vector3 worldPos)
-	{
-		return new GridPosition(
-			Mathf.FloorToInt(worldPos.x / CELL_SIZE),
-			Mathf.FloorToInt(worldPos.z / CELL_SIZE)
-		);
-	}
-}
+var x: int
+var y: int
+
+func _init(p_x: int = 0, p_y: int = 0) -> void:
+	x = p_x
+	y = p_y
+
+# 世界坐标转换
+func to_world_position() -> Vector3:
+	return Vector3(x * CELL_SIZE, 0.0, y * CELL_SIZE)
+
+# 从世界坐标转换
+static func from_world_position(world_pos: Vector3) -> GridPosition:
+	return GridPosition.new(
+		floori(world_pos.x / CELL_SIZE),
+		floori(world_pos.z / CELL_SIZE)
+	)
 ```
 
 ---
@@ -75,64 +74,62 @@ public struct GridPosition
 
 ### 建筑分类
 
-```csharp
-public enum BuildingCategory
-{
-	Residential,    // 住宅
-	Commercial,     // 商业
-	Industrial,     // 工业
-	Service,        // 公共服务
-	Special,        // 特殊建筑
-	Infrastructure  // 基础设施
+```gdscript
+enum BuildingCategory {
+	RESIDENTIAL,     # 住宅
+	COMMERCIAL,      # 商业
+	INDUSTRIAL,      # 工业
+	SERVICE,         # 公共服务
+	SPECIAL,         # 特殊建筑
+	INFRASTRUCTURE   # 基础设施
 }
 ```
 
 ### 建筑尺寸
 
-```csharp
-public enum BuildingSize
-{
-	Small,    // 1×1 格子
-	Medium,   // 2×2 格子
-	Large,    // 3×3 格子
-	Huge      // 4×4 或更大
+```gdscript
+enum BuildingSize {
+	SMALL,    # 1×1 格子
+	MEDIUM,   # 2×2 格子
+	LARGE,    # 3×3 格子
+	HUGE      # 4×4 或更大
 }
 ```
 
 ### 建筑数据结构
 
-```csharp
-public class BuildingData
-{
-	public string Id;
-	public string Name;
-	public string Description;
-	public BuildingCategory Category;
-	public BuildingSize Size;
-	public GridPosition Position;
+```gdscript
+class_name BuildingData
+extends Resource
 
-	// 建造需求
-	public Dictionary<string, int> BuildCost;
-	public float BuildTime;
+@export var id: StringName
+@export var building_name: String
+@export_multiline var description: String
+@export var category: Constants.BuildingCategory
+@export var size: Constants.BuildingSize
+var position: GridPosition = GridPosition.new()
 
-	// 解锁条件
-	public int RequiredCityLevel;
-	public List<string> RequiredTechnologies;
+# 建造需求
+@export var build_cost: Dictionary = {}
+@export var build_time: float = 0.0
 
-	// 运营属性
-	public int MaxWorkers;
-	public int CurrentWorkers;
-	public float Efficiency;
+# 解锁条件
+@export var required_city_level: int = 1
+@export var required_technologies: Array[StringName] = []
 
-	// 资源相关
-	public Dictionary<string, int> InputResources;   // 消耗
-	public Dictionary<string, int> OutputResources;  // 产出
+# 运营属性
+@export var max_workers: int = 0
+var current_workers: int = 0
+var efficiency: float = 1.0
 
-	// 等级系统
-	public int Level;
-	public int MaxLevel;
-	public Dictionary<string, int> UpgradeCost;
-}
+# 资源相关
+@export var input_resources: Dictionary = {}   # 消耗
+@export var output_resources: Dictionary = {}  # 产出
+
+# 等级系统
+var level: int = 1
+@export var max_level: int = 1
+@export var upgrade_cost: Dictionary = {}
 ```
 
 ### 建造流程
@@ -162,23 +159,33 @@ public class BuildingData
 
 ### 建筑升级
 
-```csharp
-public class UpgradeSystem
-{
-	public bool CanUpgrade(BuildingData building)
-	{
-		return building.Level < building.MaxLevel
-			&& HasEnoughResources(building.UpgradeCost)
-			&& MeetsRequirements(building);
-	}
+```gdscript
+class_name UpgradeSystem
+extends RefCounted
 
-	public void Upgrade(BuildingData building)
-	{
-		building.Level++;
-		UpdateBuildingStats(building);
-		ApplyUpgradeEffects(building);
-	}
-}
+func can_upgrade(building: BuildingData) -> bool:
+	return (
+		building.level < building.max_level
+		and _has_enough_resources(building.upgrade_cost)
+		and _meets_requirements(building)
+	)
+
+func upgrade(building: BuildingData) -> void:
+	building.level += 1
+	_update_building_stats(building)
+	_apply_upgrade_effects(building)
+
+func _has_enough_resources(cost: Dictionary) -> bool:
+	return ResourceManager.has_resources(cost)
+
+func _meets_requirements(building: BuildingData) -> bool:
+	return true
+
+func _update_building_stats(building: BuildingData) -> void:
+	pass
+
+func _apply_upgrade_effects(building: BuildingData) -> void:
+	pass
 ```
 
 ---
@@ -187,14 +194,13 @@ public class UpgradeSystem
 
 ### 资源分类
 
-```csharp
-public enum ResourceType
-{
-	Basic,      // 基础资源
-	Processed,  // 加工资源
-	Advanced,   // 高级商品
-	Rare,       // 稀有资源
-	Special     // 特殊资源
+```gdscript
+enum ResourceType {
+	BASIC,      # 基础资源
+	PROCESSED,  # 加工资源
+	ADVANCED,   # 高级商品
+	RARE,       # 稀有资源
+	SPECIAL     # 特殊资源
 }
 ```
 
@@ -229,25 +235,21 @@ public enum ResourceType
 
 ### 资源存储
 
-```csharp
-public class ResourceStorage
-{
-	public Dictionary<string, int> CurrentResources;
-	public Dictionary<string, int> MaxCapacity;
+```gdscript
+class_name ResourceStorage
+extends RefCounted
 
-	public bool CanAdd(string resourceId, int amount)
-	{
-		int current = CurrentResources.GetValueOrDefault(resourceId, 0);
-		int max = MaxCapacity.GetValueOrDefault(resourceId, 0);
-		return current + amount <= max;
-	}
+var current_resources: Dictionary = {}
+var max_capacity: Dictionary = {}
 
-	public bool CanRemove(string resourceId, int amount)
-	{
-		int current = CurrentResources.GetValueOrDefault(resourceId, 0);
-		return current >= amount;
-	}
-}
+func can_add(resource_id: StringName, amount: int) -> bool:
+	var current := int(current_resources.get(resource_id, 0))
+	var max_value := int(max_capacity.get(resource_id, 0))
+	return current + amount <= max_value
+
+func can_remove(resource_id: StringName, amount: int) -> bool:
+	var current := int(current_resources.get(resource_id, 0))
+	return current >= amount
 ```
 
 ---
@@ -265,22 +267,22 @@ public class ResourceStorage
 
 ### 生产链数据
 
-```csharp
-public class ProductionChain
-{
-	public string Id;
-	public string Name;
-	public List<ProductionStep> Steps;
-}
+```gdscript
+class_name ProductionChain
+extends Resource
 
-public class ProductionStep
-{
-	public string BuildingId;           // 生产建筑
-	public Dictionary<string, int> Input;  // 输入资源
-	public Dictionary<string, int> Output; // 输出资源
-	public float ProductionTime;        // 生产时间
-	public float Efficiency;            // 效率（受多种因素影响）
-}
+class ProductionStep:
+	extends Resource
+
+	@export var building_id: StringName          # 生产建筑
+	@export var input: Dictionary = {}           # 输入资源
+	@export var output: Dictionary = {}          # 输出资源
+	@export var production_time: float = 0.0     # 生产时间
+	@export var efficiency: float = 1.0          # 效率（受多种因素影响）
+
+@export var id: StringName
+@export var chain_name: String
+@export var steps: Array[ProductionStep] = []
 ```
 
 ### 生产效率影响因素
@@ -293,30 +295,28 @@ public class ProductionStep
 
 ### 生产链示例
 
-```csharp
-// 家具生产链
-var furnitureChain = new ProductionChain
-{
-	Id = "furniture",
-	Name = "家具生产",
-	Steps = new List<ProductionStep>
-	{
-		new ProductionStep
-		{
-			BuildingId = "lumber_mill",
-			Input = new Dictionary<string, int> { {"wood", 10} },
-			Output = new Dictionary<string, int> { {"lumber", 5} },
-			ProductionTime = 2.0f
-		},
-		new ProductionStep
-		{
-			BuildingId = "furniture_factory",
-			Input = new Dictionary<string, int> { {"lumber", 5}, {"metal", 2} },
-			Output = new Dictionary<string, int> { {"furniture", 2} },
-			ProductionTime = 3.0f
-		}
-	}
-};
+```gdscript
+# 家具生产链
+var furniture_chain := ProductionChain.new()
+furniture_chain.id = "furniture"
+furniture_chain.chain_name = "家具生产"
+furniture_chain.steps = [
+	_create_step("lumber_mill", {"wood": 10}, {"lumber": 5}, 2.0),
+	_create_step("furniture_factory", {"lumber": 5, "metal": 2}, {"furniture": 2}, 3.0)
+]
+
+func _create_step(
+	building_id: StringName,
+	input: Dictionary,
+	output: Dictionary,
+	production_time: float
+) -> ProductionStep:
+	var step := ProductionStep.new()
+	step.building_id = building_id
+	step.input = input
+	step.output = output
+	step.production_time = production_time
+	return step
 ```
 
 ---
@@ -325,35 +325,59 @@ var furnitureChain = new ProductionChain
 
 ### 网格系统 ↔ 建造系统
 
-```csharp
-public interface IGridBuildSystem
-{
-	bool CanPlaceBuilding(GridPosition pos, BuildingSize size);
-	void PlaceBuilding(GridPosition pos, BuildingData building);
-	void RemoveBuilding(GridPosition pos);
-	BuildingData GetBuildingAt(GridPosition pos);
-}
+```gdscript
+class_name GridBuildSystem
+extends RefCounted
+
+func can_place_building(pos: GridPosition, size: Constants.BuildingSize) -> bool:
+	push_error("can_place_building() 需要由具体系统实现")
+	return false
+
+func place_building(pos: GridPosition, building: BuildingData) -> void:
+	push_error("place_building() 需要由具体系统实现")
+
+func remove_building(pos: GridPosition) -> void:
+	push_error("remove_building() 需要由具体系统实现")
+
+func get_building_at(pos: GridPosition) -> BuildingData:
+	push_error("get_building_at() 需要由具体系统实现")
+	return null
 ```
 
 ### 建造系统 ↔ 资源系统
 
-```csharp
-public interface IBuildResourceSystem
-{
-	bool HasBuildCost(Dictionary<string, int> cost);
-	void DeductBuildCost(Dictionary<string, int> cost);
-	void RefundBuildCost(Dictionary<string, int> cost);
-}
+```gdscript
+class_name BuildResourceSystem
+extends RefCounted
+
+func has_build_cost(cost: Dictionary) -> bool:
+	push_error("has_build_cost() 需要由具体系统实现")
+	return false
+
+func deduct_build_cost(cost: Dictionary) -> void:
+	push_error("deduct_build_cost() 需要由具体系统实现")
+
+func refund_build_cost(cost: Dictionary) -> void:
+	push_error("refund_build_cost() 需要由具体系统实现")
 ```
 
 ### 资源系统 ↔ 生产链系统
 
-```csharp
-public interface IResourceProductionSystem
-{
-	bool HasResources(Dictionary<string, int> resources);
-	void ConsumeResources(Dictionary<string, int> resources);
-	void AddResources(Dictionary<string, int> resources);
-	bool CanStoreResources(Dictionary<string, int> resources);
-}
+```gdscript
+class_name ResourceProductionSystem
+extends RefCounted
+
+func has_resources(resources: Dictionary) -> bool:
+	push_error("has_resources() 需要由具体系统实现")
+	return false
+
+func consume_resources(resources: Dictionary) -> void:
+	push_error("consume_resources() 需要由具体系统实现")
+
+func add_resources(resources: Dictionary) -> void:
+	push_error("add_resources() 需要由具体系统实现")
+
+func can_store_resources(resources: Dictionary) -> bool:
+	push_error("can_store_resources() 需要由具体系统实现")
+	return false
 ```

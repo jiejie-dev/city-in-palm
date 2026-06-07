@@ -10,7 +10,14 @@ import sys
 import time
 
 from _bootstrap import ensure_ai3d_sdk
-from _download import DownloadError, download_result_files, res_path_for, resolve_output_dir
+from _download import (
+    DownloadError,
+    derive_asset_slug,
+    download_result_files,
+    res_path_for,
+    resolve_output_dir,
+    write_asset_manifest,
+)
 
 
 credential = None
@@ -211,8 +218,10 @@ def parse_args():
                         help="Max total polling time in seconds (default: 600 = 10min)")
     parser.add_argument("--no-poll", action="store_true",
                         help="Submit task only, do not poll (returns JobId)")
+    parser.add_argument("--asset-name", type=str, default=None,
+                        help="Meaningful English asset name for downloaded files (auto-derived from prompt if omitted)")
     parser.add_argument("--output-dir", type=str, default=None,
-                        help="Directory to download generated assets (default: assets/models/generated/hy3d/<job_id>)")
+                        help="Directory to download generated assets (default: assets/models/generated/hy3d/<asset_slug>_<job_id>)")
     parser.add_argument("--no-download", action="store_true",
                         help="Do not download generated files after success")
     parser.add_argument("--region", default="ap-guangzhou",
@@ -236,6 +245,7 @@ def parse_args():
         args.generate_type = data.get("generate_type", args.generate_type)
         args.polygon_type = data.get("polygon_type", args.polygon_type)
         args.result_format = data.get("result_format", args.result_format)
+        args.asset_name = data.get("asset_name", args.asset_name)
         args.output_dir = data.get("output_dir", args.output_dir)
         args.no_download = data.get("no_download", args.no_download)
         args.region = data.get("region", args.region)
@@ -368,10 +378,42 @@ def format_result_files(result_file_3ds):
             "type": f.get("Type", ""),
             "url": f.get("Url", ""),
         }
-        if f.get("PreviewImageUrl"):
-            item["preview_image_url"] = f["PreviewImageUrl"]
+        preview_images = format_preview_images(f)
+        if preview_images:
+            item["preview_images"] = preview_images
+            item["preview_image_url"] = preview_images[0]["url"]
         files.append(item)
     return files
+
+
+def format_preview_images(file_3d):
+    previews = []
+    seen_urls = set()
+
+    def add(url, view_type=""):
+        if not url or url in seen_urls:
+            return
+        seen_urls.add(url)
+        preview = {"url": url}
+        if view_type:
+            preview["view_type"] = str(view_type).lower()
+        previews.append(preview)
+
+    for key in ("PreviewImages", "PreviewImageUrls", "PreviewImageUrlList"):
+        value = file_3d.get(key)
+        if not value:
+            continue
+        for item in value:
+            if isinstance(item, str):
+                add(item)
+            elif isinstance(item, dict):
+                add(
+                    item.get("Url") or item.get("PreviewImageUrl") or item.get("url"),
+                    item.get("ViewType") or item.get("view_type") or item.get("View") or item.get("view"),
+                )
+
+    add(file_3d.get("PreviewImageUrl"), file_3d.get("PreviewImageViewType", "preview"))
+    return previews
 
 
 # ===================== Main =====================
@@ -398,12 +440,19 @@ def main():
             sys.exit(1)
 
         print(f"[INFO] Task submitted, JobId: {job_id}", file=sys.stderr)
+        asset_slug = derive_asset_slug(
+            asset_name=args.asset_name,
+            prompt=args.prompt,
+            image_url=args.image_url,
+            job_id=job_id,
+        )
 
         # If --no-poll, return JobId immediately
         if args.no_poll:
             print(json.dumps({
                 "job_id": job_id,
                 "request_id": submit_resp.get("RequestId", ""),
+                "asset_slug": asset_slug,
                 "message": "Task submitted. Use query_job.py to poll for results.",
             }, ensure_ascii=False, indent=2))
             return
@@ -417,16 +466,24 @@ def main():
         result = {
             "job_id": job_id,
             "status": "success",
+            "asset_slug": asset_slug,
             "result_files": result_files,
         }
         if not args.no_download and result_files:
-            output_dir = resolve_output_dir(args.output_dir, job_id)
-            downloaded_files = download_result_files(result_files, output_dir)
+            output_dir = resolve_output_dir(args.output_dir, job_id, asset_slug=asset_slug)
+            downloaded_files = download_result_files(result_files, output_dir, asset_slug=asset_slug)
             result["output_dir"] = str(output_dir)
             output_res_dir = res_path_for(output_dir)
             if output_res_dir:
                 result["output_res_dir"] = output_res_dir
             result["downloaded_files"] = downloaded_files
+            result["manifest"] = write_asset_manifest(
+                output_dir,
+                result,
+                asset_slug,
+                job_id,
+                prompt=args.prompt,
+            )
 
         print(json.dumps(result, ensure_ascii=False, indent=2))
 

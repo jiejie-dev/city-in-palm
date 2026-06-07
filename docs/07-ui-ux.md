@@ -272,80 +272,76 @@
 
 ### 触屏操作
 
-```csharp
-public class TouchControls
-{
-	// 单指拖动 - 移动视角
-	public void OnSingleTouchDrag(Vector2 delta)
-	{
-		camera.transform.position += new Vector3(-delta.x, 0, -delta.y) * dragSpeed;
-	}
+```gdscript
+class_name TouchControls
+extends Node
 
-	// 双指缩放 - 缩放视角
-	public void OnPinch(float scaleFactor)
-	{
-		camera.orthographicSize /= scaleFactor;
-		camera.orthographicSize = Mathf.Clamp(camera.orthographicSize, minZoom, maxZoom);
-	}
+@export var camera: Camera3D
+@export var drag_speed: float = 0.08
+@export var min_zoom: float = 10.0
+@export var max_zoom: float = 200.0
 
-	// 双指旋转 - 旋转视角
-	public void OnTwoFingerRotate(float angle)
-	{
-		camera.transform.Rotate(0, angle, 0);
-	}
+# 单指拖动 - 移动视角
+func on_single_touch_drag(delta: Vector2) -> void:
+	camera.global_position += Vector3(-delta.x, 0.0, -delta.y) * drag_speed
 
-	// 点击 - 选择/放置
-	public void OnTap(Vector2 position)
-	{
-		Ray ray = camera.ScreenPointToRay(position);
-		if (Physics.Raycast(ray, out RaycastHit hit))
-		{
-			SelectObject(hit.collider.gameObject);
-		}
-	}
+# 双指缩放 - 缩放视角
+func on_pinch(scale_factor: float) -> void:
+	if camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		camera.size = clampf(camera.size / scale_factor, min_zoom, max_zoom)
+	else:
+		camera.fov = clampf(camera.fov / scale_factor, 25.0, 75.0)
 
-	// 长按 - 显示信息
-	public void OnLongPress(Vector2 position)
-	{
-		ShowInfoPanel(position);
-	}
-}
+# 双指旋转 - 旋转视角
+func on_two_finger_rotate(angle_degrees: float) -> void:
+	camera.rotate_y(deg_to_rad(angle_degrees))
+
+# 点击 - 选择/放置
+func on_tap(position: Vector2) -> void:
+	var origin := camera.project_ray_origin(position)
+	var direction := camera.project_ray_normal(position)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 1000.0)
+	var result := camera.get_world_3d().direct_space_state.intersect_ray(query)
+
+	if result:
+		_select_object(result.collider)
+
+# 长按 - 显示信息
+func on_long_press(position: Vector2) -> void:
+	_show_info_panel(position)
 ```
 
 ### UI缩放适配
 
-```csharp
-public class UIAdapter
-{
-	// 根据屏幕尺寸调整UI
-	public void AdaptUI()
-	{
-		float screenRatio = (float)Screen.width / Screen.height;
+```gdscript
+class_name UIAdapter
+extends Control
 
-		if (screenRatio < 0.6f)  // 窄屏手机
-		{
-			ApplyMobileLayout();
-		}
-		else if (screenRatio < 0.8f)  // 宽屏手机/小平板
-		{
-			ApplyTabletLayout();
-		}
-		else  // 平板/PC
-		{
-			ApplyDesktopLayout();
-		}
-	}
+@export var top_panel: Control
+@export var bottom_panel: Control
 
-	// 安全区域适配
-	public void ApplySafeArea()
-	{
-		Rect safeArea = Screen.safeArea;
+# 根据屏幕尺寸调整UI
+func adapt_ui() -> void:
+	var screen_size := get_viewport_rect().size
+	var screen_ratio := screen_size.x / screen_size.y
 
-		// 调整UI元素位置
-		topPanel.anchorMin = new Vector2(0, safeArea.yMax / Screen.height);
-		bottomPanel.anchorMax = new Vector2(1, safeArea.yMin / Screen.height);
-	}
-}
+	if screen_ratio < 0.6: # 窄屏手机
+		_apply_mobile_layout()
+	elif screen_ratio < 0.8: # 宽屏手机/小平板
+		_apply_tablet_layout()
+	else: # 平板/PC
+		_apply_desktop_layout()
+
+# 安全区域适配
+func apply_safe_area() -> void:
+	var safe_area := DisplayServer.get_display_safe_area()
+	var screen_size := Vector2(DisplayServer.screen_get_size())
+
+	# 调整UI元素位置
+	if top_panel:
+		top_panel.offset_top = safe_area.position.y
+	if bottom_panel:
+		bottom_panel.offset_bottom = -(screen_size.y - safe_area.end.y)
 ```
 
 ---
@@ -354,96 +350,74 @@ public class UIAdapter
 
 ### UI动画类型
 
-```csharp
-public class UIAnimations
-{
-	// 淡入淡出
-	public IEnumerator FadeIn(CanvasGroup group, float duration)
-	{
-		float elapsed = 0;
-		while (elapsed < duration)
-		{
-			group.alpha = elapsed / duration;
-			elapsed += Time.deltaTime;
-			yield return null;
-		}
-		group.alpha = 1;
-	}
+```gdscript
+class_name UIAnimations
+extends Node
 
-	// 滑入滑出
-	public IEnumerator SlideIn(RectTransform panel, Vector2 targetPos, float duration)
-	{
-		Vector2 startPos = panel.anchoredPosition;
-		float elapsed = 0;
-		while (elapsed < duration)
-		{
-			panel.anchoredPosition = Vector2.Lerp(startPos, targetPos, elapsed / duration);
-			elapsed += Time.deltaTime;
-			yield return null;
-		}
-		panel.anchoredPosition = targetPos;
-	}
+# 淡入淡出
+func fade_in(control: CanvasItem, duration: float) -> Tween:
+	control.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(control, "modulate:a", 1.0, duration)
+	return tween
 
-	// 弹出效果
-	public IEnumerator PopIn(RectTransform target, float duration)
-	{
-		Vector3 originalScale = target.localScale;
-		target.localScale = Vector3.zero;
+# 滑入滑出
+func slide_in(panel: Control, target_pos: Vector2, duration: float) -> Tween:
+	var tween := create_tween()
+	tween.tween_property(panel, "position", target_pos, duration)
+	return tween
 
-		float elapsed = 0;
-		while (elapsed < duration)
-		{
-			float t = elapsed / duration;
-			float scale = Mathf.Sin(t * Mathf.PI * 0.5f);  // 缓动效果
-			target.localScale = originalScale * scale;
-			elapsed += Time.deltaTime;
-			yield return null;
-		}
-		target.localScale = originalScale;
-	}
-}
+# 弹出效果
+func pop_in(target: Control, duration: float) -> Tween:
+	var original_scale := target.scale
+	target.scale = Vector2.ZERO
+
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_SINE)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.tween_property(target, "scale", original_scale, duration)
+	return tween
 ```
 
 ### 操作反馈
 
-```csharp
-public class FeedbackSystem
-{
-	// 震动反馈（移动端）
-	public void HapticFeedback(HapticType type)
-	{
-#if UNITY_IOS || UNITY_ANDROID
-		switch (type)
-		{
-			case HapticType.Light:
-				Handheld.Vibrate();  // 轻微震动
-				break;
-			case HapticType.Medium:
-				// 中等震动
-				break;
-			case HapticType.Heavy:
-				// 强烈震动
-				break;
-		}
-#endif
-	}
+```gdscript
+class_name FeedbackSystem
+extends Node
 
-	// 音效反馈
-	public void PlaySound(SoundType type)
-	{
-		audioSource.PlayOneShot(GetSoundClip(type));
-	}
+@export var audio_player: AudioStreamPlayer
+@export var floating_text_scene: PackedScene
 
-	// 视觉反馈
-	public void ShowFloatingText(Vector3 worldPos, string text, Color color)
-	{
-		var textObj = Instantiate(floatingTextPrefab, worldPos, Quaternion.identity);
-		textObj.GetComponent<TextMeshPro>().text = text;
-		textObj.GetComponent<TextMeshPro>().color = color;
-		// 淡出动画
-		StartCoroutine(FadeOutAndDestroy(textObj));
-	}
-}
+# 震动反馈（移动端）
+func haptic_feedback(type: HapticType) -> void:
+	if not OS.has_feature("mobile"):
+		return
+
+	match type:
+		HapticType.LIGHT:
+			Input.vibrate_handheld(30, 0.25) # 轻微震动
+		HapticType.MEDIUM:
+			Input.vibrate_handheld(60, 0.5)
+		HapticType.HEAVY:
+			Input.vibrate_handheld(100, 0.8)
+
+# 音效反馈
+func play_sound(type: SoundType) -> void:
+	audio_player.stream = _get_sound_stream(type)
+	audio_player.play()
+
+# 视觉反馈
+func show_floating_text(world_pos: Vector3, text: String, color: Color) -> void:
+	var text_node := floating_text_scene.instantiate()
+	add_child(text_node)
+	text_node.global_position = world_pos
+	text_node.text = text
+	text_node.modulate = color
+
+	# 淡出动画
+	var tween := create_tween()
+	tween.tween_property(text_node, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(text_node.queue_free)
 ```
 
 ---
@@ -452,13 +426,12 @@ public class FeedbackSystem
 
 ### 通知类型
 
-```csharp
-public enum NotificationStyle
-{
-	Toast,          // 短暂提示（3秒自动消失）
-	Banner,         // 横幅提示（可点击展开）
-	Modal,          // 模态弹窗（需要确认）
-	Push            // 推送通知（应用外）
+```gdscript
+enum NotificationStyle {
+	TOAST,   # 短暂提示（3秒自动消失）
+	BANNER,  # 横幅提示（可点击展开）
+	MODAL,   # 模态弹窗（需要确认）
+	PUSH     # 推送通知（应用外）
 }
 ```
 

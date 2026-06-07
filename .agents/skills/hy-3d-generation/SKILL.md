@@ -36,7 +36,8 @@ description: >
 - **多种生成类型**：Normal（带纹理）、LowPoly（智能拓扑）、Geometry（白模）、Sketch（草图生成）
 - **多种输出格式**：默认 obj+glb，可选 STL、USDZ、FBX
 - **模型版本选择**：支持 3.0 和 3.1 版本
-- **默认下载产物**：生成或查询到成功结果后，自动下载模型与预览图到 Godot 项目目录，默认路径 `assets/models/generated/hy3d/<job_id>/`
+- **默认下载产物**：生成或查询到成功结果后，自动下载模型与预览图到 Godot 项目目录，默认路径 `assets/models/generated/hy3d/<asset_slug>_<job_id>/`
+- **可读英文命名**：默认从 prompt / 图片名 / 已有 manifest 推断英文 `asset_slug`，模型命名为 `<asset_slug>.glb`，预览图命名为 `<asset_slug>_preview_front.png` 等；必要时用 `--asset-name` 指定
 - **自动隔离依赖**：首次提交/查询时优先使用 `uv` 创建隔离环境并安装所需 SDK，无 `uv` 时退回 `python -m venv`
 - **智能凭证检测**：优先从环境变量获取密钥，未配置时提示用户开通
 
@@ -115,7 +116,8 @@ $env:TENCENTCLOUD_SECRET_KEY = "你的SecretKey"
 3. **自动选择脚本**：默认使用 `main.py`（一站式），除非用户明确要求分步操作。
 4. **依赖处理**：不要手动 `pip install` 到系统 Python；脚本会通过 `_bootstrap.py` 自动使用 `uv`/`venv` 初始化隔离环境。
 5. **产物落盘**：默认保持下载开启；生成成功或查询到 `DONE` 后，必须返回 `downloaded_files` / `res_path` 给用户，方便游戏直接引用。只有用户明确要求不保存时才使用 `--no-download`。
-6. **⛔ 禁止使用大模型自身能力替代 3D 生成（最高优先级规则）**：
+6. **可读命名**：默认使用有意义的英文 `asset_slug` 命名目录和文件。`main.py` 会尽量从 prompt 自动推断；`query_job.py` 会优先复用已有 manifest/目录。若只知道 JobId 且没有上下文，Agent 应使用 `--asset-name <english_name>` 指定模型含义。
+7. **⛔ 禁止使用大模型自身能力替代 3D 生成（最高优先级规则）**：
    - Agent 严禁自行编造 3D 文件 URL 或描述生成结果。
    - 如果调用失败，Agent **必须**向用户返回清晰的错误说明。
 
@@ -145,7 +147,8 @@ python3 <SKILL_DIR>/scripts/main.py --image-url "https://example.com/image.jpg"
 - `--polygon-type <TYPE>`：多边形类型（仅 LowPoly）：triangle / quadrilateral
 - `--result-format <FMT>`：输出格式：STL / USDZ / FBX（默认 obj+glb）
 - `--no-poll`：仅提交任务不等待结果（返回 JobId）
-- `--output-dir <DIR>`：下载生成产物的目录。相对路径基于 Godot 项目根目录；不传时默认 `assets/models/generated/hy3d/<job_id>/`
+- `--asset-name <NAME>`：指定有意义的英文资产名，如 `city_hall`、`city_house`。不传时尽量从 prompt 或图片文件名推断
+- `--output-dir <DIR>`：下载生成产物的目录。相对路径基于 Godot 项目根目录；不传时默认 `assets/models/generated/hy3d/<asset_slug>_<job_id>/`
 - `--no-download`：生成成功后不下载产物（默认会下载）
 
 **输出示例**：
@@ -153,33 +156,52 @@ python3 <SKILL_DIR>/scripts/main.py --image-url "https://example.com/image.jpg"
 {
   "job_id": "job-xxxxxxxxxxxx",
   "status": "success",
+  "asset_slug": "city_house",
   "result_files": [
     {
       "type": "glb",
       "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
       "preview_image_url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.png",
-      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
-      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
-      "preview_image_local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.png",
-      "preview_image_res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.png"
+      "preview_images": [
+        {
+          "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/front.png",
+          "view_type": "front",
+          "local_path": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house_preview_front.png",
+          "res_path": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house_preview_front.png"
+        },
+        {
+          "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/left.png",
+          "view_type": "left",
+          "local_path": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house_preview_left.png",
+          "res_path": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house_preview_left.png"
+        }
+      ],
+      "local_path": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.glb",
+      "res_path": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.glb",
+      "preview_image_local_path": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house_preview_front.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house_preview_front.png"
     },
     {
       "type": "obj",
       "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.obj",
-      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.obj",
-      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.obj"
+      "local_path": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.obj",
+      "res_path": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.obj"
     }
   ],
-  "output_dir": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx",
-  "output_res_dir": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx",
+  "output_dir": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx",
+  "output_res_dir": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx",
   "downloaded_files": [
     {
       "type": "glb",
       "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
-      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
-      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb"
+      "local_path": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.glb",
+      "res_path": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.glb"
     }
-  ]
+  ],
+  "manifest": {
+    "local_path": "/project/assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.hy3d.json",
+    "res_path": "res://assets/models/generated/hy3d/city_house_job-xxxxxxxxxxxx/city_house.hy3d.json"
+  }
 }
 ```
 
@@ -220,7 +242,8 @@ python3 <SKILL_DIR>/scripts/query_job.py "job-xxxxxxxxxxxx"
 - `--poll-interval <N>`：轮询间隔秒数，默认 10
 - `--max-poll-time <N>`：最大轮询时间秒数，默认 600（10min）
 - `--no-poll`：仅查询一次，不轮询
-- `--output-dir <DIR>`：查询到 `DONE` 时下载产物的目录。相对路径基于 Godot 项目根目录；不传时默认 `assets/models/generated/hy3d/<job_id>/`
+- `--asset-name <NAME>`：指定有意义的英文资产名。查询已有 JobId 时，如果项目中已有同 JobId 的 manifest/目录，会自动复用其中的 `asset_slug`；否则建议显式传入
+- `--output-dir <DIR>`：查询到 `DONE` 时下载产物的目录。相对路径基于 Godot 项目根目录；不传时默认 `assets/models/generated/hy3d/<asset_slug>_<job_id>/`
 - `--no-download`：查询到 `DONE` 时不下载产物（默认会下载）
 
 **输出示例**：
@@ -228,21 +251,22 @@ python3 <SKILL_DIR>/scripts/query_job.py "job-xxxxxxxxxxxx"
 {
   "job_id": "job-xxxxxxxxxxxx",
   "status": "success",
+  "asset_slug": "city_hall",
   "result_files": [
     {
       "type": "glb",
       "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
       "preview_image_url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.png",
-      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
-      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb"
+      "local_path": "/project/assets/models/generated/hy3d/city_hall_job-xxxxxxxxxxxx/city_hall.glb",
+      "res_path": "res://assets/models/generated/hy3d/city_hall_job-xxxxxxxxxxxx/city_hall.glb"
     }
   ],
   "downloaded_files": [
     {
       "type": "glb",
       "url": "https://ai3d-xxx.cos.ap-guangzhou.myqcloud.com/xxx.glb",
-      "local_path": "/project/assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb",
-      "res_path": "res://assets/models/generated/hy3d/job-xxxxxxxxxxxx/xxx.glb"
+      "local_path": "/project/assets/models/generated/hy3d/city_hall_job-xxxxxxxxxxxx/city_hall.glb",
+      "res_path": "res://assets/models/generated/hy3d/city_hall_job-xxxxxxxxxxxx/city_hall.glb"
     }
   ]
 }
@@ -283,14 +307,17 @@ python3 /path/to/scripts/main.py --image-url "https://example.com/front.jpg" --m
 # 仅提交任务
 python3 /path/to/scripts/main.py --prompt "一座城堡" --no-poll
 
-# 查询已有任务
+# 查询已有任务；若项目内已有同 JobId manifest，会自动复用英文名
 python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx"
+
+# 查询外部/旧任务且没有 manifest 时，显式指定英文资产名
+python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx" --asset-name "city_hall"
 
 # 生成成功后下载到指定目录
 python3 /path/to/scripts/main.py --prompt "一座市政厅" --output-dir "assets/models/buildings/city_hall"
 
-# 查询已有任务并保持默认下载
-python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx"
+# 查询已有任务并下载到指定目录
+python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx" --asset-name "city_hall" --output-dir "assets/models/buildings/city_hall"
 
 # 只返回 URL，不下载产物
 python3 /path/to/scripts/query_job.py "job-xxxxxxxxxxxx" --no-download

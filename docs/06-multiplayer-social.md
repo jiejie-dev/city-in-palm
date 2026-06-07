@@ -34,96 +34,72 @@
 
 ### 数据同步策略
 
-```csharp
-public class SyncManager
-{
-    // 同步频率
-    public float SyncInterval = 30f;  // 30秒同步一次
-    public float FullSyncInterval = 3600f;  // 1小时全量同步
+```gdscript
+class_name SyncManager
+extends Node
 
-    // 同步数据类型
-    public enum SyncDataType
-    {
-        Resources,      // 资源数据
-        Buildings,      // 建筑数据
-        TradeOrders,    // 交易订单
-        MarketData,     // 市场数据
-        QuestProgress,  // 任务进度
-        Achievements    // 成就
-    }
+# 同步频率
+var sync_interval: float = 30.0       # 30秒同步一次
+var full_sync_interval: float = 3600.0 # 1小时全量同步
 
-    // 增量同步
-    public async Task SyncChanges()
-    {
-        var changes = GetLocalChanges();
-        if (changes.Count > 0)
-        {
-            await UploadChanges(changes);
-            await DownloadUpdates();
-        }
-    }
-
-    // 冲突解决
-    public ConflictResolution ResolveConflict(LocalData local, ServerData server)
-    {
-        // 服务器数据优先（防止作弊）
-        // 但保留玩家本地进度
-        return new ConflictResolution
-        {
-            UseServerData = true,
-            MergeProgress = true
-        };
-    }
+# 同步数据类型
+enum SyncDataType {
+	RESOURCES,       # 资源数据
+	BUILDINGS,       # 建筑数据
+	TRADE_ORDERS,    # 交易订单
+	MARKET_DATA,     # 市场数据
+	QUEST_PROGRESS,  # 任务进度
+	ACHIEVEMENTS     # 成就
 }
+
+# 增量同步
+func sync_changes() -> void:
+	var changes := _get_local_changes()
+	if changes.size() > 0:
+		await _upload_changes(changes)
+		await _download_updates()
+
+# 冲突解决
+func resolve_conflict(local_data: Dictionary, server_data: Dictionary) -> Dictionary:
+	# 服务器数据优先（防止作弊）
+	# 但保留玩家本地进度
+	return {
+		"use_server_data": true,
+		"merge_progress": true
+	}
 ```
 
 ### 离线处理
 
-```csharp
-public class OfflineManager
-{
-    // 离线时的资源产出
-    public Dictionary<string, int> CalculateOfflineProduction(TimeSpan duration)
-    {
-        var production = new Dictionary<string, int>();
+```gdscript
+class_name OfflineManager
+extends RefCounted
 
-        foreach (var building in city.Buildings)
-        {
-            if (building.IsActive)
-            {
-                float hours = (float)duration.TotalHours;
-                float efficiency = building.Efficiency * 0.5f; // 离线效率50%
+var city: CityData
 
-                foreach (var output in building.OutputResources)
-                {
-                    int produced = (int)(output.Value * hours * efficiency);
-                    if (production.ContainsKey(output.Key))
-                        production[output.Key] += produced;
-                    else
-                        production[output.Key] = produced;
-                }
-            }
-        }
+# 离线时的资源产出
+func calculate_offline_production(duration_seconds: int) -> Dictionary:
+	var production: Dictionary = {}
+	var hours := float(duration_seconds) / 3600.0
 
-        return production;
-    }
+	for building in city.buildings:
+		if building.is_active:
+			var efficiency := building.efficiency * 0.5 # 离线效率50%
 
-    // 离线交易处理
-    public void ProcessOfflineTrades(List<TradeOffer> pendingTrades)
-    {
-        foreach (var trade in pendingTrades)
-        {
-            if (trade.ExpiresAt < DateTime.Now)
-            {
-                trade.Status = TradeStatus.Expired;
-            }
-            else if (trade.Status == TradeStatus.Accepted)
-            {
-                ExecuteTrade(trade);
-            }
-        }
-    }
-}
+			for resource_id in building.output_resources.keys():
+				var produced := int(building.output_resources[resource_id] * hours * efficiency)
+				production[resource_id] = int(production.get(resource_id, 0)) + produced
+
+	return production
+
+# 离线交易处理
+func process_offline_trades(pending_trades: Array[TradeOffer]) -> void:
+	var now := int(Time.get_unix_time_from_system())
+	for trade in pending_trades:
+		if trade.expires_at < now:
+			trade.status = TradeOffer.TradeStatus.EXPIRED
+		elif trade.status == TradeOffer.TradeStatus.ACCEPTED:
+			_execute_trade(trade)
 ```
 
 ---
@@ -132,140 +108,121 @@ public class OfflineManager
 
 ### 交易请求协议
 
-```csharp
-public class TradeProtocol
-{
-    // 交易请求
-    public class TradeRequest
-    {
-        public string RequestId;
-        public string SenderId;
-        public string ReceiverId;
-        public TradeOffer Offer;
-        public DateTime Timestamp;
-        public string Signature;  // 防篡改签名
-    }
+```gdscript
+class_name TradeProtocol
+extends RefCounted
 
-    // 交易响应
-    public class TradeResponse
-    {
-        public string RequestId;
-        public string ResponseId;
-        public TradeStatus Status;
-        public string Message;
-        public DateTime Timestamp;
-        public string Signature;
-    }
+# 交易请求
+class TradeRequest:
+	var request_id: StringName
+	var sender_id: StringName
+	var receiver_id: StringName
+	var offer: TradeOffer
+	var timestamp: int = 0
+	var signature: String = "" # 防篡改签名
 
-    // 交易确认
-    public class TradeConfirmation
-    {
-        public string TradeId;
-        public string SenderConfirmation;
-        public string ReceiverConfirmation;
-        public DateTime CompletedAt;
-    }
-}
+# 交易响应
+class TradeResponse:
+	var request_id: StringName
+	var response_id: StringName
+	var status: TradeOffer.TradeStatus
+	var message: String = ""
+	var timestamp: int = 0
+	var signature: String = ""
+
+# 交易确认
+class TradeConfirmation:
+	var trade_id: StringName
+	var sender_confirmation: String = ""
+	var receiver_confirmation: String = ""
+	var completed_at: int = 0
 ```
 
 ### 交易安全机制
 
-```csharp
-public class TradeSecurity
-{
-    // 验证交易合法性
-    public bool ValidateTrade(TradeRequest request)
-    {
-        // 1. 验证签名
-        if (!VerifySignature(request))
-            return false;
+```gdscript
+class_name TradeSecurity
+extends RefCounted
 
-        // 2. 验证资源充足
-        if (!HasSufficientResources(request.SenderId, request.Offer.Offering))
-            return false;
+var processed_trades: Array[StringName] = []
 
-        // 3. 验证交易冷却
-        if (IsInCooldown(request.SenderId))
-            return false;
+# 验证交易合法性
+func validate_trade(request: TradeProtocol.TradeRequest) -> bool:
+	# 1. 验证签名
+	if not _verify_signature(request):
+		return false
 
-        // 4. 验证交易频率
-        if (ExceedsTradeLimit(request.SenderId))
-            return false;
+	# 2. 验证资源充足
+	if not _has_sufficient_resources(request.sender_id, request.offer.offering):
+		return false
 
-        return true;
-    }
+	# 3. 验证交易冷却
+	if _is_in_cooldown(request.sender_id):
+		return false
 
-    // 防止重复交易
-    public bool IsDuplicateTrade(string requestId)
-    {
-        return processedTrades.Contains(requestId);
-    }
+	# 4. 验证交易频率
+	if _exceeds_trade_limit(request.sender_id):
+		return false
 
-    // 交易超时处理
-    public void HandleTradeTimeout(TradeOffer offer)
-    {
-        if (offer.Status == TradeStatus.Pending
-            && offer.ExpiresAt < DateTime.Now)
-        {
-            offer.Status = TradeStatus.Expired;
-            // 退还锁定的资源
-            RefundLockedResources(offer);
-        }
-    }
-}
+	return true
+
+# 防止重复交易
+func is_duplicate_trade(request_id: StringName) -> bool:
+	return processed_trades.has(request_id)
+
+# 交易超时处理
+func handle_trade_timeout(offer: TradeOffer) -> void:
+	var now := int(Time.get_unix_time_from_system())
+	if offer.status == TradeOffer.TradeStatus.PENDING and offer.expires_at < now:
+		offer.status = TradeOffer.TradeStatus.EXPIRED
+		# 退还锁定的资源
+		_refund_locked_resources(offer)
 ```
 
 ### 防作弊系统
 
-```csharp
-public class AntiCheatSystem
-{
-    // 服务器端验证
-    public bool ValidateOnServer(GameAction action)
-    {
-        switch (action.Type)
-        {
-            case ActionType.Build:
-                return ValidateBuild(action);
-            case ActionType.Trade:
-                return ValidateTrade(action);
-            case ActionType.Collect:
-                return ValidateCollection(action);
-            default:
-                return false;
-        }
-    }
+```gdscript
+class_name AntiCheatSystem
+extends RefCounted
 
-    // 资源验证
-    public bool ValidateResources(string playerId, Dictionary<string, int> resources)
-    {
-        var serverData = GetPlayerData(playerId);
-        foreach (var resource in resources)
-        {
-            if (serverData.Resources[resource.Key] < resource.Value)
-                return false;
-        }
-        return true;
-    }
+const MIN_ACTION_INTERVAL := 0.1
+const MAX_NORMAL_GAIN := 10000
 
-    // 行为异常检测
-    public bool DetectAnomaly(PlayerAction action)
-    {
-        // 检测异常快速操作
-        if (action.TimeSinceLastAction < MIN_ACTION_INTERVAL)
-            return true;
+# 服务器端验证
+func validate_on_server(action: GameAction) -> bool:
+	match action.type:
+		ActionType.BUILD:
+			return _validate_build(action)
+		ActionType.TRADE:
+			return _validate_trade(action)
+		ActionType.COLLECT:
+			return _validate_collection(action)
+		_:
+			return false
 
-        // 检测异常资源增长
-        if (action.ResourceGain > MAX_NORMAL_GAIN)
-            return true;
+# 资源验证
+func validate_resources(player_id: StringName, resources: Dictionary) -> bool:
+	var server_data := _get_player_data(player_id)
+	for resource_id in resources.keys():
+		if int(server_data.resources.get(resource_id, 0)) < int(resources[resource_id]):
+			return false
+	return true
 
-        // 检测异常交易模式
-        if (IsUnusualTradePattern(action))
-            return true;
+# 行为异常检测
+func detect_anomaly(action: PlayerAction) -> bool:
+	# 检测异常快速操作
+	if action.time_since_last_action < MIN_ACTION_INTERVAL:
+		return true
 
-        return false;
-    }
-}
+	# 检测异常资源增长
+	if action.resource_gain > MAX_NORMAL_GAIN:
+		return true
+
+	# 检测异常交易模式
+	if _is_unusual_trade_pattern(action):
+		return true
+
+	return false
 ```
 
 ---
@@ -274,106 +231,94 @@ public class AntiCheatSystem
 
 ### 排行榜类型
 
-```csharp
-public enum LeaderboardType
-{
-    CityLevel,          // 城市等级
-    Population,         // 人口数量
-    Wealth,             // 财富总值
-    TradeVolume,        // 交易量
-    Buildings,          // 建筑数量
-    Achievements,       // 成就点数
-    WeeklyTrade,        // 每周交易量
-    WeeklyProduction    // 每周产量
+```gdscript
+enum LeaderboardType {
+	CITY_LEVEL,         # 城市等级
+	POPULATION,         # 人口数量
+	WEALTH,             # 财富总值
+	TRADE_VOLUME,       # 交易量
+	BUILDINGS,          # 建筑数量
+	ACHIEVEMENTS,       # 成就点数
+	WEEKLY_TRADE,       # 每周交易量
+	WEEKLY_PRODUCTION   # 每周产量
 }
 ```
 
 ### 排行榜数据结构
 
-```csharp
-public class Leaderboard
-{
-    public LeaderboardType Type;
-    public List<LeaderboardEntry> Entries;
-    public DateTime LastUpdated;
-    public TimeSpan UpdateInterval;
-}
+```gdscript
+class_name Leaderboard
+extends Resource
 
-public class LeaderboardEntry
-{
-    public int Rank;
-    public string PlayerId;
-    public string PlayerName;
-    public string CityName;
-    public long Score;
-    public DateTime LastActive;
-}
+@export var type: LeaderboardType
+@export var entries: Array[LeaderboardEntry] = []
+@export var last_updated: int = 0
+@export var update_interval: int = 0
 
-public class LeaderboardManager
-{
-    public async Task<Leaderboard> GetLeaderboard(LeaderboardType type, int page = 0)
-    {
-        // 从服务器获取排行榜
-        var data = await FetchFromServer(type, page);
-        return ParseLeaderboard(data);
-    }
+class LeaderboardEntry:
+	extends Resource
 
-    public async Task<int> GetPlayerRank(string playerId, LeaderboardType type)
-    {
-        // 获取玩家排名
-        return await FetchPlayerRank(playerId, type);
-    }
+	@export var rank: int = 0
+	@export var player_id: StringName
+	@export var player_name: String
+	@export var city_name: String
+	@export var score: int = 0
+	@export var last_active: int = 0
 
-    public async Task UpdateScore(string playerId, LeaderboardType type, long score)
-    {
-        // 更新玩家分数
-        await UploadScore(playerId, type, score);
-    }
-}
+class LeaderboardManager:
+	extends Node
+
+	func get_leaderboard(type: LeaderboardType, page: int = 0) -> Leaderboard:
+		# 从服务器获取排行榜
+		var data := await _fetch_from_server(type, page)
+		return _parse_leaderboard(data)
+
+	func get_player_rank(player_id: StringName, type: LeaderboardType) -> int:
+		# 获取玩家排名
+		return await _fetch_player_rank(player_id, type)
+
+	func update_score(player_id: StringName, type: LeaderboardType, score: int) -> void:
+		# 更新玩家分数
+		await _upload_score(player_id, type, score)
 ```
 
 ### 排行榜奖励
 
-```csharp
-public class LeaderboardReward
-{
-    public LeaderboardType Type;
-    public List<RewardTier> Tiers;
+```gdscript
+class_name LeaderboardReward
+extends Resource
 
-    public class RewardTier
-    {
-        public int MinRank;
-        public int MaxRank;
-        public Reward Reward;
-    }
+@export var type: LeaderboardType
+@export var tiers: Array[RewardTier] = []
+
+class RewardTier:
+	extends Resource
+
+	@export var min_rank: int = 0
+	@export var max_rank: int = 0
+	@export var reward: Reward
+
+# 示例：每周交易排行榜奖励
+var weekly_trade_rewards := {
+	"type": LeaderboardType.WEEKLY_TRADE,
+	"tiers": [
+		{
+			"min_rank": 1,
+			"max_rank": 1,
+			"reward": {"gold": 10000, "title": "交易之王"}
+		},
+		{
+			"min_rank": 2,
+			"max_rank": 10,
+			"reward": {"gold": 5000, "title": "交易精英"}
+		},
+		{
+			"min_rank": 11,
+			"max_rank": 100,
+			"reward": {"gold": 1000}
+		}
+	]
 }
-
-// 示例：每周交易排行榜奖励
-var weeklyTradeRewards = new LeaderboardReward
-{
-    Type = LeaderboardType.WeeklyTrade,
-    Tiers = new List<RewardTier>
-    {
-        new RewardTier
-        {
-            MinRank = 1,
-            MaxRank = 1,
-            Reward = new Reward { Gold = 10000, Title = "交易之王" }
-        },
-        new RewardTier
-        {
-            MinRank = 2,
-            MaxRank = 10,
-            Reward = new Reward { Gold = 5000, Title = "交易精英" }
-        },
-        new RewardTier
-        {
-            MinRank = 11,
-            MaxRank = 100,
-            Reward = new Reward { Gold = 1000 }
-        }
-    }
-};
 ```
 
 ---
@@ -382,271 +327,226 @@ var weeklyTradeRewards = new LeaderboardReward
 
 ### 好友系统
 
-```csharp
-public class FriendSystem
-{
-    public List<Friend> Friends;
-    public List<FriendRequest> PendingRequests;
+```gdscript
+class_name FriendSystem
+extends Node
 
-    public void SendFriendRequest(string targetPlayerId)
-    {
-        var request = new FriendRequest
-        {
-            SenderId = CurrentPlayerId,
-            ReceiverId = targetPlayerId,
-            SentAt = DateTime.Now,
-            Status = RequestStatus.Pending
-        };
+var friends: Array[Friend] = []
+var pending_requests: Array[FriendRequest] = []
+var current_player_id: StringName
 
-        SendToServer(request);
-    }
+func send_friend_request(target_player_id: StringName) -> void:
+	var request := FriendRequest.new()
+	request.sender_id = current_player_id
+	request.receiver_id = target_player_id
+	request.sent_at = int(Time.get_unix_time_from_system())
+	request.status = RequestStatus.PENDING
 
-    public void AcceptFriendRequest(string requestId)
-    {
-        var request = GetRequest(requestId);
-        if (request != null)
-        {
-            request.Status = RequestStatus.Accepted;
-            AddFriend(request.SenderId);
-            NotifySender(request.SenderId);
-        }
-    }
+	_send_to_server(request)
 
-    public void RemoveFriend(string friendId)
-    {
-        Friends.RemoveAll(f => f.Id == friendId);
-        SyncFriends();
-    }
-}
+func accept_friend_request(request_id: StringName) -> void:
+	var request := _get_request(request_id)
+	if request != null:
+		request.status = RequestStatus.ACCEPTED
+		_add_friend(request.sender_id)
+		_notify_sender(request.sender_id)
 
-public class Friend
-{
-    public string Id;
-    public string Name;
-    public string CityName;
-    public int CityLevel;
-    public DateTime LastOnline;
-    public bool IsOnline;
-}
+func remove_friend(friend_id: StringName) -> void:
+	friends = friends.filter(func(friend: Friend) -> bool:
+		return friend.id != friend_id
+	)
+	_sync_friends()
+
+class Friend:
+	var id: StringName
+	var friend_name: String
+	var city_name: String
+	var city_level: int = 1
+	var last_online: int = 0
+	var is_online: bool = false
 ```
 
 ### 联盟系统
 
-```csharp
-public class Alliance
-{
-    public string Id;
-    public string Name;
-    public string Description;
-    public string LeaderId;
-    public List<string> MemberIds;
-    public int MaxMembers;
-    public DateTime CreatedAt;
+```gdscript
+class_name Alliance
+extends Resource
 
-    // 联盟等级
-    public int Level;
-    public int Experience;
+@export var id: StringName
+@export var alliance_name: String
+@export_multiline var description: String
+@export var leader_id: StringName
+@export var member_ids: Array[StringName] = []
+@export var max_members: int = 20
+@export var created_at: int = 0
 
-    // 联盟功能
-    public AllianceBulletin Bulletin;
-    public AllianceTrade Trade;
-    public AllianceWar War;
-}
+# 联盟等级
+@export var level: int = 1
+@export var experience: int = 0
 
-public class AllianceManager
-{
-    public void CreateAlliance(string name, string description)
-    {
-        var alliance = new Alliance
-        {
-            Id = GenerateId(),
-            Name = name,
-            Description = description,
-            LeaderId = CurrentPlayerId,
-            MemberIds = new List<string> { CurrentPlayerId },
-            MaxMembers = 20,
-            CreatedAt = DateTime.Now,
-            Level = 1,
-            Experience = 0
-        };
+# 联盟功能
+var bulletin: AllianceBulletin
+var trade: AllianceTrade
+var war: AllianceWar
 
-        SaveAlliance(alliance);
-    }
+class AllianceManager:
+	extends Node
 
-    public void InvitePlayer(string allianceId, string playerId)
-    {
-        var alliance = GetAlliance(allianceId);
-        if (alliance.MemberIds.Count < alliance.MaxMembers)
-        {
-            SendInvitation(allianceId, playerId);
-        }
-    }
+	var current_player_id: StringName
 
-    public void JoinAlliance(string allianceId)
-    {
-        var alliance = GetAlliance(allianceId);
-        if (!alliance.MemberIds.Contains(CurrentPlayerId))
-        {
-            alliance.MemberIds.Add(CurrentPlayerId);
-            SaveAlliance(alliance);
-        }
-    }
-}
+	func create_alliance(name: String, description: String) -> void:
+		var alliance := Alliance.new()
+		alliance.id = _generate_id()
+		alliance.alliance_name = name
+		alliance.description = description
+		alliance.leader_id = current_player_id
+		alliance.member_ids = [current_player_id]
+		alliance.max_members = 20
+		alliance.created_at = int(Time.get_unix_time_from_system())
+		alliance.level = 1
+		alliance.experience = 0
+
+		_save_alliance(alliance)
+
+	func invite_player(alliance_id: StringName, player_id: StringName) -> void:
+		var alliance := _get_alliance(alliance_id)
+		if alliance.member_ids.size() < alliance.max_members:
+			_send_invitation(alliance_id, player_id)
+
+	func join_alliance(alliance_id: StringName) -> void:
+		var alliance := _get_alliance(alliance_id)
+		if not alliance.member_ids.has(current_player_id):
+			alliance.member_ids.append(current_player_id)
+			_save_alliance(alliance)
 ```
 
 ### 联盟贸易
 
-```csharp
-public class AllianceTrade
-{
-    // 联盟内部交易（无手续费）
-    public void InternalTrade(string senderId, string receiverId,
-        Dictionary<string, int> resources)
-    {
-        // 验证联盟成员
-        if (!AreInSameAlliance(senderId, receiverId))
-            throw new Exception("Not in same alliance");
+```gdscript
+class_name AllianceTrade
+extends RefCounted
 
-        // 执行交易（无手续费）
-        ExecuteTrade(senderId, receiverId, resources, taxRate: 0);
-    }
+# 联盟内部交易（无手续费）
+func internal_trade(sender_id: StringName, receiver_id: StringName, resources: Dictionary) -> void:
+	# 验证联盟成员
+	if not _are_in_same_alliance(sender_id, receiver_id):
+		push_error("玩家不在同一个联盟中")
+		return
 
-    // 联盟仓库
-    public class AllianceWarehouse
-    {
-        public Dictionary<string, int> Resources;
+	# 执行交易（无手续费）
+	_execute_trade(sender_id, receiver_id, resources, 0.0)
 
-        public void Donate(string playerId, Dictionary<string, int> resources)
-        {
-            // 玩家向联盟仓库捐赠
-            RemoveFromPlayer(playerId, resources);
-            AddToWarehouse(resources);
-            AddContributionPoints(playerId, resources);
-        }
+# 联盟仓库
+class AllianceWarehouse:
+	var resources: Dictionary = {}
 
-        public void Request(string playerId, Dictionary<string, int> resources)
-        {
-            // 玩家从联盟仓库请求
-            if (HasEnoughResources(resources))
-            {
-                RemoveFromWarehouse(resources);
-                AddToPlayer(playerId, resources);
-            }
-        }
-    }
-}
+	func donate(player_id: StringName, donated_resources: Dictionary) -> void:
+		# 玩家向联盟仓库捐赠
+		_remove_from_player(player_id, donated_resources)
+		_add_to_warehouse(donated_resources)
+		_add_contribution_points(player_id, donated_resources)
+
+	func request(player_id: StringName, requested_resources: Dictionary) -> void:
+		# 玩家从联盟仓库请求
+		if _has_enough_resources(requested_resources):
+			_remove_from_warehouse(requested_resources)
+			_add_to_player(player_id, requested_resources)
 ```
 
 ---
 
 ## 聊天系统
 
-```csharp
-public class ChatSystem
-{
-    public enum ChatChannel
-    {
-        Global,     // 全局频道
-        Alliance,   // 联盟频道
-        Private,    // 私聊
-        Trade       // 交易频道
-    }
+```gdscript
+class_name ChatSystem
+extends Node
 
-    public class ChatMessage
-    {
-        public string Id;
-        public string SenderId;
-        public string SenderName;
-        public ChatChannel Channel;
-        public string Content;
-        public DateTime Timestamp;
-    }
-
-    public async Task SendMessage(ChatChannel channel, string content)
-    {
-        var message = new ChatMessage
-        {
-            Id = GenerateId(),
-            SenderId = CurrentPlayerId,
-            SenderName = CurrentPlayerName,
-            Channel = channel,
-            Content = content,
-            Timestamp = DateTime.Now
-        };
-
-        await SendToServer(message);
-    }
-
-    public async Task<List<ChatMessage>> GetMessages(ChatChannel channel, int limit = 50)
-    {
-        return await FetchMessages(channel, limit);
-    }
+enum ChatChannel {
+	GLOBAL,    # 全局频道
+	ALLIANCE,  # 联盟频道
+	PRIVATE,   # 私聊
+	TRADE      # 交易频道
 }
+
+class ChatMessage:
+	var id: StringName
+	var sender_id: StringName
+	var sender_name: String
+	var channel: ChatChannel
+	var content: String
+	var timestamp: int = 0
+
+var current_player_id: StringName
+var current_player_name: String
+
+func send_message(channel: ChatChannel, content: String) -> void:
+	var message := ChatMessage.new()
+	message.id = _generate_id()
+	message.sender_id = current_player_id
+	message.sender_name = current_player_name
+	message.channel = channel
+	message.content = content
+	message.timestamp = int(Time.get_unix_time_from_system())
+
+	await _send_to_server(message)
+
+func get_messages(channel: ChatChannel, limit: int = 50) -> Array[ChatMessage]:
+	return await _fetch_messages(channel, limit)
 ```
 
 ---
 
 ## 通知系统
 
-```csharp
-public class NotificationSystem
-{
-    public enum NotificationType
-    {
-        TradeOffer,         // 交易邀请
-        TradeCompleted,     // 交易完成
-        TradeExpired,       // 交易过期
-        FriendRequest,      // 好友请求
-        AllianceInvite,     // 联盟邀请
-        Achievement,        // 成就达成
-        QuestComplete,      // 任务完成
-        BuildingComplete,   // 建筑完成
-        MarketAlert,        // 市场提醒
-        SystemMessage       // 系统消息
-    }
+```gdscript
+class_name NotificationSystem
+extends Node
 
-    public class Notification
-    {
-        public string Id;
-        public NotificationType Type;
-        public string Title;
-        public string Message;
-        public DateTime CreatedAt;
-        public bool IsRead;
-        public Dictionary<string, string> Data;  // 附加数据
-    }
-
-    public void SendNotification(string playerId, Notification notification)
-    {
-        // 保存通知
-        SaveNotification(playerId, notification);
-
-        // 推送通知（如果在线）
-        if (IsPlayerOnline(playerId))
-        {
-            PushNotification(playerId, notification);
-        }
-        // 发送推送通知（如果离线）
-        else
-        {
-            SendPushNotification(playerId, notification);
-        }
-    }
-
-    // 市场提醒
-    public void SetMarketAlert(string resourceId, float targetPrice, AlertType type)
-    {
-        var alert = new MarketAlert
-        {
-            ResourceId = resourceId,
-            TargetPrice = targetPrice,
-            Type = type,  // Above 或 Below
-            PlayerId = CurrentPlayerId
-        };
-
-        marketAlerts.Add(alert);
-    }
+enum NotificationType {
+	TRADE_OFFER,        # 交易邀请
+	TRADE_COMPLETED,    # 交易完成
+	TRADE_EXPIRED,      # 交易过期
+	FRIEND_REQUEST,     # 好友请求
+	ALLIANCE_INVITE,    # 联盟邀请
+	ACHIEVEMENT,        # 成就达成
+	QUEST_COMPLETE,     # 任务完成
+	BUILDING_COMPLETE,  # 建筑完成
+	MARKET_ALERT,       # 市场提醒
+	SYSTEM_MESSAGE      # 系统消息
 }
+
+class Notification:
+	var id: StringName
+	var type: NotificationType
+	var title: String
+	var message: String
+	var created_at: int = 0
+	var is_read: bool = false
+	var data: Dictionary = {} # 附加数据
+
+var current_player_id: StringName
+var market_alerts: Array[MarketAlert] = []
+
+func send_notification(player_id: StringName, notification: Notification) -> void:
+	# 保存通知
+	_save_notification(player_id, notification)
+
+	# 推送通知（如果在线）
+	if _is_player_online(player_id):
+		_push_notification(player_id, notification)
+	else:
+		# 发送推送通知（如果离线）
+		_send_push_notification(player_id, notification)
+
+# 市场提醒
+func set_market_alert(resource_id: StringName, target_price: float, type: AlertType) -> void:
+	var alert := MarketAlert.new()
+	alert.resource_id = resource_id
+	alert.target_price = target_price
+	alert.type = type # ABOVE 或 BELOW
+	alert.player_id = current_player_id
+
+	market_alerts.append(alert)
 ```
 
 ---
@@ -655,36 +555,64 @@ public class NotificationSystem
 
 ### 多人系统 ↔ 交易系统
 
-```csharp
-public interface IMultiplayerTrade
-{
-    Task<TradeOffer> CreateTradeOffer(string receiverId,
-        Dictionary<string, int> offering, Dictionary<string, int> requesting);
-    Task RespondToTrade(string offerId, TradeStatus response);
-    Task<List<TradeOffer>> GetPendingTrades();
-    Task CancelTrade(string offerId);
-}
+```gdscript
+class_name MultiplayerTrade
+extends RefCounted
+
+func create_trade_offer(
+	receiver_id: StringName,
+	offering: Dictionary,
+	requesting: Dictionary
+) -> TradeOffer:
+	push_error("create_trade_offer() 需要由具体系统实现")
+	return null
+
+func respond_to_trade(offer_id: StringName, response: TradeOffer.TradeStatus) -> void:
+	push_error("respond_to_trade() 需要由具体系统实现")
+
+func get_pending_trades() -> Array[TradeOffer]:
+	push_error("get_pending_trades() 需要由具体系统实现")
+	return []
+
+func cancel_trade(offer_id: StringName) -> void:
+	push_error("cancel_trade() 需要由具体系统实现")
 ```
 
 ### 社交系统 ↔ 网络系统
 
-```csharp
-public interface ISocialNetwork
-{
-    Task<List<Friend>> GetFriends();
-    Task SendFriendRequest(string playerId);
-    Task<List<Alliance>> GetAlliances();
-    Task JoinAlliance(string allianceId);
-}
+```gdscript
+class_name SocialNetwork
+extends RefCounted
+
+func get_friends() -> Array[FriendSystem.Friend]:
+	push_error("get_friends() 需要由具体系统实现")
+	return []
+
+func send_friend_request(player_id: StringName) -> void:
+	push_error("send_friend_request() 需要由具体系统实现")
+
+func get_alliances() -> Array[Alliance]:
+	push_error("get_alliances() 需要由具体系统实现")
+	return []
+
+func join_alliance(alliance_id: StringName) -> void:
+	push_error("join_alliance() 需要由具体系统实现")
 ```
 
 ### 排行榜 ↔ 用户系统
 
-```csharp
-public interface ILeaderboardUser
-{
-    Task<Leaderboard> GetLeaderboard(LeaderboardType type);
-    Task<int> GetMyRank(LeaderboardType type);
-    Task UpdateMyScore(LeaderboardType type, long score);
-}
+```gdscript
+class_name LeaderboardUser
+extends RefCounted
+
+func get_leaderboard(type: LeaderboardType) -> Leaderboard:
+	push_error("get_leaderboard() 需要由具体系统实现")
+	return null
+
+func get_my_rank(type: LeaderboardType) -> int:
+	push_error("get_my_rank() 需要由具体系统实现")
+	return -1
+
+func update_my_score(type: LeaderboardType, score: int) -> void:
+	push_error("update_my_score() 需要由具体系统实现")
 ```
