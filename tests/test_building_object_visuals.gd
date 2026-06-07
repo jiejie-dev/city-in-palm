@@ -43,6 +43,47 @@ func test_construction_completion_restores_opaque_material() -> void:
 	root.free()
 
 
+func test_construction_completion_creates_temporary_highlight() -> void:
+	var building_object_script: Script = ResourceLoader.load(
+		BUILDING_OBJECT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var root := Node3D.new()
+	var mesh := MeshInstance3D.new()
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.8, 0.7, 0.5, 0.5)
+	mesh.material_override = material
+	root.add_child(mesh)
+
+	var building_object = building_object_script.new()
+	root.add_child(building_object)
+
+	var instance: BuildingInstance = BuildingInstanceScript.create("house", Vector2i.ZERO)
+	building_object.instance = instance
+	building_object.is_under_construction = true
+
+	assert_true(building_object.has_method("_show_completion_highlight"), "建筑完成时需要可测试的高亮入口")
+	if not building_object.has_method("_show_completion_highlight"):
+		root.free()
+		return
+
+	building_object.call("_on_building_completed", instance)
+
+	var highlight := root.get_node_or_null("CompletionHighlight")
+	assert_true(highlight != null, "建造完成后建筑根节点应出现完成高亮")
+	if highlight:
+		assert_true(highlight.get_node_or_null("HighlightTile") != null, "完成高亮需要玩家可见的高亮块")
+		var cleanup_timer := highlight.get_node_or_null("CleanupTimer") as Timer
+		assert_true(cleanup_timer != null, "完成高亮应自动清理")
+		if cleanup_timer:
+			cleanup_timer.timeout.emit()
+			assert_true(root.get_node_or_null("CompletionHighlight") == null, "计时结束后应移除完成高亮")
+
+	root.free()
+
+
 func test_construction_progress_updates_scale_and_alpha() -> void:
 	var building_object_script: Script = ResourceLoader.load(
 		BUILDING_OBJECT_PATH,

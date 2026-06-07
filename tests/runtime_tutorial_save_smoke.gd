@@ -43,6 +43,7 @@ func _run() -> void:
 	_check(await _hud_building_started_notification(game_scene), "HUD 显示建造开始与预计完成时间")
 	_check(await _building_info_shows_construction_remaining_time(game_scene), "建筑信息面板显示建造进度与剩余时间")
 	_check(await _hud_objectives_show_stage_and_reward(hud), "HUD 新手目标显示阶段与奖励反馈")
+	_check(await _completed_building_gets_map_highlight(game_scene), "建造完成后地图高亮完成建筑")
 	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
 	_check(await _building_info_demolish_requires_confirmation(game_scene), "建筑信息面板拆除前需要确认")
 	_check(_hud_save_slots_panel_can_save(hud), "HUD 存档槽面板可以保存到手动槽")
@@ -196,6 +197,37 @@ func _building_info_shows_construction_remaining_time(game_scene: Node) -> bool:
 	_building_manager.call("demolish_building", instance.id)
 	panel.hide()
 	return showed_initial and refreshed_progress
+
+
+func _completed_building_gets_map_highlight(game_scene: Node) -> bool:
+	if not game_scene or not _building_manager or not _event_system:
+		return false
+
+	var placer := game_scene.get_node_or_null("BuildingPlacer")
+	if not placer:
+		return false
+
+	var instance = _building_manager.call("start_building", "house", Vector2i(49, 46))
+	await process_frame
+	if not instance:
+		return false
+
+	placer.call("_spawn_building_object", instance)
+	await process_frame
+
+	var building_node := placer.get_node_or_null("Building_%s" % instance.id)
+	if not building_node:
+		_building_manager.call("demolish_building", instance.id)
+		return false
+
+	_event_system.call("publish", GameEvents.BUILDING_COMPLETED, instance)
+	await process_frame
+
+	var highlighted := building_node.get_node_or_null("CompletionHighlight") != null
+	var has_visible_tile := building_node.get_node_or_null("CompletionHighlight/HighlightTile") != null
+
+	_building_manager.call("demolish_building", instance.id)
+	return highlighted and has_visible_tile
 
 
 func _hud_save_slots_panel_can_save(hud: Node) -> bool:

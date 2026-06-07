@@ -7,6 +7,7 @@ var construction_progress: float = 0.0
 var is_under_construction: bool = false
 var min_construction_scale: float = 0.25
 var min_construction_alpha: float = 0.35
+var completion_highlight_duration: float = 2.5
 
 
 func initialize(p_instance: BuildingInstance) -> void:
@@ -61,6 +62,7 @@ func _on_building_completed(data) -> void:
 		is_under_construction = false
 		_restore_full_scale()
 		_restore_opaque_materials()
+		_show_completion_highlight()
 		print("[BuildingObject] Construction completed: %s" % name)
 
 
@@ -87,6 +89,57 @@ func _restore_full_scale() -> void:
 	var building_root := get_parent()
 	if building_root:
 		building_root.scale.y = 1.0
+
+
+func _show_completion_highlight() -> void:
+	var building_root := get_parent()
+	if not building_root:
+		return
+
+	var existing := building_root.get_node_or_null("CompletionHighlight")
+	if existing:
+		_remove_completion_highlight(existing)
+
+	var highlight_root := Node3D.new()
+	highlight_root.name = "CompletionHighlight"
+	building_root.add_child(highlight_root)
+
+	var tile := MeshInstance3D.new()
+	tile.name = "HighlightTile"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(Constants.CELL_SIZE * 1.2, 0.08, Constants.CELL_SIZE * 1.2)
+	tile.mesh = mesh
+	tile.material_override = _create_completion_highlight_material()
+	tile.position = Vector3(0.0, 0.18, 0.0)
+	highlight_root.add_child(tile)
+
+	var cleanup_timer := Timer.new()
+	cleanup_timer.name = "CleanupTimer"
+	cleanup_timer.one_shot = true
+	cleanup_timer.wait_time = completion_highlight_duration
+	cleanup_timer.timeout.connect(_remove_completion_highlight.bind(highlight_root))
+	highlight_root.add_child(cleanup_timer)
+	if is_inside_tree():
+		cleanup_timer.start()
+
+
+func _remove_completion_highlight(highlight_root: Node = null) -> void:
+	var target := highlight_root
+	if not target:
+		var building_root := get_parent()
+		if building_root:
+			target = building_root.get_node_or_null("CompletionHighlight")
+	if target and is_instance_valid(target):
+		if target.get_parent():
+			target.get_parent().remove_child(target)
+		target.queue_free()
+
+
+func _create_completion_highlight_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(1.0, 0.82, 0.18, 0.45)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return material
 
 
 func _set_node_alpha(node: Node, alpha: float) -> void:
