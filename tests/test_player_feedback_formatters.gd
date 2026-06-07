@@ -8,12 +8,20 @@ func suite_name() -> String:
 	return "player_feedback_formatters"
 
 
+func _create_formatter():
+	return ResourceLoader.load(
+		FORMATTER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	).new()
+
+
 func test_formats_missing_build_cost_summary() -> void:
 	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
 	if not ResourceLoader.exists(FORMATTER_PATH):
 		return
 
-	var formatter = ResourceLoader.load(FORMATTER_PATH).new()
+	var formatter = _create_formatter()
 	var build_cost: Array[Dictionary] = [
 		{"resource_id": "wood", "amount": 20},
 		{"resource_id": "stone", "amount": 10}
@@ -28,12 +36,31 @@ func test_formats_missing_build_cost_summary() -> void:
 	)
 
 
+func test_formats_build_cost_line_with_display_name() -> void:
+	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
+	if not ResourceLoader.exists(FORMATTER_PATH):
+		return
+
+	var formatter = _create_formatter()
+	var resource_names := {"wood": "木材"}
+
+	assert_true(formatter.has_method("format_build_cost_line"), "需要统一格式化建造成本行")
+	if not formatter.has_method("format_build_cost_line"):
+		return
+
+	assert_eq(
+		formatter.format_build_cost_line("wood", 20, 100, resource_names),
+		"  木材: 20 (拥有: 100)",
+		"建造成本行应该显示资源中文名"
+	)
+
+
 func test_formats_active_production_summary() -> void:
 	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
 	if not ResourceLoader.exists(FORMATTER_PATH):
 		return
 
-	var formatter = ResourceLoader.load(FORMATTER_PATH).new()
+	var formatter = _create_formatter()
 	var step := {
 		"output": [{"resource_id": "wood", "amount_per_cycle": 10}],
 		"production_time": 5.0
@@ -52,7 +79,7 @@ func test_formats_paused_production_summary() -> void:
 	if not ResourceLoader.exists(FORMATTER_PATH):
 		return
 
-	var formatter = ResourceLoader.load(FORMATTER_PATH).new()
+	var formatter = _create_formatter()
 	var step := {
 		"output": [{"resource_id": "food", "amount_per_cycle": 15}],
 		"production_time": 8.0
@@ -71,5 +98,5 @@ func test_formats_building_completed_notification() -> void:
 	if not ResourceLoader.exists(FORMATTER_PATH):
 		return
 
-	var formatter = ResourceLoader.load(FORMATTER_PATH).new()
+	var formatter = _create_formatter()
 	assert_eq(formatter.format_building_completed("简易住宅"), "简易住宅 建造完成")

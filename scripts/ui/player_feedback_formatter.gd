@@ -24,6 +24,19 @@ func format_missing_cost(
 	return "资源不足：%s" % "，".join(missing_parts)
 
 
+func format_build_cost_line(
+	resource_id: String,
+	amount: int,
+	current_amount: int,
+	resource_names: Dictionary = {}
+) -> String:
+	return "  %s: %d (拥有: %d)" % [
+		_get_resource_name(resource_id, resource_names),
+		amount,
+		current_amount,
+	]
+
+
 func format_production_line(
 	building_name: String,
 	chain_name: String,

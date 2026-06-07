@@ -103,13 +103,19 @@ func _show_building_info(building: BuildingData) -> void:
 	cost_label.add_theme_font_size_override("font_size", 16)
 	building_info.add_child(cost_label)
 
+	var resource_names := _get_resource_names(building.build_cost)
 	for cost in building.build_cost:
 		var resource_id: String = cost.get("resource_id", "")
 		var amount: int = cost.get("amount", 0)
 		var current: int = ResourceManager.get_resource_amount(resource_id)
 
 		var cost_item := Label.new()
-		cost_item.text = "  %s: %d (拥有: %d)" % [resource_id, amount, current]
+		cost_item.text = _feedback_formatter.format_build_cost_line(
+			resource_id,
+			amount,
+			current,
+			resource_names
+		)
 		cost_item.add_theme_font_size_override("font_size", 14)
 
 		# 如果资源不足，显示红色
@@ -121,7 +127,7 @@ func _show_building_info(building: BuildingData) -> void:
 	var missing_cost_text := _feedback_formatter.format_missing_cost(
 		building.build_cost,
 		_get_current_amounts(building.build_cost),
-		_get_resource_names(building.build_cost)
+		resource_names
 	)
 	if missing_cost_text != "":
 		var missing_label := Label.new()
