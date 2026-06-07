@@ -168,20 +168,87 @@ func grid_to_world(grid_pos: Vector2i) -> Vector3:
 
 ## 检查是否可以在指定位置放置建筑
 func can_place_building(pos: Vector2i, size: Constants.BuildingSize) -> bool:
-	# 检查起始位置
-	var start_tile := get_tile_at(pos)
-	if start_tile == null or not start_tile.can_place_building(size):
-		return false
+	return bool(get_building_placement_report(pos, size).get("can_place", false))
 
-	# 检查建筑覆盖的所有格子
+
+## 获取建筑占地格列表
+func get_building_footprint(pos: Vector2i, size: Constants.BuildingSize) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
 	var size_value: int = size + 1
 	for x in range(pos.x, pos.x + size_value):
 		for y in range(pos.y, pos.y + size_value):
-			var tile := get_tile(x, y)
-			if tile == null or not tile.can_build:
-				return false
+			tiles.append(Vector2i(x, y))
+	return tiles
 
-	return true
+
+## 获取建筑放置报告，供预览高亮和玩家提示使用
+func get_building_placement_report(pos: Vector2i, size: Constants.BuildingSize) -> Dictionary:
+	var footprint := get_building_footprint(pos, size)
+	var blocked_tiles: Array[Vector2i] = []
+	var reason := ""
+	var size_value: int = size + 1
+	var start_tile := get_tile_at(pos)
+
+	if start_tile == null:
+		return {
+			"can_place": false,
+			"reason": "超出地图边界",
+			"tiles": footprint,
+			"blocked_tiles": footprint,
+		}
+
+	if not start_tile.can_build:
+		return {
+			"can_place": false,
+			"reason": _get_tile_block_reason(start_tile),
+			"tiles": footprint,
+			"blocked_tiles": [pos],
+		}
+
+	if size_value > start_tile.max_building_size:
+		return {
+			"can_place": false,
+			"reason": "地形不支持该尺寸",
+			"tiles": footprint,
+			"blocked_tiles": [pos],
+		}
+
+	for tile_pos in footprint:
+		var tile := get_tile_at(tile_pos)
+		if tile == null:
+			blocked_tiles.append(tile_pos)
+			if reason == "":
+				reason = "超出地图边界"
+		elif tile.building_id != "":
+			blocked_tiles.append(tile_pos)
+			if reason == "":
+				reason = "已有建筑占用"
+		elif not tile.can_build:
+			blocked_tiles.append(tile_pos)
+			if reason == "":
+				reason = _get_tile_block_reason(tile)
+
+	return {
+		"can_place": blocked_tiles.is_empty(),
+		"reason": reason,
+		"tiles": footprint,
+		"blocked_tiles": blocked_tiles,
+	}
+
+
+func _get_tile_block_reason(tile: GridTileData) -> String:
+	if tile.building_id != "":
+		return "已有建筑占用"
+
+	match tile.type:
+		Constants.TileType.WATER:
+			return "地形不可建造"
+		Constants.TileType.ROAD:
+			return "道路不可建造"
+		Constants.TileType.BUILDING:
+			return "已有建筑占用"
+		_:
+			return "地形不可建造"
 
 
 ## 放置建筑

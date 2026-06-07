@@ -32,7 +32,7 @@ func publish(event_name: String, data = null) -> void:
 				else:
 					callback.call()
 			else:
-				push_warning("EventSystem: Invalid callback for event '%s'" % event_name)
+				_event_table[event_name].erase(callback)
 
 
 ## 清除所有事件

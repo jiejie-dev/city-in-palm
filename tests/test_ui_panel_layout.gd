@@ -123,6 +123,15 @@ func test_main_menu_mounts_save_slots_panel_for_loading() -> void:
 	main_menu.free()
 
 
+func test_main_menu_reports_loading_state_before_slot_load() -> void:
+	var main_menu_script := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
+	var loading_index := main_menu_script.find("save_info_label.text = \"读取中")
+	var load_index := main_menu_script.find("GameManager.load_game(save_id)")
+
+	assert_true(loading_index >= 0, "主菜单选择存档后应先显示读取中状态")
+	assert_true(load_index > loading_index, "主菜单读取存档前应先刷新读取状态文案")
+
+
 func test_hud_shows_city_summary_and_loaded_feedback() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
@@ -136,6 +145,17 @@ func test_hud_shows_city_summary_and_loaded_feedback() -> void:
 	hud.free()
 
 
+func test_hud_load_slot_reports_loading_state() -> void:
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	var load_func_index := hud_script.find("func _load_selected_slot")
+	var loading_index := hud_script.find("show_notification(\"读取中", load_func_index)
+	var load_index := hud_script.find("SaveSystem.load_game(save_id)", load_func_index)
+
+	assert_true(load_func_index >= 0, "HUD 需要集中处理读取槽位")
+	assert_true(loading_index > load_func_index, "HUD 读档时应先显示读取中通知")
+	assert_true(load_index > loading_index, "HUD 执行读档前应先刷新读取状态通知")
+
+
 func test_hud_mounts_save_slots_panel_for_saving() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
@@ -146,6 +166,36 @@ func test_hud_mounts_save_slots_panel_for_saving() -> void:
 	assert_true(hud_script.contains("open_for_save"), "保存按钮应打开保存槽界面")
 	assert_true(hud_script.contains("SaveSystem.save_game"), "HUD 选择槽位后应执行保存")
 	assert_true(hud_script.contains("refresh_slot_summaries"), "保存成功后应刷新槽位摘要")
+
+	hud.free()
+
+
+func test_hud_return_main_menu_requires_confirmation() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var hud := hud_scene.instantiate()
+	var confirm_dialog := hud.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(confirm_dialog != null, "返回主菜单前需要确认弹窗")
+	assert_true(hud_script.contains("_show_return_main_menu_confirmation"), "返回主菜单按钮应先打开确认弹窗")
+	assert_true(hud_script.contains("return_main_menu_confirm_dialog.confirmed.connect(_return_to_main_menu)"), "确认后才应真正返回主菜单")
+	assert_true(hud_script.contains("popup_centered"), "确认弹窗应以弹窗形式展示给玩家")
+	assert_true(hud_script.contains("change_scene_to_file(\"res://scenes/main_menu.tscn\")"), "确认后仍应切换到主菜单场景")
+
+	hud.free()
+
+
+func test_hud_shows_building_placement_hint() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var hud := hud_scene.instantiate()
+	var placement_hint := hud.get_node_or_null("%PlacementHintLabel") as Label
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	var events_script := FileAccess.get_file_as_string("res://scripts/utils/game_events.gd")
+
+	assert_true(placement_hint != null, "HUD 需要显示建造放置悬停提示")
+	assert_true(events_script.contains("BUILDING_PLACEMENT_FEEDBACK"), "需要建造放置反馈事件")
+	assert_true(hud_script.contains("GameEvents.BUILDING_PLACEMENT_FEEDBACK"), "HUD 应订阅建造放置反馈")
+	assert_true(hud_script.contains("_on_placement_feedback"), "HUD 应集中更新放置提示")
 
 	hud.free()
 

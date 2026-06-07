@@ -30,6 +30,8 @@ func _on_load_game() -> void:
 
 
 func _on_load_slot_selected(save_id: String) -> void:
+	save_info_label.text = "读取中：%s" % _get_save_slot_label(save_id)
+	await get_tree().process_frame
 	if GameManager.load_game(save_id):
 		get_tree().change_scene_to_file("res://scenes/game_scene.tscn")
 	else:
@@ -48,6 +50,13 @@ func _update_continue_game_state() -> void:
 	else:
 		load_game_btn.text = "继续游戏"
 		save_info_label.text = "暂无可继续的存档"
+
+
+func _get_save_slot_label(save_id: String) -> String:
+	for slot in SaveSystem.get_standard_save_slots():
+		if slot.get("id", "") == save_id:
+			return slot.get("label", save_id)
+	return save_id
 
 
 func _on_settings() -> void:

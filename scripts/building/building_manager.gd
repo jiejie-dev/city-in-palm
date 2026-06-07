@@ -33,19 +33,39 @@ func _process(delta: float) -> void:
 
 ## 检查是否可以建造指定建筑
 func can_build(config_id: String, pos: Vector2i) -> bool:
+	return bool(get_build_placement_report(config_id, pos).get("can_place", false))
+
+
+## 获取建造放置报告，包含地块和资源检查结果
+func get_build_placement_report(config_id: String, pos: Vector2i) -> Dictionary:
 	var config := BuildingDatabase.get_building_config(config_id)
 	if not config:
-		return false
+		return {
+			"can_place": false,
+			"reason": "建筑配置不存在",
+			"tiles": [],
+			"blocked_tiles": [],
+			"config_id": config_id,
+			"building_name": config_id,
+		}
 
-	# 检查网格是否可放置
-	if not GridManager.can_place_building(pos, config.size):
-		return false
+	var report: Dictionary = GridManager.get_building_placement_report(pos, config.size)
+	report["config_id"] = config_id
+	report["building_name"] = config.building_name
 
-	# 检查资源是否充足
-	if not config.has_build_cost():
-		return false
+	if bool(report.get("can_place", false)):
+		var missing_reason := _get_missing_build_cost_reason(config)
+		if missing_reason != "":
+			report["can_place"] = false
+			report["reason"] = missing_reason
 
-	return true
+	return report
+
+
+## 获取不可建造原因，供点击失败反馈使用
+func get_build_rejection_reason(config_id: String, pos: Vector2i) -> String:
+	var report := get_build_placement_report(config_id, pos)
+	return report.get("reason", "无法建造")
 
 
 ## 开始建造建筑
@@ -244,6 +264,35 @@ func get_buildings_by_category(category: Constants.BuildingCategory) -> Array:
 ## 检查是否有足够的建造资源
 func _has_build_cost(config: BuildingData) -> bool:
 	return config.has_build_cost()
+
+
+func _get_missing_build_cost_reason(config: BuildingData) -> String:
+	var missing_parts: Array[String] = []
+
+	for cost in config.build_cost:
+		var resource_id: String = cost.get("resource_id", "")
+		var amount: int = cost.get("amount", 0)
+		var current_amount := ResourceManager.get_resource_amount(resource_id)
+		var missing_amount := amount - current_amount
+		if missing_amount > 0:
+			missing_parts.append("%s还差 %d" % [
+				_get_resource_display_name(resource_id),
+				missing_amount,
+			])
+
+	if missing_parts.is_empty():
+		return ""
+
+	return "资源不足：%s" % "，".join(missing_parts)
+
+
+func _get_resource_display_name(resource_id: String) -> String:
+	var resource_path := "res://resources/resources/%s.tres" % resource_id
+	if FileAccess.file_exists(resource_path):
+		var resource = load(resource_path)
+		if resource is ResourceData:
+			return (resource as ResourceData).display_name
+	return resource_id
 
 
 ## 扣除建造资源

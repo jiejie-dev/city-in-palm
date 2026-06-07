@@ -13,9 +13,14 @@ var current_config: BuildingData = null
 var preview_object: Node3D = null
 var current_grid_position: Vector2i = Vector2i.ZERO
 var can_place: bool = false
+var current_placement_reason: String = ""
+var current_placement_report: Dictionary = {}
 
 # 引用
 var _camera: Camera3D
+var _footprint_feedback_root: Node3D = null
+var _last_footprint_key: String = ""
+var _last_feedback_key: String = ""
 
 
 func _ready() -> void:
@@ -55,6 +60,7 @@ func _process(_delta: float) -> void:
 		if can_place:
 			_place_building()
 		else:
+			_publish_build_failed(_get_current_failure_reason())
 			print("[BuildingPlacer] Click detected but can_place=false at %s" % current_grid_position)
 
 	if _skip_next_click:
@@ -82,6 +88,8 @@ func start_placement(config_id: String) -> void:
 
 	# 创建预览对象
 	_create_preview_object()
+	current_placement_reason = "选择位置放置 %s" % config.building_name
+	_publish_placement_feedback(get_current_placement_feedback())
 
 	print("[BuildingPlacer] Started placing: %s" % config.building_name)
 
@@ -91,11 +99,15 @@ func cancel_placement() -> void:
 	is_placing = false
 	current_config_id = ""
 	current_config = null
+	current_placement_reason = ""
+	current_placement_report = {}
 
 	# 销毁预览对象
 	if preview_object:
 		preview_object.queue_free()
 		preview_object = null
+	_clear_footprint_feedback()
+	_publish_placement_feedback({"is_placing": false})
 
 	print("[BuildingPlacer] Placement cancelled")
 
@@ -138,8 +150,12 @@ func _update_preview_position() -> void:
 	if not result:
 		# 射线未命中任何物体
 		can_place = false
+		current_placement_reason = "将鼠标移到地图上"
+		current_placement_report = get_current_placement_feedback()
 		if preview_object:
 			preview_object.visible = false
+		_clear_footprint_feedback()
+		_publish_placement_feedback(current_placement_report)
 		return
 
 	if result:
@@ -157,10 +173,17 @@ func _update_preview_position() -> void:
 		preview_object.visible = true
 
 		# 检查是否可以放置
-		can_place = BuildingManager.can_build(current_config_id, current_grid_position)
+		var placement_report := BuildingManager.get_build_placement_report(current_config_id, current_grid_position)
+		can_place = placement_report.get("can_place", false)
+		current_placement_reason = placement_report.get("reason", "")
+		current_placement_report = placement_report
+		current_placement_report["is_placing"] = true
+		current_placement_report["grid_position"] = current_grid_position
 
 		# 更新预览材质
 		_set_preview_material(valid_material if can_place else invalid_material)
+		_update_footprint_feedback(current_placement_report)
+		_publish_placement_feedback(current_placement_report)
 
 
 ## 设置预览材质
@@ -174,6 +197,132 @@ func _set_preview_material(material: Material) -> void:
 		for child in preview_object.get_children():
 			if child is MeshInstance3D:
 				child.material_override = material
+
+
+func get_current_placement_feedback() -> Dictionary:
+	return {
+		"is_placing": is_placing,
+		"grid_position": current_grid_position,
+		"can_place": can_place,
+		"reason": current_placement_reason,
+		"config_id": current_config_id,
+		"building_name": current_config.building_name if current_config else current_config_id,
+	}
+
+
+func _update_footprint_feedback(report: Dictionary) -> void:
+	var tiles: Array = report.get("tiles", [])
+	var blocked_tiles: Array = report.get("blocked_tiles", [])
+	var key := _get_footprint_key(report)
+	if key == _last_footprint_key:
+		return
+
+	_clear_footprint_feedback()
+	_last_footprint_key = key
+
+	if tiles.is_empty():
+		return
+
+	_footprint_feedback_root = Node3D.new()
+	_footprint_feedback_root.name = "FootprintFeedback"
+	add_child(_footprint_feedback_root)
+
+	var all_valid := bool(report.get("can_place", false))
+	for tile_index in range(tiles.size()):
+		var tile_pos := _normalize_grid_position(tiles[tile_index])
+		var blocked := (not all_valid) and (blocked_tiles.is_empty() or blocked_tiles.has(tile_pos))
+		_footprint_feedback_root.add_child(_create_footprint_tile(tile_pos, not blocked))
+
+
+func _clear_footprint_feedback() -> void:
+	_last_footprint_key = ""
+	if _footprint_feedback_root and is_instance_valid(_footprint_feedback_root):
+		remove_child(_footprint_feedback_root)
+		_footprint_feedback_root.queue_free()
+	_footprint_feedback_root = null
+
+
+func _create_footprint_tile(grid_pos: Vector2i, valid: bool) -> MeshInstance3D:
+	var tile := MeshInstance3D.new()
+	tile.name = "FootprintTile_%d_%d" % [grid_pos.x, grid_pos.y]
+
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(Constants.CELL_SIZE * 0.92, 0.05, Constants.CELL_SIZE * 0.92)
+	tile.mesh = mesh
+	tile.material_override = _create_footprint_material(
+		Color(0.2, 0.95, 0.45, 0.35) if valid else Color(1.0, 0.18, 0.12, 0.45)
+	)
+
+	var world_pos := Vector3(
+		grid_pos.x * Constants.CELL_SIZE,
+		0.0,
+		grid_pos.y * Constants.CELL_SIZE
+	)
+	tile.position = Vector3(
+		world_pos.x + Constants.CELL_SIZE / 2.0,
+		0.08,
+		world_pos.z + Constants.CELL_SIZE / 2.0
+	)
+	return tile
+
+
+func _normalize_grid_position(value) -> Vector2i:
+	if value is Vector2i:
+		return value
+	if value is Vector2:
+		return Vector2i(roundi(value.x), roundi(value.y))
+	return Vector2i.ZERO
+
+
+func _create_footprint_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return material
+
+
+func _get_footprint_key(report: Dictionary) -> String:
+	var parts: Array[String] = [
+		str(report.get("can_place", false)),
+		report.get("reason", ""),
+	]
+	for tile_pos in report.get("tiles", []):
+		parts.append(str(tile_pos))
+	parts.append("|")
+	for tile_pos in report.get("blocked_tiles", []):
+		parts.append(str(tile_pos))
+	return ";".join(parts)
+
+
+func _publish_placement_feedback(report: Dictionary) -> void:
+	var key := "%s|%s|%s|%s|%s" % [
+		str(report.get("is_placing", false)),
+		str(report.get("grid_position", Vector2i.ZERO)),
+		str(report.get("can_place", false)),
+		report.get("reason", ""),
+		report.get("building_name", ""),
+	]
+	if key == _last_feedback_key:
+		return
+
+	_last_feedback_key = key
+	EventSystem.publish(GameEvents.BUILDING_PLACEMENT_FEEDBACK, report)
+
+
+func _publish_build_failed(reason: String) -> void:
+	EventSystem.publish(GameEvents.BUILDING_BUILD_FAILED, {
+		"config_id": current_config_id,
+		"building_name": current_config.building_name if current_config else current_config_id,
+		"reason": reason,
+	})
+
+
+func _get_current_failure_reason() -> String:
+	if current_placement_reason != "":
+		return current_placement_reason
+	if current_config:
+		return BuildingManager.get_build_rejection_reason(current_config_id, current_grid_position)
+	return "无法建造"
 
 
 ## 放置建筑
@@ -196,12 +345,12 @@ func _place_building() -> void:
 			is_placing = false
 			current_config_id = ""
 			current_config = null
+			current_placement_reason = ""
+			current_placement_report = {}
+			_clear_footprint_feedback()
+			_publish_placement_feedback({"is_placing": false})
 	else:
-		EventSystem.publish(GameEvents.BUILDING_BUILD_FAILED, {
-			"config_id": current_config_id,
-			"building_name": current_config.building_name if current_config else current_config_id,
-			"reason": "资源不足" if current_config and not current_config.has_build_cost() else "当前位置不可建造"
-		})
+		_publish_build_failed(BuildingManager.get_build_rejection_reason(current_config_id, current_grid_position))
 
 
 ## 生成建筑对象

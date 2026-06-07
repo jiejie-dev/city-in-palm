@@ -17,12 +17,14 @@ var menu_save_button: Button = null
 var menu_load_button: Button = null
 var menu_settings_button: Button = null
 var return_main_menu_button: Button = null
+var return_main_menu_confirm_dialog: ConfirmationDialog = null
 var settings_panel: Control = null
 var notification_panel: VBoxContainer = null
 var production_list: VBoxContainer = null
 var objectives_progress_label: Label = null
 var objectives_hint_label: Label = null
 var objectives_list: VBoxContainer = null
+var placement_hint_label: Label = null
 
 var current_speed_index: int = 0
 var speed_options: Array[float] = [0.5, 1.0, 2.0, 3.0]
@@ -55,6 +57,8 @@ func _ready() -> void:
 		menu_settings_button.pressed.connect(_on_system_menu_settings_pressed)
 	if return_main_menu_button and not return_main_menu_button.pressed.is_connected(_on_return_main_menu_pressed):
 		return_main_menu_button.pressed.connect(_on_return_main_menu_pressed)
+	if return_main_menu_confirm_dialog and not return_main_menu_confirm_dialog.confirmed.is_connected(_return_to_main_menu):
+		return_main_menu_confirm_dialog.confirmed.connect(_return_to_main_menu)
 
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
@@ -64,6 +68,7 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.subscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.subscribe(GameEvents.GAME_SAVED, _on_game_saved)
+	EventSystem.subscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
 
 	# 初始化显示
 	_sync_tutorial_from_current_game()
@@ -86,6 +91,7 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVED, _on_game_saved)
+	EventSystem.unsubscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
 
 
 func _process(delta: float) -> void:
@@ -127,6 +133,8 @@ func _bind_nodes() -> void:
 		menu_settings_button = get_node_or_null("SystemMenuPanel/MarginContainer/VBoxContainer/SettingsButton") as Button
 	if not return_main_menu_button:
 		return_main_menu_button = get_node_or_null("SystemMenuPanel/MarginContainer/VBoxContainer/ReturnMainMenuButton") as Button
+	if not return_main_menu_confirm_dialog:
+		return_main_menu_confirm_dialog = get_node_or_null("ReturnMainMenuConfirmDialog") as ConfirmationDialog
 	if not settings_panel:
 		settings_panel = get_node_or_null("SettingsPanel") as Control
 	if not notification_panel:
@@ -139,6 +147,8 @@ func _bind_nodes() -> void:
 		objectives_hint_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/HintLabel") as Label
 	if not objectives_list:
 		objectives_list = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList") as VBoxContainer
+	if not placement_hint_label:
+		placement_hint_label = get_node_or_null("PlacementHintLabel") as Label
 
 
 ## 更新资源显示
@@ -342,6 +352,39 @@ func _on_build_failed(data) -> void:
 	show_notification("无法建造 %s：%s" % [building_name, reason])
 
 
+func _on_placement_feedback(data) -> void:
+	_bind_nodes()
+	if not placement_hint_label or not (data is Dictionary):
+		return
+
+	if not bool(data.get("is_placing", false)):
+		placement_hint_label.visible = false
+		return
+
+	var building_name: String = data.get("building_name", "建筑")
+	var grid_position: Vector2i = data.get("grid_position", Vector2i.ZERO)
+	var can_place_here := bool(data.get("can_place", false))
+	var reason: String = data.get("reason", "")
+
+	if can_place_here:
+		placement_hint_label.text = "%s 可建造 | 地块 %d,%d" % [
+			building_name,
+			grid_position.x,
+			grid_position.y,
+		]
+		placement_hint_label.modulate = Color(0.55, 1.0, 0.62)
+	else:
+		placement_hint_label.text = "%s 不可建造：%s | 地块 %d,%d" % [
+			building_name,
+			reason if reason != "" else "请选择可建造地块",
+			grid_position.x,
+			grid_position.y,
+		]
+		placement_hint_label.modulate = Color(1.0, 0.48, 0.38)
+
+	placement_hint_label.visible = true
+
+
 func _on_game_feedback_refresh(_data = null) -> void:
 	_tutorial_objectives.reset()
 	_sync_tutorial_from_current_game()
@@ -484,13 +527,16 @@ func _on_save_slot_selected(save_id: String) -> void:
 
 
 func _load_selected_slot(save_id: String) -> void:
+	var slot_label := _get_save_slot_label(save_id)
+	show_notification("读取中：%s" % slot_label, 1.2)
+	await get_tree().process_frame
 	if SaveSystem.load_game(save_id):
 		GameManager.resume_game()
 		if system_menu_panel:
 			system_menu_panel.visible = false
-		show_notification("已读取：%s" % _get_save_slot_label(save_id))
+		show_notification("已读取：%s" % slot_label)
 	else:
-		show_notification("读取失败：%s" % _get_save_slot_label(save_id))
+		show_notification("读取失败：%s" % slot_label)
 		if save_slots_panel and save_slots_panel.has_method("refresh_slot_summaries"):
 			save_slots_panel.refresh_slot_summaries()
 
@@ -535,6 +581,19 @@ func open_settings_panel() -> void:
 
 
 func _on_return_main_menu_pressed() -> void:
+	_show_return_main_menu_confirmation()
+
+
+func _show_return_main_menu_confirmation() -> void:
+	_bind_nodes()
+	if return_main_menu_confirm_dialog:
+		return_main_menu_confirm_dialog.dialog_text = "返回主菜单会离开当前城市，请确认已经保存。"
+		return_main_menu_confirm_dialog.popup_centered()
+	else:
+		_return_to_main_menu()
+
+
+func _return_to_main_menu() -> void:
 	GameManager.change_state(Constants.GameState.MAIN_MENU)
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 

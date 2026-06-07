@@ -6,6 +6,7 @@ var _failed := false
 var _save_system: Node
 var _game_manager: Node
 var _settings_manager: Node
+var _event_system: Node
 
 
 func _init() -> void:
@@ -18,9 +19,11 @@ func _run() -> void:
 	_save_system = root.get_node_or_null("SaveSystem")
 	_game_manager = root.get_node_or_null("GameManager")
 	_settings_manager = root.get_node_or_null("SettingsManager")
+	_event_system = root.get_node_or_null("EventSystem")
 	_check(_save_system != null, "找到 SaveSystem")
 	_check(_game_manager != null, "找到 GameManager")
 	_check(_settings_manager != null, "找到 SettingsManager")
+	_check(_event_system != null, "找到 EventSystem")
 	if _failed:
 		_finish(null)
 		return
@@ -32,6 +35,7 @@ func _run() -> void:
 
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
+	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
 	_check(_hud_save_slots_panel_can_save(hud), "HUD 存档槽面板可以保存到手动槽")
 	_check(await _hud_system_menu_can_pause_and_resume(hud), "HUD 系统菜单可以暂停并继续游戏")
 	_check(_hud_settings_panel_can_update_settings(hud), "HUD 设置面板可以更新并应用本地设置")
@@ -52,6 +56,7 @@ func _run() -> void:
 	var loaded_hud := loaded_scene.get_node_or_null("HUD")
 	_check(_hud_has_loaded_notification(loaded_hud), "读档后 HUD 显示已载入通知")
 	_check(_hud_city_summary_mentions_city(loaded_hud, "新城市"), "读档后 HUD 显示当前城市摘要")
+	_check(await _hud_return_main_menu_requires_confirmation(loaded_hud), "HUD 返回主菜单前需要确认")
 
 	_finish(loaded_scene)
 
@@ -86,6 +91,34 @@ func _hud_save_slots_panel_can_save(hud: Node) -> bool:
 	return saved and refreshed and stayed_open and asked_for_overwrite and still_saved
 
 
+func _hud_placement_feedback_updates_hint(hud: Node) -> bool:
+	if not hud:
+		return false
+
+	var placement_hint := hud.get_node_or_null("%PlacementHintLabel") as Label
+	if not placement_hint:
+		return false
+
+	_event_system.call("publish", GameEvents.BUILDING_PLACEMENT_FEEDBACK, {
+		"is_placing": true,
+		"building_name": "简易住宅",
+		"grid_position": Vector2i(50, 50),
+		"can_place": false,
+		"reason": "已有建筑占用",
+	})
+
+	var showed_reason := (
+		placement_hint.visible
+		and placement_hint.text.contains("简易住宅")
+		and placement_hint.text.contains("已有建筑占用")
+	)
+
+	_event_system.call("publish", GameEvents.BUILDING_PLACEMENT_FEEDBACK, {"is_placing": false})
+	var hid_after_stop := placement_hint.visible == false
+
+	return showed_reason and hid_after_stop
+
+
 func _slot_list_mentions(slot_list: Node, text: String) -> bool:
 	for child in slot_list.get_children():
 		if child is Button and child.text.contains(text):
@@ -116,6 +149,39 @@ func _hud_system_menu_can_pause_and_resume(hud: Node) -> bool:
 		int(_game_manager.get("current_state")) == Constants.GameState.PLAYING
 		and system_menu.visible == false
 	)
+
+
+func _hud_return_main_menu_requires_confirmation(hud: Node) -> bool:
+	if not is_instance_valid(hud) or not hud.has_method("open_system_menu"):
+		return false
+
+	var game_scene := hud.get_parent()
+	hud.call("open_system_menu")
+	await process_frame
+	if not is_instance_valid(hud):
+		return false
+
+	var system_menu := hud.get_node_or_null("SystemMenuPanel")
+	var return_button := hud.get_node_or_null("%ReturnMainMenuButton") as Button
+	var confirm_dialog := hud.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog
+	if not system_menu or not return_button or not confirm_dialog:
+		return false
+
+	return_button.pressed.emit()
+	await process_frame
+
+	var dialog_visible := is_instance_valid(confirm_dialog) and confirm_dialog.visible
+	var stayed_on_game_scene := is_instance_valid(game_scene) and current_scene == game_scene
+
+	if is_instance_valid(confirm_dialog):
+		confirm_dialog.hide()
+	if is_instance_valid(system_menu):
+		system_menu.visible = false
+	if is_instance_valid(game_scene):
+		_game_manager.call("resume_game")
+	await process_frame
+
+	return dialog_visible and stayed_on_game_scene
 
 
 func _hud_settings_panel_can_update_settings(hud: Node) -> bool:
@@ -218,7 +284,7 @@ func _check(condition: bool, message: String) -> void:
 func _finish(game_scene: Node) -> void:
 	if _save_system:
 		_save_system.call("delete_save", SAVE_ID)
-	if game_scene:
+	if game_scene and is_instance_valid(game_scene):
 		if current_scene == game_scene:
 			current_scene = null
 		root.remove_child(game_scene)
