@@ -64,6 +64,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "运行中"
 
+[node name="ConstructionRemainingLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "剩余: 0秒"
+
 [node name="ProgressBar" type="ProgressBar" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2

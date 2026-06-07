@@ -20,17 +20,21 @@ func initialize(p_instance: BuildingInstance) -> void:
 
 
 func _process(_delta: float) -> void:
-	if is_under_construction:
-		_update_construction_visual()
+	if instance and instance.is_under_construction:
+		sync_construction_visual_from_instance()
 
 
 ## 更新建造中的视觉效果
 func _update_construction_visual() -> void:
+	sync_construction_visual_from_instance()
+
+
+func sync_construction_visual_from_instance() -> void:
 	if not instance:
 		return
 
-	# 更新建造进度
-	construction_progress = instance.construction_progress
+	is_under_construction = instance.is_under_construction
+	construction_progress = clampf(instance.construction_progress, 0.0, 1.0)
 	apply_construction_visual_progress()
 
 

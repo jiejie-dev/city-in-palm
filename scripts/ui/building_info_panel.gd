@@ -5,6 +5,7 @@ var name_label: Label = null
 var level_label: Label = null
 var management_summary_label: Label = null
 var status_label: Label = null
+var construction_remaining_label: Label = null
 var progress_bar: ProgressBar = null
 var production_label: Label = null
 var upgrade_button: Button = null
@@ -56,6 +57,8 @@ func _bind_nodes() -> void:
 		management_summary_label = get_node_or_null("MarginContainer/VBoxContainer/ManagementSummaryLabel") as Label
 	if not status_label:
 		status_label = get_node_or_null("MarginContainer/VBoxContainer/StatusLabel") as Label
+	if not construction_remaining_label:
+		construction_remaining_label = get_node_or_null("MarginContainer/VBoxContainer/ConstructionRemainingLabel") as Label
 	if not progress_bar:
 		progress_bar = get_node_or_null("MarginContainer/VBoxContainer/ProgressBar") as ProgressBar
 	if not production_label:
@@ -90,6 +93,7 @@ func _update_display() -> void:
 		return
 	if status_label:
 		status_label.text = _format_building_status(current_instance)
+	_update_construction_remaining_label(current_instance)
 	_update_progress_bar(current_instance, null)
 
 	var config := _get_building_config(current_instance.config_id)
@@ -105,6 +109,7 @@ func _update_display() -> void:
 
 	# 状态
 	status_label.text = _format_building_status(current_instance)
+	_update_construction_remaining_label(current_instance)
 
 	# 生产信息
 	var chains := ProductionManager.get_active_chains_for_building(current_instance.id)
@@ -159,10 +164,47 @@ func _update_progress_bar(instance: BuildingInstance, chain: ProductionChainInst
 	progress_bar.value = 0.0
 
 
+func _update_construction_remaining_label(instance: BuildingInstance) -> void:
+	if not construction_remaining_label:
+		return
+
+	var remaining_text := _format_construction_remaining_time(instance)
+	construction_remaining_label.text = remaining_text
+	construction_remaining_label.visible = remaining_text != ""
+
+
 func _format_building_status(instance: BuildingInstance) -> String:
 	if instance.is_under_construction:
 		return "建造中: %d%%" % int(instance.construction_progress * 100)
 	return "运行中"
+
+
+func _format_construction_remaining_time(instance: BuildingInstance) -> String:
+	if not instance or not instance.is_under_construction:
+		return ""
+
+	var config := _get_building_config(instance.config_id)
+	var build_time := config.build_time if config else 0.0
+	if build_time <= 0.0:
+		build_time = _get_configured_build_time(instance.config_id)
+	if build_time <= 0.0:
+		return ""
+
+	var remaining_progress := 1.0 - clampf(instance.construction_progress, 0.0, 1.0)
+	var build_speed := 1.0
+	if not Engine.is_editor_hint():
+		var tile := GridManager.get_tile_at(instance.position)
+		if tile and tile.build_speed_bonus > 0.0:
+			build_speed = tile.build_speed_bonus
+
+	var remaining_seconds := (remaining_progress * build_time) / build_speed
+	return "剩余: %s" % _format_seconds_ceiled(remaining_seconds)
+
+
+func _format_seconds_ceiled(seconds: float) -> String:
+	if seconds <= 0.0:
+		return "0秒"
+	return "%d秒" % ceili(seconds)
 
 
 func _format_management_summary(instance: BuildingInstance) -> String:
@@ -195,9 +237,10 @@ func _get_resource_display_name(resource_id: String) -> String:
 
 
 func _get_building_config(config_id: String) -> BuildingData:
-	var config := BuildingDatabase.get_building_config(config_id)
-	if config:
-		return config
+	if not Engine.is_editor_hint():
+		var config := BuildingDatabase.get_building_config(config_id)
+		if config:
+			return config
 
 	var resource_path := "res://resources/buildings/%s.tres" % config_id
 	if ResourceLoader.exists(resource_path):
@@ -218,6 +261,22 @@ func _get_configured_max_workers(config_id: String) -> int:
 		if stripped.begins_with("max_workers = "):
 			return stripped.trim_prefix("max_workers = ").to_int()
 	return 0
+
+
+func _get_configured_build_time(config_id: String) -> float:
+	var resource_path := "res://resources/buildings/%s.tres" % config_id
+	var file_path := resource_path
+	if not FileAccess.file_exists(file_path):
+		file_path = ProjectSettings.globalize_path(resource_path)
+	if not FileAccess.file_exists(file_path):
+		return 0.0
+
+	var file_text := FileAccess.get_file_as_string(file_path)
+	for line in file_text.split("\n"):
+		var stripped := line.strip_edges()
+		if stripped.begins_with("build_time = "):
+			return stripped.trim_prefix("build_time = ").to_float()
+	return 0.0
 
 
 ## 关闭

@@ -34,8 +34,10 @@ func test_building_info_panel_exposes_management_controls() -> void:
 	var panel_script := FileAccess.get_file_as_string("res://scripts/ui/building_info_panel.gd")
 
 	assert_true(building_info.get_node_or_null("%ManagementSummaryLabel") != null, "建筑信息面板需要管理摘要标签")
+	assert_true(building_info.get_node_or_null("%ConstructionRemainingLabel") != null, "建筑信息面板需要显示建造剩余时间")
 	assert_true(building_info.get_node_or_null("%DemolishConfirmDialog") != null, "建筑拆除前需要确认弹窗")
 	assert_true(panel_script.contains("_format_management_summary"), "建筑信息面板应集中格式化状态/产能摘要")
+	assert_true(panel_script.contains("_format_construction_remaining_time"), "建筑信息面板应集中格式化建造剩余时间")
 	assert_true(panel_script.contains("_confirm_demolish"), "确认后才应执行拆除")
 
 	building_info.free()

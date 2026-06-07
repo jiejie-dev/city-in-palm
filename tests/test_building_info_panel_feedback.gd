@@ -19,6 +19,7 @@ func test_refresh_updates_selected_building_construction_status() -> void:
 	panel.name_label = Label.new()
 	panel.level_label = Label.new()
 	panel.status_label = Label.new()
+	panel.set("construction_remaining_label", Label.new())
 	panel.production_label = Label.new()
 	panel.upgrade_button = Button.new()
 	panel.demolish_button = Button.new()
@@ -45,6 +46,62 @@ func test_refresh_updates_selected_building_construction_status() -> void:
 
 	assert_eq(panel.status_label.text, "建造中: 75%", "再次刷新应反映最新建造进度")
 	assert_eq(progress_bar.value, 75.0, "再次刷新应同步建造进度条")
+	panel.free()
+
+
+func test_refresh_shows_construction_remaining_time() -> void:
+	var panel_script: Script = ResourceLoader.load(
+		PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var panel = panel_script.new()
+	panel.name_label = Label.new()
+	panel.level_label = Label.new()
+	panel.status_label = Label.new()
+	panel.set("construction_remaining_label", Label.new())
+	panel.production_label = Label.new()
+	panel.upgrade_button = Button.new()
+	panel.demolish_button = Button.new()
+	panel.close_button = Button.new()
+	panel.progress_bar = ProgressBar.new()
+
+	var instance: BuildingInstance = BuildingInstanceScript.create("house", Vector2i.ZERO)
+	instance.is_under_construction = true
+	instance.construction_progress = 0.25
+	panel.current_instance = instance
+
+	assert_true(panel.has_method("_format_construction_remaining_time"), "建筑信息面板需要格式化剩余建造时间")
+	if not panel.has_method("_format_construction_remaining_time"):
+		panel.free()
+		return
+
+	assert_true(panel.has_method("_get_configured_build_time"), "建筑信息面板需要能从配置读取建造时间")
+	if not panel.has_method("_get_configured_build_time"):
+		panel.free()
+		return
+	assert_true(float(panel.call("_get_configured_build_time", "house")) > 0.0, "住宅配置应能读到建造时间")
+
+	var remaining_text: String = panel.call("_format_construction_remaining_time", instance)
+	assert_true(remaining_text.begins_with("剩余: "), "剩余时间格式化应有清楚标签")
+	assert_true(remaining_text.ends_with("秒"), "剩余时间格式化应以秒为单位")
+
+	panel.refresh_selected_building()
+
+	var remaining_label := panel.get("construction_remaining_label") as Label
+	assert_true(remaining_label != null, "建筑信息面板需要持有剩余时间标签")
+	if remaining_label == null:
+		panel.free()
+		return
+
+	assert_eq(remaining_label.text, remaining_text, "刷新后标签应显示格式化后的剩余时间")
+	assert_true(remaining_label.visible, "施工中应显示剩余时间")
+
+	instance.construction_progress = 1.0
+	instance.is_under_construction = false
+	panel.refresh_selected_building()
+	assert_false(remaining_label.visible, "建造完成后应隐藏剩余时间")
+
 	panel.free()
 
 

@@ -41,6 +41,7 @@ func _run() -> void:
 	_check(await _hud_build_panel_highlights_current_objective(game_scene), "建造面板高亮并选中当前目标建筑")
 	_check(await _placement_mode_shows_recommended_tile(game_scene), "放置模式显示推荐地块")
 	_check(await _hud_building_started_notification(game_scene), "HUD 显示建造开始与预计完成时间")
+	_check(await _building_info_shows_construction_remaining_time(game_scene), "建筑信息面板显示建造进度与剩余时间")
 	_check(await _hud_objectives_show_stage_and_reward(hud), "HUD 新手目标显示阶段与奖励反馈")
 	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
 	_check(await _building_info_demolish_requires_confirmation(game_scene), "建筑信息面板拆除前需要确认")
@@ -148,6 +149,53 @@ func _hud_building_started_notification(game_scene: Node) -> bool:
 
 	_building_manager.call("demolish_building", instance.id)
 	return showed_started and showed_name and showed_estimate
+
+
+func _building_info_shows_construction_remaining_time(game_scene: Node) -> bool:
+	if not game_scene or not _building_manager:
+		return false
+
+	var panel := game_scene.get_node_or_null("BuildingInfoPanel")
+	if not panel:
+		return false
+
+	var instance = _building_manager.call("start_building", "house", Vector2i(48, 46))
+	await process_frame
+	if not instance:
+		return false
+
+	panel.call("_on_building_selected", instance)
+	await process_frame
+
+	var status_label := panel.get_node_or_null("%StatusLabel") as Label
+	var remaining_label := panel.get_node_or_null("%ConstructionRemainingLabel") as Label
+	var progress_bar := panel.get_node_or_null("%ProgressBar") as ProgressBar
+	if not status_label or not remaining_label or not progress_bar:
+		_building_manager.call("demolish_building", instance.id)
+		return false
+
+	var showed_initial: bool = (
+		panel.visible
+		and status_label.text.contains("建造中")
+		and remaining_label.visible
+		and remaining_label.text.begins_with("剩余: ")
+		and remaining_label.text.ends_with("秒")
+		and progress_bar.visible
+	)
+
+	instance.construction_progress = 0.6
+	panel.call("refresh_selected_building")
+	await process_frame
+
+	var refreshed_progress: bool = (
+		status_label.text.contains("60%")
+		and progress_bar.value >= 59.0
+		and progress_bar.value <= 61.0
+	)
+
+	_building_manager.call("demolish_building", instance.id)
+	panel.hide()
+	return showed_initial and refreshed_progress
 
 
 func _hud_save_slots_panel_can_save(hud: Node) -> bool:
