@@ -3,6 +3,7 @@ extends McpTestSuite
 
 const HUD_SCENE_PATH := "res://scenes/ui/hud.tscn"
 const BUILDING_INFO_SCENE_PATH := "res://scenes/ui/building_info_panel.tscn"
+const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
 
 
 func suite_name() -> String:
@@ -59,6 +60,32 @@ func test_hud_notifications_use_owned_timer_nodes() -> void:
 
 	assert_true(hud_script.contains("Timer.new()"), "通知自动清理计时器应该跟随 HUD 场景释放")
 	assert_false(hud_script.contains("create_timer(duration)"), "通知不应使用 SceneTreeTimer 避免场景快速释放时泄漏")
+
+
+func test_main_menu_shows_autosave_summary() -> void:
+	var main_menu_scene: PackedScene = load(MAIN_MENU_SCENE_PATH)
+	var main_menu := main_menu_scene.instantiate()
+	var save_info_label := main_menu.get_node_or_null("%SaveInfoLabel") as Label
+	var main_menu_script := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
+
+	assert_true(save_info_label != null, "主菜单需要展示自动存档摘要")
+	assert_true(main_menu_script.contains("SaveSystem.get_save_info(\"autosave\")"), "主菜单应读取 autosave 摘要")
+	assert_true(main_menu_script.contains("SaveSystem.format_save_summary"), "主菜单应使用统一的存档摘要格式")
+
+	main_menu.free()
+
+
+func test_hud_shows_city_summary_and_loaded_feedback() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var hud := hud_scene.instantiate()
+	var city_summary_label := hud.get_node_or_null("%CitySummaryLabel") as Label
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(city_summary_label != null, "HUD 顶部需要展示当前城市摘要")
+	assert_true(hud_script.contains("已载入"), "读档进入游戏后需要给玩家明确提示")
+	assert_true(hud_script.contains("_update_city_summary_display"), "HUD 应集中刷新城市摘要")
+
+	hud.free()
 
 
 func _is_above(upper: Control, lower: Control, gap: float) -> bool:

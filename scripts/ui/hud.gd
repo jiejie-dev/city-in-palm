@@ -8,6 +8,7 @@ var build_button: Button = null
 var save_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
+var city_summary_label: Label = null
 var notification_panel: VBoxContainer = null
 var production_list: VBoxContainer = null
 var objectives_progress_label: Label = null
@@ -35,7 +36,7 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.subscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
-	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
+	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.subscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.subscribe(GameEvents.GAME_SAVED, _on_game_saved)
 
@@ -44,8 +45,10 @@ func _ready() -> void:
 	_restore_tutorial_from_last_loaded_save()
 	_update_resource_display()
 	_update_time_display()
+	_update_city_summary_display()
 	_update_production_display()
 	_update_tutorial_display()
+	_show_loaded_game_feedback_from_last_loaded_save()
 
 
 func _exit_tree() -> void:
@@ -53,13 +56,14 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
-	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_feedback_refresh)
+	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVED, _on_game_saved)
 
 
 func _process(delta: float) -> void:
 	_update_time_display()
+	_update_city_summary_display()
 	_production_refresh_timer += delta
 	if _production_refresh_timer >= production_refresh_interval:
 		_production_refresh_timer = 0.0
@@ -78,6 +82,8 @@ func _bind_nodes() -> void:
 		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/TimeLabel") as Label
 	if not speed_button:
 		speed_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/SpeedButton") as Button
+	if not city_summary_label:
+		city_summary_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CitySummaryLabel") as Label
 	if not notification_panel:
 		notification_panel = get_node_or_null("NotificationPanel") as VBoxContainer
 	if not production_list:
@@ -155,6 +161,20 @@ func _update_time_display() -> void:
 
 	# 显示游戏速度
 	speed_button.text = "x%.1f" % GameManager.time_scale
+
+
+func _update_city_summary_display() -> void:
+	_bind_nodes()
+	if not city_summary_label:
+		return
+
+	city_summary_label.text = "%s Lv.%d | 人口 %d/%d | 建筑 %d" % [
+		GameManager.city_name if GameManager.city_name != "" else "未命名城市",
+		GameManager.city_level,
+		GameManager.population,
+		GameManager.max_population,
+		BuildingManager.get_all_buildings().size(),
+	]
 
 
 ## 资源变更回调
@@ -283,8 +303,15 @@ func _on_game_feedback_refresh(_data = null) -> void:
 	if _data is Dictionary:
 		_restore_tutorial_from_save_data(_data)
 	_update_resource_display()
+	_update_city_summary_display()
 	_update_production_display()
 	_update_tutorial_display()
+
+
+func _on_game_loaded(data = null) -> void:
+	_on_game_feedback_refresh(data)
+	if data is Dictionary:
+		_show_loaded_game_feedback(data)
 
 
 func _on_game_saving(_data = null) -> void:
@@ -303,6 +330,25 @@ func _restore_tutorial_from_last_loaded_save() -> void:
 	var save_data := SaveSystem.get_last_loaded_save_data()
 	if not save_data.is_empty():
 		_restore_tutorial_from_save_data(save_data)
+
+
+func _show_loaded_game_feedback_from_last_loaded_save() -> void:
+	var save_data := SaveSystem.get_last_loaded_save_data()
+	if not save_data.is_empty():
+		_show_loaded_game_feedback(save_data)
+
+
+func _show_loaded_game_feedback(save_data: Dictionary) -> void:
+	var city_name: String = save_data.get("city_name", GameManager.city_name)
+	var summary := SaveSystem.format_save_summary({
+		"city_name": city_name,
+		"city_level": save_data.get("city_level", GameManager.city_level),
+		"population": save_data.get("population", GameManager.population),
+		"max_population": save_data.get("max_population", GameManager.max_population),
+		"building_count": save_data.get("buildings", BuildingManager.get_all_buildings()).size(),
+		"game_time": save_data.get("game_time", GameManager.game_time),
+	})
+	show_notification("已载入 %s\n%s" % [city_name, summary], 4.0)
 
 
 func _restore_tutorial_from_save_data(save_data: Dictionary) -> void:

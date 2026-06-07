@@ -35,7 +35,47 @@ func _run() -> void:
 	var completed_ids: Array = tutorial_data.get("completed_ids", [])
 	_check(completed_ids.has("save_game"), "存档写入保存目标完成状态")
 
-	_finish(game_scene)
+	_check(_save_system.call("load_game", SAVE_ID), "可以读取临时存档")
+
+	var loaded_scene := _reload_game_scene(game_scene)
+	await process_frame
+
+	var loaded_hud := loaded_scene.get_node_or_null("HUD")
+	_check(_hud_has_loaded_notification(loaded_hud), "读档后 HUD 显示已载入通知")
+	_check(_hud_city_summary_mentions_city(loaded_hud, "新城市"), "读档后 HUD 显示当前城市摘要")
+
+	_finish(loaded_scene)
+
+
+func _reload_game_scene(current_game_scene: Node) -> Node:
+	if current_scene == current_game_scene:
+		current_scene = null
+	root.remove_child(current_game_scene)
+	current_game_scene.free()
+
+	var loaded_scene: Node = load("res://scenes/game_scene.tscn").instantiate()
+	root.add_child(loaded_scene)
+	current_scene = loaded_scene
+	return loaded_scene
+
+
+func _hud_has_loaded_notification(hud: Node) -> bool:
+	if not hud:
+		return false
+	var notification_panel := hud.get_node_or_null("NotificationPanel")
+	if not notification_panel:
+		return false
+	for child in notification_panel.get_children():
+		if child is Label and child.text.contains("已载入"):
+			return true
+	return false
+
+
+func _hud_city_summary_mentions_city(hud: Node, city_name: String) -> bool:
+	if not hud:
+		return false
+	var city_summary := hud.get_node_or_null("%CitySummaryLabel") as Label
+	return city_summary != null and city_summary.text.contains(city_name)
 
 
 func _read_save_file(save_id: String) -> Dictionary:

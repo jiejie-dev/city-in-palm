@@ -114,6 +114,37 @@ func save_exists(save_id: String) -> bool:
 	return FileAccess.file_exists(file_path)
 
 
+func get_save_info(save_id: String) -> Dictionary:
+	return _get_save_info(SAVE_DIR + SAVE_PREFIX + save_id + ".json")
+
+
+func format_game_duration(game_time: float) -> String:
+	var total_minutes := maxi(0, int(floor(game_time)))
+	var day := int(total_minutes / (24 * 60)) + 1
+	var minute_of_day := total_minutes % (24 * 60)
+	var hours := int(minute_of_day / 60)
+	var minutes := minute_of_day % 60
+	return "第 %d 天 %02d:%02d" % [day, hours, minutes]
+
+
+func format_save_summary(save_info: Dictionary) -> String:
+	var city_name: String = save_info.get("city_name", "未命名城市")
+	var city_level: int = int(save_info.get("city_level", 1))
+	var population: int = int(save_info.get("population", 0))
+	var max_population: int = int(save_info.get("max_population", 0))
+	var building_count: int = int(save_info.get("building_count", 0))
+	var game_time: float = float(save_info.get("game_time", 0.0))
+
+	return "%s Lv.%d | 人口 %d/%d | 建筑 %d | %s" % [
+		city_name,
+		city_level,
+		population,
+		max_population,
+		building_count,
+		format_game_duration(game_time),
+	]
+
+
 func get_last_loaded_save_data() -> Dictionary:
 	return _last_loaded_save_data.duplicate(true)
 
@@ -232,6 +263,9 @@ func _get_save_info(file_path: String) -> Dictionary:
 				"save_id": file_path.get_file().trim_prefix(SAVE_PREFIX).trim_suffix(".json"),
 				"city_name": data.get("city_name", "Unknown"),
 				"city_level": data.get("city_level", 1),
+				"population": data.get("population", 0),
+				"max_population": data.get("max_population", 0),
+				"building_count": data.get("buildings", []).size(),
 				"game_time": data.get("game_time", 0.0),
 				"save_time": data.get("save_time", 0)
 			}
