@@ -56,16 +56,33 @@ func _hud_save_slots_panel_can_save(hud: Node) -> bool:
 	if not save_slots_panel:
 		return false
 
+	_save_system.call("delete_save", "slot_1")
 	save_slots_panel.call("open_for_save")
 	var slot_list := save_slots_panel.get_node_or_null("%SlotList")
 	if not slot_list or slot_list.get_child_count() != 7:
 		return false
 
-	_save_system.call("delete_save", "slot_1")
-	save_slots_panel.emit_signal("slot_selected", "slot_1")
+	save_slots_panel.call("_on_slot_pressed", "slot_1")
 	var saved := bool(_save_system.call("save_exists", "slot_1"))
+	var refreshed := _slot_list_mentions(slot_list, "手动槽 1 | 新城市")
+	var stayed_open: bool = save_slots_panel.visible
+
+	save_slots_panel.call("_on_slot_pressed", "slot_1")
+	var overwrite_dialog := save_slots_panel.get_node_or_null("%OverwriteConfirmDialog")
+	var asked_for_overwrite: bool = overwrite_dialog != null and overwrite_dialog.visible
+	if overwrite_dialog:
+		overwrite_dialog.emit_signal("confirmed")
+	var still_saved := bool(_save_system.call("save_exists", "slot_1"))
+
 	_save_system.call("delete_save", "slot_1")
-	return saved
+	return saved and refreshed and stayed_open and asked_for_overwrite and still_saved
+
+
+func _slot_list_mentions(slot_list: Node, text: String) -> bool:
+	for child in slot_list.get_children():
+		if child is Button and child.text.contains(text):
+			return true
+	return false
 
 
 func _reload_game_scene(current_game_scene: Node) -> Node:

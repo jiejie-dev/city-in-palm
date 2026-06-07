@@ -420,6 +420,8 @@ func save_current_game() -> void:
 
 func _on_save_slot_selected(save_id: String) -> void:
 	if SaveSystem.save_game(save_id):
+		if save_slots_panel and save_slots_panel.has_method("refresh_slot_summaries"):
+			save_slots_panel.refresh_slot_summaries()
 		show_notification("游戏已保存：%s" % _get_save_slot_label(save_id))
 	else:
 		show_notification("保存失败：%s" % _get_save_slot_label(save_id))

@@ -31,6 +31,9 @@ func _on_load_game() -> void:
 func _on_load_slot_selected(save_id: String) -> void:
 	if GameManager.load_game(save_id):
 		get_tree().change_scene_to_file("res://scenes/game_scene.tscn")
+	else:
+		save_info_label.text = "读取失败：该存档不可用"
+		save_slots_panel.open_for_load()
 
 
 func _update_continue_game_state() -> void:

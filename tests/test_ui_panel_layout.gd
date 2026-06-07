@@ -79,13 +79,20 @@ func test_save_slots_panel_exposes_reusable_slot_controls() -> void:
 	if not ResourceLoader.exists(SAVE_SLOTS_SCENE_PATH):
 		return
 
-	var panel_scene: PackedScene = load(SAVE_SLOTS_SCENE_PATH)
+	var panel_scene: PackedScene = ResourceLoader.load(
+		SAVE_SLOTS_SCENE_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
 	var panel := panel_scene.instantiate()
+	var panel_script := FileAccess.get_file_as_string("res://scripts/ui/save_slots_panel.gd")
 
 	assert_true(panel.has_method("open_for_load"), "存档槽面板需要读取模式入口")
 	assert_true(panel.has_method("open_for_save"), "存档槽面板需要保存模式入口")
+	assert_true(panel_script.contains("func refresh_slot_summaries()"), "保存后需要刷新槽位摘要")
 	assert_true(panel.get_node_or_null("%SlotList") != null, "存档槽面板需要槽位列表")
 	assert_true(panel.get_node_or_null("%CloseButton") != null, "存档槽面板需要关闭按钮")
+	assert_true(panel.get_node_or_null("%OverwriteConfirmDialog") != null, "覆盖已有存档前需要确认")
 
 	panel.free()
 
@@ -93,8 +100,10 @@ func test_save_slots_panel_exposes_reusable_slot_controls() -> void:
 func test_save_slots_panel_renders_standard_slots() -> void:
 	var panel_script := FileAccess.get_file_as_string("res://scripts/ui/save_slots_panel.gd")
 
-	assert_true(panel_script.contains("SaveSystem.get_standard_save_slots()"), "面板应按标准槽列表渲染")
+	assert_true(panel_script.contains('call("get_standard_save_slots")'), "面板应按标准槽列表渲染")
 	assert_true(panel_script.contains('row.disabled = _mode == "load" and not has_save'), "读取模式下空槽应不可点击")
+	assert_true(panel_script.contains('call("save_exists", save_id)'), "保存到已有槽前应检查覆盖")
+	assert_true(panel_script.contains("_show_overwrite_confirm"), "已有存档覆盖应进入确认流程")
 
 
 func test_main_menu_mounts_save_slots_panel_for_loading() -> void:
@@ -106,6 +115,7 @@ func test_main_menu_mounts_save_slots_panel_for_loading() -> void:
 	assert_true(save_slots_panel != null, "主菜单需要挂载存档槽面板")
 	assert_true(main_menu_script.contains("open_for_load"), "继续游戏应打开读取槽界面")
 	assert_true(main_menu_script.contains("GameManager.load_game"), "主菜单读取槽位后应进入游戏")
+	assert_true(main_menu_script.contains("读取失败"), "读取失败时应给玩家明确提示")
 
 	main_menu.free()
 
@@ -132,6 +142,7 @@ func test_hud_mounts_save_slots_panel_for_saving() -> void:
 	assert_true(save_slots_panel != null, "HUD 需要挂载存档槽面板")
 	assert_true(hud_script.contains("open_for_save"), "保存按钮应打开保存槽界面")
 	assert_true(hud_script.contains("SaveSystem.save_game"), "HUD 选择槽位后应执行保存")
+	assert_true(hud_script.contains("refresh_slot_summaries"), "保存成功后应刷新槽位摘要")
 
 	hud.free()
 
