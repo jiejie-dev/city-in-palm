@@ -44,6 +44,19 @@ func _update_resource_display() -> void:
 
 	var resource_names := ["金币", "木材", "石材", "食物", "能量"]
 
+	# 人口显示
+	var pop_hbox := HBoxContainer.new()
+	pop_hbox.add_theme_constant_override("separation", 5)
+	var pop_name := Label.new()
+	pop_name.text = "人口:"
+	pop_name.add_theme_font_size_override("font_size", 16)
+	pop_hbox.add_child(pop_name)
+	var pop_value := Label.new()
+	pop_value.text = "%d/%d" % [GameManager.population, GameManager.max_population]
+	pop_value.add_theme_font_size_override("font_size", 16)
+	pop_hbox.add_child(pop_value)
+	resource_bar.add_child(pop_hbox)
+
 	for i in range(resource_names.size()):
 		var hbox := HBoxContainer.new()
 		hbox.add_theme_constant_override("separation", 5)
@@ -79,8 +92,9 @@ func _on_resource_changed(_data) -> void:
 
 ## 打开建造面板
 func _on_build_pressed() -> void:
-	# TODO: 打开建造面板
-	pass
+	var build_panel := get_node_or_null("../BuildPanel")
+	if build_panel:
+		build_panel.visible = not build_panel.visible
 
 
 ## 切换游戏速度

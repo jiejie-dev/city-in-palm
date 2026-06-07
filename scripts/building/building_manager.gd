@@ -92,8 +92,20 @@ func _complete_construction(instance: BuildingInstance) -> void:
 
 	print("[BuildingManager] Construction completed: %s" % instance.config_id)
 
+	# 自动启动生产链
+	_try_start_production(instance)
+
 	# 发布建造完成事件
 	EventSystem.publish(GameEvents.BUILDING_COMPLETED, instance)
+
+
+## 尝试为建筑启动生产链
+func _try_start_production(instance: BuildingInstance) -> void:
+	var chain_id: String = instance.config_id + "_chain"
+	var chain_configs := ProductionManager.get_all_chain_configs()
+	if chain_configs.has(chain_id):
+		ProductionManager.create_production_chain(chain_id, instance.id)
+		print("[BuildingManager] Started production chain %s for building %s" % [chain_id, instance.id])
 
 
 ## 更新建造进度
@@ -179,6 +191,9 @@ func demolish_building(building_id: String) -> bool:
 
 	# 从网格中移除
 	GridManager.remove_building(building_id)
+
+	# 移除建筑的生产链
+	ProductionManager.remove_all_chains_for_building(building_id)
 
 	# 返还部分建造资源（50%）
 	if config:

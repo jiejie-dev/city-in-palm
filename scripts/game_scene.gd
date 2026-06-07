@@ -4,15 +4,17 @@ extends Node3D
 @onready var camera: Camera3D = $Camera3D
 @onready var directional_light: DirectionalLight3D = $DirectionalLight3D
 @onready var grid_visualizer: Node3D = $GridVisualizer
-@onready var building_placer: Node3D = $BuildingPlacer
+@onready var building_placer: BuildingPlacer = $BuildingPlacer
+@onready var build_panel: Control = $BuildPanel
 
 # 相机控制
-var camera_speed: float = 20.0
-var camera_rotation_speed: float = 2.0
-var camera_zoom_speed: float = 5.0
-var min_zoom: float = 10.0
-var max_zoom: float = 200.0
-var camera_target: Vector3 = Vector3.ZERO
+var camera_speed: float = 50.0
+var camera_zoom_speed: float = 15.0
+var camera_drag_sensitivity: float = 0.25
+var min_height: float = 10.0
+var max_height: float = 200.0
+var camera_tilt: float = -45.0  ## 相机俯仰角（度）
+var _camera_drag_button: int = 0
 
 
 func _ready() -> void:
@@ -20,90 +22,162 @@ func _ready() -> void:
 	if GameManager.current_state == Constants.GameState.MAIN_MENU:
 		GameManager.start_new_game("新城市")
 
-	# 设置相机初始位置
-	var grid_center := Vector3(
-		GridManager.grid_width * Constants.CELL_SIZE / 2.0,
-		50.0,
-		GridManager.grid_height * Constants.CELL_SIZE / 2.0
-	)
-	camera.position = grid_center + Vector3(0, 50, -30)
-	camera.look_at(grid_center)
-	camera_target = grid_center
+	# 设置相机初始位置（网格中心上方）
+	var center_x: float = GridManager.grid_width * Constants.CELL_SIZE / 2.0
+	var center_z: float = GridManager.grid_height * Constants.CELL_SIZE / 2.0
+	camera.position = Vector3(center_x, 80.0, center_z - 30.0)
+	camera.rotation_degrees = Vector3(camera_tilt, 0, 0)
 
 
 func _process(delta: float) -> void:
 	_handle_camera_movement(delta)
-	_handle_camera_zoom()
-	_handle_shortcuts()
 
 
-## 处理相机移动
+func _unhandled_input(event: InputEvent) -> void:
+	_handle_camera_pointer_input(event)
+	_handle_shortcuts(event)
+
+
+## 处理相机移动（直接修改位置，WASD 对应屏幕方向）
 func _handle_camera_movement(delta: float) -> void:
-	var move_dir := Vector3.ZERO
+	var move := Vector3.ZERO
 
-	# 键盘控制
+	# WASD / 方向键（W=屏幕上方=Z负方向，S=下方=Z正方向，A=左=X负，D=右=X正）
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		move_dir.z -= 1
+		move.z -= 1
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		move_dir.z += 1
+		move.z += 1
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		move_dir.x -= 1
+		move.x -= 1
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		move_dir.x += 1
+		move.x += 1
 
-	# 鼠标拖拽
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE):
-		var mouse_delta := Input.get_last_mouse_velocity()
-		move_dir.x -= mouse_delta.x * 0.01
-		move_dir.z -= mouse_delta.y * 0.01
+	if move != Vector3.ZERO:
+		move = move.normalized()
+		camera.position.x += move.x * camera_speed * delta
+		camera.position.z += move.z * camera_speed * delta
 
-	if move_dir != Vector3.ZERO:
-		move_dir = move_dir.normalized()
-		# 根据相机朝向调整移动方向
-		var camera_basis := camera.global_transform.basis
-		var forward := -camera_basis.z
-		var right := camera_basis.x
-		forward.y = 0
-		right.y = 0
-		forward = forward.normalized()
-		right = right.normalized()
-
-		camera_target += (right * move_dir.x + forward * move_dir.z) * camera_speed * delta
-
-		# 限制在地图范围内
-		camera_target.x = clampf(camera_target.x, 0, GridManager.grid_width * Constants.CELL_SIZE)
-		camera_target.z = clampf(camera_target.z, 0, GridManager.grid_height * Constants.CELL_SIZE)
-
-		# 平滑移动相机
-		camera.position = camera.position.lerp(camera_target + Vector3(0, camera.position.y - camera_target.y, 0), 0.1)
+	_clamp_camera_to_grid()
 
 
-## 处理相机缩放
-func _handle_camera_zoom() -> void:
-	if Input.is_action_just_pressed("zoom_in"):
-		camera.position.y = maxf(camera.position.y - camera_zoom_speed, min_zoom)
-	elif Input.is_action_just_pressed("zoom_out"):
-		camera.position.y = minf(camera.position.y + camera_zoom_speed, max_zoom)
+## 处理鼠标/触控板相机输入
+func _handle_camera_pointer_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		_handle_camera_mouse_button(event)
+	elif event is InputEventMouseMotion:
+		_handle_camera_mouse_motion(event)
+
+
+func _handle_camera_mouse_button(event: InputEventMouseButton) -> void:
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+		_zoom_camera(-camera_zoom_speed)
+		_mark_input_handled()
+		return
+
+	if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+		_zoom_camera(camera_zoom_speed)
+		_mark_input_handled()
+		return
+
+	if not _is_camera_drag_button(event.button_index):
+		return
+
+	if event.pressed:
+		if _can_start_camera_drag(event.button_index):
+			_camera_drag_button = event.button_index
+	else:
+		if _camera_drag_button == event.button_index:
+			_camera_drag_button = 0
+
+
+func _handle_camera_mouse_motion(event: InputEventMouseMotion) -> void:
+	if _camera_drag_button == 0:
+		return
+	if not _is_drag_button_pressed(event, _camera_drag_button):
+		return
+
+	var height_scale: float = maxf(camera.position.y / 80.0, 0.5)
+	camera.position.x -= event.relative.x * camera_drag_sensitivity * height_scale
+	camera.position.z -= event.relative.y * camera_drag_sensitivity * height_scale
+	_clamp_camera_to_grid()
+	_mark_input_handled()
+
+
+func _zoom_camera(height_delta: float) -> void:
+	camera.position.y = clampf(camera.position.y + height_delta, min_height, max_height)
+
+
+func _clamp_camera_to_grid() -> void:
+	var grid_width_value: int = _get_grid_size_value("grid_width")
+	var grid_height_value: int = _get_grid_size_value("grid_height")
+	var max_x: float = grid_width_value * Constants.CELL_SIZE
+	var max_z: float = grid_height_value * Constants.CELL_SIZE
+	camera.position.x = clampf(camera.position.x, 0, max_x)
+	camera.position.z = clampf(camera.position.z, 0, max_z)
+
+
+func _get_grid_size_value(property_name: String) -> int:
+	var value = GridManager.get(property_name)
+	if value == null:
+		return Constants.INITIAL_GRID_SIZE
+	return int(value)
+
+
+func _can_start_camera_drag(button_index: int) -> bool:
+	if _is_mouse_over_ui():
+		return false
+	if button_index == MOUSE_BUTTON_LEFT:
+		return not building_placer.is_placing
+	if button_index == MOUSE_BUTTON_RIGHT:
+		return not building_placer.is_placing
+	return button_index == MOUSE_BUTTON_MIDDLE
+
+
+func _is_camera_drag_button(button_index: int) -> bool:
+	return (
+		button_index == MOUSE_BUTTON_LEFT
+		or button_index == MOUSE_BUTTON_MIDDLE
+		or button_index == MOUSE_BUTTON_RIGHT
+	)
+
+
+func _is_drag_button_pressed(event: InputEventMouseMotion, button_index: int) -> bool:
+	match button_index:
+		MOUSE_BUTTON_LEFT:
+			return (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
+		MOUSE_BUTTON_MIDDLE:
+			return (event.button_mask & MOUSE_BUTTON_MASK_MIDDLE) != 0
+		MOUSE_BUTTON_RIGHT:
+			return (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0
+	return false
+
+
+func _is_mouse_over_ui() -> bool:
+	if not is_inside_tree():
+		return false
+	var viewport := get_viewport()
+	return viewport and viewport.gui_get_hovered_control() != null
+
+
+func _mark_input_handled() -> void:
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
 
 
 ## 处理快捷键
-func _handle_shortcuts() -> void:
-	# ESC 暂停/恢复
-	if Input.is_action_just_pressed("cancel"):
+func _handle_shortcuts(event: InputEvent) -> void:
+	if InputMap.has_action("cancel") and event.is_action_pressed("cancel"):
 		if GameManager.current_state == Constants.GameState.PLAYING:
 			GameManager.pause_game()
 		elif GameManager.current_state == Constants.GameState.PAUSED:
 			GameManager.resume_game()
 
-	# B 打开建造面板
-	if Input.is_key_pressed(KEY_B):
-		# TODO: 打开建造面板
-		pass
+	if event is InputEventKey and event.pressed and event.keycode == KEY_B:
+		if build_panel and not building_placer.is_placing:
+			build_panel.visible = not build_panel.visible
 
-	# F5 快速存档
-	if Input.is_key_pressed(KEY_F5):
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F5:
 		SaveSystem.save_game("quicksave")
 
-	# F9 快速读档
-	if Input.is_key_pressed(KEY_F9):
+	if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
 		SaveSystem.load_game("quicksave")

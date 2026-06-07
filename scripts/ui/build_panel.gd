@@ -2,7 +2,6 @@ extends PanelContainer
 ## 建造面板 - 建筑选择界面
 
 @onready var category_tabs: TabContainer = %CategoryTabs
-@onready var building_list: VBoxContainer = %BuildingList
 @onready var building_info: VBoxContainer = %BuildingInfo
 @onready var close_button: Button = %CloseButton
 
@@ -107,7 +106,7 @@ func _show_building_info(building: BuildingData) -> void:
 func _on_build_pressed() -> void:
 	if selected_building:
 		# 开始放置建筑
-		var placer := get_node_or_null("/root/GameScene/BuildingPlacer")
+		var placer := get_node_or_null("../BuildingPlacer") as BuildingPlacer
 		if placer:
 			placer.start_placement(selected_building.id)
 		hide()

@@ -30,12 +30,17 @@ BuildingManager="*res://scripts/building/building_manager.gd"
 BuildingDatabase="*res://scripts/building/building_database.gd"
 ProductionManager="*res://scripts/production/production_manager.gd"
 SaveSystem="*res://scripts/core/save_system.gd"
+_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [display]
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg")
 
 [input]
 

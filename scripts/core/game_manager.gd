@@ -10,15 +10,26 @@ var time_scale: float = 1.0
 var city_name: String = ""
 var city_level: int = 1
 var population: int = 0
+var max_population: int = 0
+
+# 人口增长
+var _population_timer: float = 0.0
+var population_growth_interval: float = 30.0  ## 人口增长检查间隔（秒）
+var population_per_house: int = 10  ## 每栋住宅提供的人口上限
 
 # 自动存档设置
 var auto_save_enabled: bool = true
 var auto_save_interval: float = Constants.AUTO_SAVE_INTERVAL
 var _auto_save_timer: float = 0.0
 
+# 维护费系统
+var _last_maintenance_day: int = -1  ## 上次扣除维护费的游戏日
+
 
 func _ready() -> void:
 	Engine.max_fps = 60
+	EventSystem.subscribe(GameEvents.BUILDING_PLACED, _on_building_changed)
+	EventSystem.subscribe(GameEvents.BUILDING_REMOVED, _on_building_changed)
 
 
 func _process(delta: float) -> void:
@@ -35,6 +46,18 @@ func _update_playing(delta: float) -> void:
 
 	# 更新各个系统
 	_update_systems(delta)
+
+	# 人口增长
+	_population_timer += delta
+	if _population_timer >= population_growth_interval:
+		_population_timer = 0.0
+		_grow_population()
+
+	# 维护费检查（每个游戏日）
+	var current_day: int = int(game_time / Constants.DAY_DURATION)
+	if current_day > _last_maintenance_day:
+		_last_maintenance_day = current_day
+		_collect_maintenance()
 
 	# 自动存档
 	if auto_save_enabled:
@@ -119,3 +142,69 @@ func load_game(save_id: String) -> void:
 func save_game(save_id: String = "") -> void:
 	print("[GameManager] Saving game...")
 	SaveSystem.save_game(save_id)
+
+
+## 人口增长
+func _grow_population() -> void:
+	if population < max_population:
+		var growth: int = maxi(1, max_population / 10)
+		population = mini(population + growth, max_population)
+		print("[GameManager] Population grew to %d / %d" % [population, max_population])
+
+
+## 建筑变更回调 - 更新人口上限
+func _on_building_changed(_data = null) -> void:
+	_recalculate_max_population()
+
+
+## 重新计算人口上限
+func _recalculate_max_population() -> void:
+	var new_max: int = 0
+	var all_buildings := BuildingManager.get_all_buildings()
+	for building_id in all_buildings:
+		var instance: BuildingInstance = all_buildings[building_id]
+		var config := BuildingDatabase.get_building_config(instance.config_id)
+		if config and config.category == Constants.BuildingCategory.RESIDENTIAL:
+			new_max += population_per_house
+	max_population = new_max
+	# 确保当前人口不超过上限
+	population = mini(population, max_population)
+
+
+## 收取维护费
+func _collect_maintenance() -> void:
+	var total_cost: float = 0.0
+	var all_buildings := BuildingManager.get_all_buildings()
+
+	for building_id in all_buildings:
+		var instance: BuildingInstance = all_buildings[building_id]
+		if not instance.is_active:
+			continue
+		var config := BuildingDatabase.get_building_config(instance.config_id)
+		if config and config.maintenance_cost > 0:
+			total_cost += config.maintenance_cost
+
+	if total_cost <= 0:
+		return
+
+	var gold_available: int = ResourceManager.get_resource_amount(ResourceData.Ids.GOLD)
+	if gold_available >= int(total_cost):
+		ResourceManager.remove_resource(ResourceData.Ids.GOLD, int(total_cost))
+		print("[GameManager] Maintenance paid: %d gold" % int(total_cost))
+	else:
+		# 金币不足，停止所有生产建筑
+		ResourceManager.remove_resource(ResourceData.Ids.GOLD, gold_available)
+		print("[GameManager] Not enough gold for maintenance! Buildings halted.")
+		_halt_production_buildings()
+
+
+## 停止所有生产建筑
+func _halt_production_buildings() -> void:
+	var all_buildings := BuildingManager.get_all_buildings()
+	for building_id in all_buildings:
+		var instance: BuildingInstance = all_buildings[building_id]
+		if instance.is_active:
+			var chains := ProductionManager.get_active_chains_for_building(instance.id)
+			for chain in chains:
+				chain.is_paused = true
+				chain.is_active = false

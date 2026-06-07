@@ -1,0 +1,67 @@
+@tool
+extends McpTestSuite
+
+var game_scene: Node3D
+var camera: Camera3D
+var building_placer: BuildingPlacer
+
+
+func suite_name() -> String:
+	return "camera_controls"
+
+
+func setup() -> void:
+	var game_scene_script: Script = ResourceLoader.load(
+		"res://scripts/game_scene.gd",
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	game_scene = game_scene_script.new()
+	camera = Camera3D.new()
+	building_placer = BuildingPlacer.new()
+
+	game_scene.camera = camera
+	game_scene.building_placer = building_placer
+
+
+func teardown() -> void:
+	if game_scene:
+		game_scene.free()
+	if camera:
+		camera.free()
+	if building_placer:
+		building_placer.free()
+
+
+func test_wheel_up_event_zooms_camera_in() -> void:
+	camera.position = Vector3(500.0, 80.0, 470.0)
+
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_WHEEL_UP
+	event.pressed = true
+
+	game_scene._unhandled_input(event)
+
+	assert_eq(camera.position.y, 65.0, "滚轮上滚应该直接拉近相机")
+
+
+func test_left_drag_event_pans_camera_when_not_placing() -> void:
+	camera.position = Vector3(500.0, 80.0, 470.0)
+	building_placer.is_placing = false
+
+	var press_event := InputEventMouseButton.new()
+	press_event.button_index = MOUSE_BUTTON_LEFT
+	press_event.pressed = true
+	press_event.position = Vector2(500.0, 500.0)
+	game_scene._unhandled_input(press_event)
+
+	var drag_event := InputEventMouseMotion.new()
+	drag_event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	drag_event.position = Vector2(440.0, 470.0)
+	drag_event.relative = Vector2(-60.0, -30.0)
+	game_scene._unhandled_input(drag_event)
+
+	assert_true(
+		camera.position.x != 500.0 or camera.position.z != 470.0,
+		"左键拖拽地图空白区域应该平移相机"
+	)

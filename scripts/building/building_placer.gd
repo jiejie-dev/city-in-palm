@@ -1,3 +1,4 @@
+class_name BuildingPlacer
 extends Node3D
 ## 建筑放置器 - 处理建筑放置的交互逻辑
 
@@ -19,22 +20,39 @@ var _camera: Camera3D
 
 func _ready() -> void:
 	_camera = get_viewport().get_camera_3d()
+	print("[BuildingPlacer] Ready, camera: %s" % ("OK" if _camera else "NULL"))
 
+
+var _left_was_pressed: bool = false
+var _skip_next_click: bool = false
 
 func _process(_delta: float) -> void:
 	if not is_placing:
+		_left_was_pressed = false
+		_skip_next_click = false
 		return
 
 	# 更新预览位置
 	_update_preview_position()
 
-	# 检测点击
-	if Input.is_action_just_pressed("confirm"):
+	# 检测左键放置（仅在按下瞬间 + 鼠标不在 UI 上）
+	var mouse_over_ui := get_viewport().gui_get_hovered_control() != null
+	var left_pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var just_clicked := left_pressed and not _left_was_pressed
+
+	if just_clicked and not mouse_over_ui and not _skip_next_click:
 		if can_place:
 			_place_building()
+		else:
+			print("[BuildingPlacer] Click detected but can_place=false at %s" % current_grid_position)
 
-	# 取消放置
-	if Input.is_action_just_pressed("cancel") or Input.is_action_just_pressed("right_click"):
+	if _skip_next_click:
+		_skip_next_click = false
+
+	_left_was_pressed = left_pressed
+
+	# 取消放置（ESC）
+	if Input.is_action_just_pressed("cancel"):
 		cancel_placement()
 
 
@@ -48,6 +66,8 @@ func start_placement(config_id: String) -> void:
 	current_config_id = config_id
 	current_config = config
 	is_placing = true
+	_skip_next_click = true
+	_left_was_pressed = true
 
 	# 创建预览对象
 	_create_preview_object()
@@ -76,38 +96,25 @@ func _create_preview_object() -> void:
 
 	if current_config.prefab:
 		preview_object = current_config.prefab.instantiate()
-		preview_object.name = "BuildingPreview"
-		add_child(preview_object)
-
-		# 禁用碰撞体
-		for child in preview_object.get_children():
-			if child is CollisionShape3D or child is StaticBody3D:
-				child.set_deferred("disabled", true)
-
-		# 设置为半透明
-		_set_preview_material(valid_material)
 	else:
-		# 如果没有预制体，创建一个占位方块
-		var mesh_instance := MeshInstance3D.new()
-		var box_mesh := BoxMesh.new()
-		var size_value: int = current_config.size + 1
-		var cell_size: float = Constants.CELL_SIZE
-		box_mesh.size = Vector3(
-			size_value * cell_size * 0.9,
-			cell_size * 0.5,
-			size_value * cell_size * 0.9
-		)
-		mesh_instance.mesh = box_mesh
-		preview_object = mesh_instance
-		add_child(preview_object)
+		preview_object = _create_procedural_building(current_config)
 
-		# 设置材质
-		_set_preview_material(valid_material)
+	preview_object.name = "BuildingPreview"
+	add_child(preview_object)
+
+	# 禁用碰撞体
+	for child in preview_object.get_children():
+		if child is CollisionShape3D or child is StaticBody3D:
+			child.set_deferred("disabled", true)
+
+	# 设置为半透明
+	_set_preview_material(valid_material)
 
 
 ## 更新预览位置
 func _update_preview_position() -> void:
 	if not _camera:
+		push_warning("[BuildingPlacer] Camera is null!")
 		return
 
 	var viewport := _camera.get_viewport()
@@ -118,6 +125,13 @@ func _update_preview_position() -> void:
 	var space_state := _camera.get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 1000)
 	var result := space_state.intersect_ray(query)
+
+	if not result:
+		# 射线未命中任何物体
+		can_place = false
+		if preview_object:
+			preview_object.visible = false
+		return
 
 	if result:
 		# 转换为网格坐标
@@ -131,6 +145,7 @@ func _update_preview_position() -> void:
 		world_pos.z += (size_value * cell_size) / 2.0 - cell_size / 2.0
 
 		preview_object.position = world_pos
+		preview_object.visible = true
 
 		# 检查是否可以放置
 		can_place = BuildingManager.can_build(current_config_id, current_grid_position)
@@ -177,7 +192,7 @@ func _place_building() -> void:
 ## 生成建筑对象
 func _spawn_building_object(instance: BuildingInstance) -> void:
 	var config := BuildingDatabase.get_building_config(instance.config_id)
-	if not config or not config.prefab:
+	if not config:
 		return
 
 	# 计算世界位置
@@ -187,8 +202,13 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 	world_pos.x += (size_value * cell_size) / 2.0 - cell_size / 2.0
 	world_pos.z += (size_value * cell_size) / 2.0 - cell_size / 2.0
 
-	# 实例化建筑
-	var building_obj := config.prefab.instantiate()
+	var building_obj: Node3D
+
+	if config.prefab:
+		building_obj = config.prefab.instantiate()
+	else:
+		building_obj = _create_procedural_building(config)
+
 	building_obj.name = "Building_%s" % instance.id
 	building_obj.position = world_pos
 	add_child(building_obj)
@@ -197,3 +217,95 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 	var building_component := BuildingObject.new()
 	building_component.initialize(instance)
 	building_obj.add_child(building_component)
+
+	# 如果正在建造中，设置半透明
+	if instance.is_under_construction:
+		_set_building_transparency(building_obj, 0.5)
+
+
+## 创建程序化建筑模型
+func _create_procedural_building(config: BuildingData) -> Node3D:
+	var root := Node3D.new()
+	var size_value: int = config.size + 1
+	var cell_size: float = Constants.CELL_SIZE
+
+	# 建筑主体
+	var mesh_instance := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	var height: float = _get_building_height(config)
+	box_mesh.size = Vector3(
+		size_value * cell_size * 0.85,
+		height,
+		size_value * cell_size * 0.85
+	)
+	mesh_instance.mesh = box_mesh
+	mesh_instance.position.y = height / 2.0
+
+	# 设置材质颜色
+	var material := StandardMaterial3D.new()
+	material.albedo_color = _get_building_color(config)
+	mesh_instance.material_override = material
+
+	root.add_child(mesh_instance)
+
+	# 碰撞体（用于点击检测）
+	var static_body := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box_mesh.size
+	collision.shape = shape
+	static_body.add_child(collision)
+	static_body.position.y = height / 2.0
+	root.add_child(static_body)
+
+	return root
+
+
+## 获取建筑颜色
+func _get_building_color(config: BuildingData) -> Color:
+	match config.category:
+		Constants.BuildingCategory.RESIDENTIAL:
+			return Color(0.85, 0.75, 0.55)  # 暖黄色
+		Constants.BuildingCategory.COMMERCIAL:
+			return Color(0.4, 0.55, 0.8)    # 蓝色
+		Constants.BuildingCategory.INDUSTRIAL:
+			return Color(0.5, 0.5, 0.5)     # 灰色
+		Constants.BuildingCategory.SERVICE:
+			return Color(0.85, 0.85, 0.85)  # 白色
+		Constants.BuildingCategory.INFRASTRUCTURE:
+			return Color(0.35, 0.35, 0.4)   # 深灰
+		Constants.BuildingCategory.SPECIAL:
+			return Color(0.9, 0.8, 0.3)     # 金色
+		_:
+			return Color(0.6, 0.6, 0.6)
+
+
+## 获取建筑高度
+func _get_building_height(config: BuildingData) -> float:
+	match config.category:
+		Constants.BuildingCategory.RESIDENTIAL:
+			return Constants.CELL_SIZE * 0.8
+		Constants.BuildingCategory.COMMERCIAL:
+			return Constants.CELL_SIZE * 1.2
+		Constants.BuildingCategory.INDUSTRIAL:
+			return Constants.CELL_SIZE * 0.6
+		Constants.BuildingCategory.SERVICE:
+			return Constants.CELL_SIZE * 1.0
+		Constants.BuildingCategory.INFRASTRUCTURE:
+			return Constants.CELL_SIZE * 0.5
+		Constants.BuildingCategory.SPECIAL:
+			return Constants.CELL_SIZE * 1.5
+		_:
+			return Constants.CELL_SIZE * 0.7
+
+
+## 设置建筑透明度
+func _set_building_transparency(node: Node3D, alpha: float) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			var mat: StandardMaterial3D = child.material_override
+			if mat:
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.albedo_color.a = alpha
+		elif child is Node3D:
+			_set_building_transparency(child, alpha)

@@ -46,6 +46,9 @@ func _create_grid_visualization() -> void:
 	# 创建地面网格
 	_create_terrain_mesh()
 
+	# 创建地面碰撞体
+	_create_terrain_collision()
+
 	# 创建网格线
 	if show_grid_lines:
 		_create_grid_lines()
@@ -70,6 +73,24 @@ func _create_terrain_mesh() -> void:
 	surface_tool.generate_normals()
 	_grid_mesh = surface_tool.commit()
 	_mesh_instance.mesh = _grid_mesh
+
+
+## 创建地面碰撞体
+func _create_terrain_collision() -> void:
+	var static_body := StaticBody3D.new()
+	static_body.name = "TerrainCollision"
+
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	var width: float = GridManager.grid_width * cell_size
+	var depth: float = GridManager.grid_height * cell_size
+	box.size = Vector3(width, 0.1, depth)
+	collision.shape = box
+	collision.position = Vector3(width / 2.0, -0.05, depth / 2.0)
+	static_body.add_child(collision)
+
+	add_child(static_body)
+	print("[GridVisualizer] Terrain collision created: %.0fx%.0f at y=0" % [width, depth])
 
 
 ## 添加地块到网格

@@ -112,6 +112,8 @@ func _create_save_data() -> Dictionary:
 		"city_name": GameManager.city_name,
 		"city_level": GameManager.city_level,
 		"population": GameManager.population,
+		"max_population": GameManager.max_population,
+		"last_maintenance_day": GameManager._last_maintenance_day,
 		"resources": {},
 		"buildings": [],
 		"grid": {},
@@ -147,6 +149,8 @@ func _apply_save_data(save_data: Dictionary) -> void:
 	GameManager.city_name = save_data.get("city_name", "")
 	GameManager.city_level = save_data.get("city_level", 1)
 	GameManager.population = save_data.get("population", 0)
+	GameManager.max_population = save_data.get("max_population", 0)
+	GameManager._last_maintenance_day = save_data.get("last_maintenance_day", -1)
 
 	# 恢复网格
 	if GridManager and save_data.has("grid"):

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "farm_chain"
+chain_name = "粮食生产"
+description = "种植作物产出食物"
+steps = [{
+"step_name": "种植",
+"building_id": "farm",
+"input": [],
+"output": [{"amount_per_cycle": 15, "resource_id": "food"}],
+"production_time": 8.0,
+"base_efficiency": 1.0
+}]

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "quarry_chain"
+chain_name = "采石生产"
+description = "开采石头产出石材"
+steps = [{
+"step_name": "采石",
+"building_id": "quarry",
+"input": [],
+"output": [{"amount_per_cycle": 8, "resource_id": "stone"}],
+"production_time": 6.0,
+"base_efficiency": 1.0
+}]

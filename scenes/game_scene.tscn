@@ -1,7 +1,11 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/game_scene.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/grid/grid_visualizer.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/build_panel.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/building_info_panel.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/building/building_placer.gd" id="6"]
 
 [node name="GameScene" type="Node3D"]
 script = ExtResource("1")
@@ -13,10 +17,16 @@ light_energy = 1.2
 shadow_enabled = true
 
 [node name="Camera3D" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.707107, 0.707107, 0, -0.707107, 0.707107, 0, 50, 0)
 fov = 45.0
 
 [node name="GridVisualizer" type="Node3D" parent="."]
 script = ExtResource("2")
 
 [node name="BuildingPlacer" type="Node3D" parent="."]
+script = ExtResource("6")
+
+[node name="HUD" parent="." instance=ExtResource("4")]
+
+[node name="BuildPanel" parent="." instance=ExtResource("3")]
+
+[node name="BuildingInfoPanel" parent="." instance=ExtResource("5")]
