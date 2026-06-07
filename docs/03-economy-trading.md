@@ -16,35 +16,35 @@
 ```csharp
 public class LocalMarket
 {
-    public Dictionary<string, ResourceDemand> Demands;
-    public Dictionary<string, ResourceSupply> Supplies;
-    public Dictionary<string, float> Prices;
+	public Dictionary<string, ResourceDemand> Demands;
+	public Dictionary<string, ResourceSupply> Supplies;
+	public Dictionary<string, float> Prices;
 
-    public void UpdatePrices()
-    {
-        foreach (var resource in Demands.Keys)
-        {
-            float demand = Demands[resource].TotalDemand;
-            float supply = Supplies[resource].TotalSupply;
-            float priceMultiplier = demand / supply;
-            Prices[resource] = BasePrice[resource] * priceMultiplier;
-        }
-    }
+	public void UpdatePrices()
+	{
+		foreach (var resource in Demands.Keys)
+		{
+			float demand = Demands[resource].TotalDemand;
+			float supply = Supplies[resource].TotalSupply;
+			float priceMultiplier = demand / supply;
+			Prices[resource] = BasePrice[resource] * priceMultiplier;
+		}
+	}
 }
 
 public class ResourceDemand
 {
-    public float PopulationDemand;    // 人口需求
-    public float IndustrialDemand;    // 工业需求
-    public float ConstructionDemand;  // 建造需求
-    public float TotalDemand => PopulationDemand + IndustrialDemand + ConstructionDemand;
+	public float PopulationDemand;    // 人口需求
+	public float IndustrialDemand;    // 工业需求
+	public float ConstructionDemand;  // 建造需求
+	public float TotalDemand => PopulationDemand + IndustrialDemand + ConstructionDemand;
 }
 
 public class ResourceSupply
 {
-    public float ProductionSupply;    // 生产供给
-    public float ImportSupply;        // 进口供给
-    public float TotalSupply => ProductionSupply + ImportSupply;
+	public float ProductionSupply;    // 生产供给
+	public float ImportSupply;        // 进口供给
+	public float TotalSupply => ProductionSupply + ImportSupply;
 }
 ```
 
@@ -63,16 +63,16 @@ public class ResourceSupply
 ```csharp
 public class PriceController
 {
-    public float MinPriceRatio = 0.3f;   // 最低价格为基础价格的30%
-    public float MaxPriceRatio = 3.0f;   // 最高价格为基础价格的300%
-    public float PriceStability = 0.1f;  // 每次更新最大变化幅度
+	public float MinPriceRatio = 0.3f;   // 最低价格为基础价格的30%
+	public float MaxPriceRatio = 3.0f;   // 最高价格为基础价格的300%
+	public float PriceStability = 0.1f;  // 每次更新最大变化幅度
 
-    public float ClampPrice(float basePrice, float currentPrice)
-    {
-        float min = basePrice * MinPriceRatio;
-        float max = basePrice * MaxPriceRatio;
-        return Mathf.Clamp(currentPrice, min, max);
-    }
+	public float ClampPrice(float basePrice, float currentPrice)
+	{
+		float min = basePrice * MinPriceRatio;
+		float max = basePrice * MaxPriceRatio;
+		return Mathf.Clamp(currentPrice, min, max);
+	}
 }
 ```
 
@@ -88,34 +88,34 @@ public class PriceController
 ```csharp
 public class AutoTradeSystem
 {
-    public float BuyThreshold = 0.3f;   // 库存低于30%时购买
-    public float SellThreshold = 0.8f;  // 库存高于80%时出售
-    public float PriceSensitivity = 0.5f; // 价格敏感度
+	public float BuyThreshold = 0.3f;   // 库存低于30%时购买
+	public float SellThreshold = 0.8f;  // 库存高于80%时出售
+	public float PriceSensitivity = 0.5f; // 价格敏感度
 
-    public void ProcessAutoTrade(BuildingData building)
-    {
-        foreach (var resource in building.InputResources)
-        {
-            float stockRatio = GetStockRatio(building, resource.Key);
-            if (stockRatio < BuyThreshold)
-            {
-                float price = GetResourcePrice(resource.Key);
-                if (price < GetMaxAcceptablePrice(resource.Key))
-                {
-                    PurchaseResource(resource.Key, resource.Value);
-                }
-            }
-        }
+	public void ProcessAutoTrade(BuildingData building)
+	{
+		foreach (var resource in building.InputResources)
+		{
+			float stockRatio = GetStockRatio(building, resource.Key);
+			if (stockRatio < BuyThreshold)
+			{
+				float price = GetResourcePrice(resource.Key);
+				if (price < GetMaxAcceptablePrice(resource.Key))
+				{
+					PurchaseResource(resource.Key, resource.Value);
+				}
+			}
+		}
 
-        foreach (var resource in building.OutputResources)
-        {
-            float stockRatio = GetStockRatio(building, resource.Key);
-            if (stockRatio > SellThreshold)
-            {
-                SellResource(resource.Key, resource.Value);
-            }
-        }
-    }
+		foreach (var resource in building.OutputResources)
+		{
+			float stockRatio = GetStockRatio(building, resource.Key);
+			if (stockRatio > SellThreshold)
+			{
+				SellResource(resource.Key, resource.Value);
+			}
+		}
+	}
 }
 ```
 
@@ -130,29 +130,29 @@ public class AutoTradeSystem
 ```csharp
 public class TradeOffer
 {
-    public string Id;
-    public string SenderCityId;
-    public string ReceiverCityId;
-    public DateTime CreatedAt;
-    public DateTime ExpiresAt;
+	public string Id;
+	public string SenderCityId;
+	public string ReceiverCityId;
+	public DateTime CreatedAt;
+	public DateTime ExpiresAt;
 
-    // 交易内容
-    public Dictionary<string, int> Offering;   // 提供的资源
-    public Dictionary<string, int> Requesting; // 请求的资源
+	// 交易内容
+	public Dictionary<string, int> Offering;   // 提供的资源
+	public Dictionary<string, int> Requesting; // 请求的资源
 
-    // 交易状态
-    public TradeStatus Status;
-    public string Message;  // 交易留言
+	// 交易状态
+	public TradeStatus Status;
+	public string Message;  // 交易留言
 }
 
 public enum TradeStatus
 {
-    Pending,    // 等待对方响应
-    Accepted,   // 已接受
-    Rejected,   // 已拒绝
-    Cancelled,  // 已取消
-    Expired,    // 已过期
-    Completed   // 已完成
+	Pending,    // 等待对方响应
+	Accepted,   // 已接受
+	Rejected,   // 已拒绝
+	Cancelled,  // 已取消
+	Expired,    // 已过期
+	Completed   // 已完成
 }
 ```
 
@@ -182,17 +182,17 @@ public enum TradeStatus
 ```csharp
 public class TradeRestrictions
 {
-    public int MaxActiveTrades = 10;        // 最大同时进行交易数
-    public float TradeTaxRate = 0.05f;      // 交易税率 5%
-    public int TradeCooldown = 300;         // 交易冷却时间（秒）
-    public int MaxTradeDistance = 1000;      // 最大交易距离（格子数）
+	public int MaxActiveTrades = 10;        // 最大同时进行交易数
+	public float TradeTaxRate = 0.05f;      // 交易税率 5%
+	public int TradeCooldown = 300;         // 交易冷却时间（秒）
+	public int MaxTradeDistance = 1000;      // 最大交易距离（格子数）
 
-    public bool CanTrade(string cityA, string cityB)
-    {
-        return GetDistance(cityA, cityB) <= MaxTradeDistance
-            && GetActiveTrades(cityA) < MaxActiveTrades
-            && GetActiveTrades(cityB) < MaxActiveTrades;
-    }
+	public bool CanTrade(string cityA, string cityB)
+	{
+		return GetDistance(cityA, cityB) <= MaxTradeDistance
+			&& GetActiveTrades(cityA) < MaxActiveTrades
+			&& GetActiveTrades(cityB) < MaxActiveTrades;
+	}
 }
 ```
 
@@ -209,29 +209,29 @@ public class TradeRestrictions
 ```csharp
 public class MarketOrder
 {
-    public string Id;
-    public string CityId;
-    public OrderType Type;          // Buy 或 Sell
-    public string ResourceId;
-    public int Quantity;
-    public float PricePerUnit;
-    public DateTime CreatedAt;
-    public DateTime ExpiresAt;
-    public OrderStatus Status;
+	public string Id;
+	public string CityId;
+	public OrderType Type;          // Buy 或 Sell
+	public string ResourceId;
+	public int Quantity;
+	public float PricePerUnit;
+	public DateTime CreatedAt;
+	public DateTime ExpiresAt;
+	public OrderStatus Status;
 }
 
 public enum OrderType
 {
-    Buy,    // 买单
-    Sell    // 卖单
+	Buy,    // 买单
+	Sell    // 卖单
 }
 
 public enum OrderStatus
 {
-    Open,       // 挂单中
-    Partial,    // 部分成交
-    Filled,     // 完全成交
-    Cancelled   // 已取消
+	Open,       // 挂单中
+	Partial,    // 部分成交
+	Filled,     // 完全成交
+	Cancelled   // 已取消
 }
 ```
 
@@ -240,47 +240,47 @@ public enum OrderStatus
 ```csharp
 public class MatchingEngine
 {
-    public List<MarketOrder> BuyOrders;
-    public List<MarketOrder> SellOrders;
+	public List<MarketOrder> BuyOrders;
+	public List<MarketOrder> SellOrders;
 
-    public void MatchOrders()
-    {
-        // 按价格排序
-        BuyOrders.Sort((a, b) => b.PricePerUnit.CompareTo(a.PricePerUnit));
-        SellOrders.Sort((a, b) => a.PricePerUnit.CompareTo(b.PricePerUnit));
+	public void MatchOrders()
+	{
+		// 按价格排序
+		BuyOrders.Sort((a, b) => b.PricePerUnit.CompareTo(a.PricePerUnit));
+		SellOrders.Sort((a, b) => a.PricePerUnit.CompareTo(b.PricePerUnit));
 
-        while (BuyOrders.Count > 0 && SellOrders.Count > 0)
-        {
-            var bestBuy = BuyOrders[0];
-            var bestSell = SellOrders[0];
+		while (BuyOrders.Count > 0 && SellOrders.Count > 0)
+		{
+			var bestBuy = BuyOrders[0];
+			var bestSell = SellOrders[0];
 
-            if (bestBuy.PricePerUnit >= bestSell.PricePerUnit)
-            {
-                ExecuteTrade(bestBuy, bestSell);
-            }
-            else
-            {
-                break; // 没有匹配的订单
-            }
-        }
-    }
+			if (bestBuy.PricePerUnit >= bestSell.PricePerUnit)
+			{
+				ExecuteTrade(bestBuy, bestSell);
+			}
+			else
+			{
+				break; // 没有匹配的订单
+			}
+		}
+	}
 
-    private void ExecuteTrade(MarketOrder buy, MarketOrder sell)
-    {
-        float tradePrice = (buy.PricePerUnit + sell.PricePerUnit) / 2;
-        int tradeQuantity = Mathf.Min(buy.Quantity, sell.Quantity);
+	private void ExecuteTrade(MarketOrder buy, MarketOrder sell)
+	{
+		float tradePrice = (buy.PricePerUnit + sell.PricePerUnit) / 2;
+		int tradeQuantity = Mathf.Min(buy.Quantity, sell.Quantity);
 
-        // 执行交易
-        TransferResources(sell.CityId, buy.CityId, sell.ResourceId, tradeQuantity);
-        TransferFunds(buy.CityId, sell.CityId, tradePrice * tradeQuantity);
+		// 执行交易
+		TransferResources(sell.CityId, buy.CityId, sell.ResourceId, tradeQuantity);
+		TransferFunds(buy.CityId, sell.CityId, tradePrice * tradeQuantity);
 
-        // 更新订单
-        buy.Quantity -= tradeQuantity;
-        sell.Quantity -= tradeQuantity;
+		// 更新订单
+		buy.Quantity -= tradeQuantity;
+		sell.Quantity -= tradeQuantity;
 
-        if (buy.Quantity == 0) buy.Status = OrderStatus.Filled;
-        if (sell.Quantity == 0) sell.Status = OrderStatus.Filled;
-    }
+		if (buy.Quantity == 0) buy.Status = OrderStatus.Filled;
+		if (sell.Quantity == 0) sell.Status = OrderStatus.Filled;
+	}
 }
 ```
 
@@ -289,11 +289,11 @@ public class MatchingEngine
 ```csharp
 public class MarketInfo
 {
-    public Dictionary<string, float> CurrentPrices;      // 当前价格
-    public Dictionary<string, float> PriceHistory24h;    // 24小时价格
-    public Dictionary<string, float> PriceChange24h;     // 24小时涨跌幅
-    public Dictionary<string, int> Volume24h;            // 24小时成交量
-    public Dictionary<string, int> OpenOrders;           // 挂单数量
+	public Dictionary<string, float> CurrentPrices;      // 当前价格
+	public Dictionary<string, float> PriceHistory24h;    // 24小时价格
+	public Dictionary<string, float> PriceChange24h;     // 24小时涨跌幅
+	public Dictionary<string, int> Volume24h;            // 24小时成交量
+	public Dictionary<string, int> OpenOrders;           // 挂单数量
 }
 ```
 
@@ -302,14 +302,14 @@ public class MarketInfo
 ```csharp
 public class ExchangeFees
 {
-    public float MakerFee = 0.001f;   // 挂单方手续费 0.1%
-    public float TakerFee = 0.002f;   // 吃单方手续费 0.2%
-    public float WithdrawalFee = 0.005f; // 提现手续费 0.5%
+	public float MakerFee = 0.001f;   // 挂单方手续费 0.1%
+	public float TakerFee = 0.002f;   // 吃单方手续费 0.2%
+	public float WithdrawalFee = 0.005f; // 提现手续费 0.5%
 
-    public float CalculateFee(OrderType type, float amount)
-    {
-        return type == OrderType.Buy ? amount * TakerFee : amount * MakerFee;
-    }
+	public float CalculateFee(OrderType type, float amount)
+	{
+		return type == OrderType.Buy ? amount * TakerFee : amount * MakerFee;
+	}
 }
 ```
 
@@ -322,9 +322,9 @@ public class ExchangeFees
 ```csharp
 public enum CurrencyType
 {
-    Gold,       // 金币 - 主要货币
-    Diamond,    // 钻石 - 高级货币（可内购）
-    Credit      // 信用点 - 交易专用
+	Gold,       // 金币 - 主要货币
+	Diamond,    // 钻石 - 高级货币（可内购）
+	Credit      // 信用点 - 交易专用
 }
 ```
 
@@ -341,20 +341,20 @@ public enum CurrencyType
 ```csharp
 public class EconomyBalancer
 {
-    public float InflationRate = 0.001f;      // 通胀率 0.1%/天
-    public float MoneySinkRatio = 0.3f;       // 货币消耗比例
-    public float MoneySourceRatio = 0.7f;     // 货币产出比例
+	public float InflationRate = 0.001f;      // 通胀率 0.1%/天
+	public float MoneySinkRatio = 0.3f;       // 货币消耗比例
+	public float MoneySourceRatio = 0.7f;     // 货币产出比例
 
-    // 货币水龙头（来源）
-    public float ResourceSales;      // 资源出售
-    public float QuestRewards;       // 任务奖励
-    public float TaxIncome;          // 税收收入
+	// 货币水龙头（来源）
+	public float ResourceSales;      // 资源出售
+	public float QuestRewards;       // 任务奖励
+	public float TaxIncome;          // 税收收入
 
-    // 货币水池（消耗）
-    public float BuildingCosts;      // 建造成本
-    public float UpgradeCosts;       // 升级成本
-    public float TradeFees;          // 交易手续费
-    public float MaintenanceCosts;   // 维护成本
+	// 货币水池（消耗）
+	public float BuildingCosts;      // 建造成本
+	public float UpgradeCosts;       // 升级成本
+	public float TradeFees;          // 交易手续费
+	public float MaintenanceCosts;   // 维护成本
 }
 ```
 
@@ -367,10 +367,10 @@ public class EconomyBalancer
 ```csharp
 public interface ILocalMarketResource
 {
-    float GetResourcePrice(string resourceId);
-    bool BuyFromMarket(string resourceId, int quantity);
-    bool SellToMarket(string resourceId, int quantity);
-    Dictionary<string, float> GetAllPrices();
+	float GetResourcePrice(string resourceId);
+	bool BuyFromMarket(string resourceId, int quantity);
+	bool SellToMarket(string resourceId, int quantity);
+	Dictionary<string, float> GetAllPrices();
 }
 ```
 
@@ -379,10 +379,10 @@ public interface ILocalMarketResource
 ```csharp
 public interface IExchangeResource
 {
-    bool PlaceBuyOrder(string resourceId, int quantity, float price);
-    bool PlaceSellOrder(string resourceId, int quantity, float price);
-    bool CancelOrder(string orderId);
-    List<MarketOrder> GetMyOrders();
+	bool PlaceBuyOrder(string resourceId, int quantity, float price);
+	bool PlaceSellOrder(string resourceId, int quantity, float price);
+	bool CancelOrder(string orderId);
+	List<MarketOrder> GetMyOrders();
 }
 ```
 
@@ -391,9 +391,9 @@ public interface IExchangeResource
 ```csharp
 public interface ITradeNetwork
 {
-    void SendTradeOffer(TradeOffer offer);
-    void RespondToTrade(string offerId, TradeStatus response);
-    List<TradeOffer> GetPendingOffers();
-    void SyncMarketData();
+	void SendTradeOffer(TradeOffer offer);
+	void RespondToTrade(string offerId, TradeStatus response);
+	List<TradeOffer> GetPendingOffers();
+	void SyncMarketData();
 }
 ```

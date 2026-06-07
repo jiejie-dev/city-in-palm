@@ -44,6 +44,7 @@ func _run() -> void:
 
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
+	_check(_hud_resource_bar_shows_v01_resources(hud), "HUD 资源栏显示 v0.1 主要资源")
 	_check(await _hud_build_panel_highlights_current_objective(game_scene), "建造面板高亮并选中当前目标建筑")
 	_check(await _placement_mode_shows_recommended_tile(game_scene), "放置模式显示推荐地块")
 	_check(await _hud_building_started_notification(game_scene), "HUD 显示建造开始与预计完成时间")
@@ -76,6 +77,22 @@ func _run() -> void:
 	_check(await _hud_return_main_menu_requires_confirmation(loaded_hud), "HUD 返回主菜单前需要确认")
 
 	_finish(loaded_scene)
+
+
+func _hud_resource_bar_shows_v01_resources(hud: Node) -> bool:
+	if not hud:
+		return false
+	var resource_bar := hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/ResourceBar")
+	if not resource_bar:
+		return false
+	return (
+		_node_tree_contains_text(resource_bar, "金币")
+		and _node_tree_contains_text(resource_bar, "木材")
+		and _node_tree_contains_text(resource_bar, "石材")
+		and _node_tree_contains_text(resource_bar, "食物")
+		and _node_tree_contains_text(resource_bar, "水资源")
+		and _node_tree_contains_text(resource_bar, "能源")
+	)
 
 
 func _hud_build_panel_highlights_current_objective(game_scene: Node) -> bool:

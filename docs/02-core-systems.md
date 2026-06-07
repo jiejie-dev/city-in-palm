@@ -19,15 +19,15 @@
 ```csharp
 public enum TileType
 {
-    Empty,          // 空地
-    Plain,          // 平原
-    Forest,         // 森林
-    Mountain,       // 山地
-    Water,          // 水域
-    Desert,         // 沙漠
-    Farmland,       // 农田
-    Road,           // 道路
-    Building        // 已有建筑
+	Empty,          // 空地
+	Plain,          // 平原
+	Forest,         // 森林
+	Mountain,       // 山地
+	Water,          // 水域
+	Desert,         // 沙漠
+	Farmland,       // 农田
+	Road,           // 道路
+	Building        // 已有建筑
 }
 ```
 
@@ -36,11 +36,11 @@ public enum TileType
 ```csharp
 public class TileProperties
 {
-    public float BuildSpeed;      // 建造速度加成 (0.5 - 2.0)
-    public float ResourceBonus;   // 资源产出加成
-    public bool CanBuild;         // 是否可建造
-    public int MaxBuildingSize;   // 最大建筑占用格子数
-    public MovementCost;          // 移动消耗
+	public float BuildSpeed;      // 建造速度加成 (0.5 - 2.0)
+	public float ResourceBonus;   // 资源产出加成
+	public bool CanBuild;         // 是否可建造
+	public int MaxBuildingSize;   // 最大建筑占用格子数
+	public MovementCost;          // 移动消耗
 }
 ```
 
@@ -49,23 +49,23 @@ public class TileProperties
 ```csharp
 public struct GridPosition
 {
-    public int X;
-    public int Y;
+	public int X;
+	public int Y;
 
-    // 世界坐标转换
-    public Vector3 ToWorldPosition()
-    {
-        return new Vector3(X * CELL_SIZE, 0, Y * CELL_SIZE);
-    }
+	// 世界坐标转换
+	public Vector3 ToWorldPosition()
+	{
+		return new Vector3(X * CELL_SIZE, 0, Y * CELL_SIZE);
+	}
 
-    // 从世界坐标转换
-    public static GridPosition FromWorldPosition(Vector3 worldPos)
-    {
-        return new GridPosition(
-            Mathf.FloorToInt(worldPos.x / CELL_SIZE),
-            Mathf.FloorToInt(worldPos.z / CELL_SIZE)
-        );
-    }
+	// 从世界坐标转换
+	public static GridPosition FromWorldPosition(Vector3 worldPos)
+	{
+		return new GridPosition(
+			Mathf.FloorToInt(worldPos.x / CELL_SIZE),
+			Mathf.FloorToInt(worldPos.z / CELL_SIZE)
+		);
+	}
 }
 ```
 
@@ -78,12 +78,12 @@ public struct GridPosition
 ```csharp
 public enum BuildingCategory
 {
-    Residential,    // 住宅
-    Commercial,     // 商业
-    Industrial,     // 工业
-    Service,        // 公共服务
-    Special,        // 特殊建筑
-    Infrastructure  // 基础设施
+	Residential,    // 住宅
+	Commercial,     // 商业
+	Industrial,     // 工业
+	Service,        // 公共服务
+	Special,        // 特殊建筑
+	Infrastructure  // 基础设施
 }
 ```
 
@@ -92,10 +92,10 @@ public enum BuildingCategory
 ```csharp
 public enum BuildingSize
 {
-    Small,    // 1×1 格子
-    Medium,   // 2×2 格子
-    Large,    // 3×3 格子
-    Huge      // 4×4 或更大
+	Small,    // 1×1 格子
+	Medium,   // 2×2 格子
+	Large,    // 3×3 格子
+	Huge      // 4×4 或更大
 }
 ```
 
@@ -104,34 +104,34 @@ public enum BuildingSize
 ```csharp
 public class BuildingData
 {
-    public string Id;
-    public string Name;
-    public string Description;
-    public BuildingCategory Category;
-    public BuildingSize Size;
-    public GridPosition Position;
+	public string Id;
+	public string Name;
+	public string Description;
+	public BuildingCategory Category;
+	public BuildingSize Size;
+	public GridPosition Position;
 
-    // 建造需求
-    public Dictionary<string, int> BuildCost;
-    public float BuildTime;
+	// 建造需求
+	public Dictionary<string, int> BuildCost;
+	public float BuildTime;
 
-    // 解锁条件
-    public int RequiredCityLevel;
-    public List<string> RequiredTechnologies;
+	// 解锁条件
+	public int RequiredCityLevel;
+	public List<string> RequiredTechnologies;
 
-    // 运营属性
-    public int MaxWorkers;
-    public int CurrentWorkers;
-    public float Efficiency;
+	// 运营属性
+	public int MaxWorkers;
+	public int CurrentWorkers;
+	public float Efficiency;
 
-    // 资源相关
-    public Dictionary<string, int> InputResources;   // 消耗
-    public Dictionary<string, int> OutputResources;  // 产出
+	// 资源相关
+	public Dictionary<string, int> InputResources;   // 消耗
+	public Dictionary<string, int> OutputResources;  // 产出
 
-    // 等级系统
-    public int Level;
-    public int MaxLevel;
-    public Dictionary<string, int> UpgradeCost;
+	// 等级系统
+	public int Level;
+	public int MaxLevel;
+	public Dictionary<string, int> UpgradeCost;
 }
 ```
 
@@ -139,7 +139,7 @@ public class BuildingData
 
 ```
 选择建筑类型 → 选择位置 → 检查条件 → 确认建造 → 等待完成
-     ↓              ↓          ↓          ↓          ↓
+	 ↓              ↓          ↓          ↓          ↓
    UI选择        网格检测    资源检查    扣除资源    建筑激活
 ```
 
@@ -165,19 +165,19 @@ public class BuildingData
 ```csharp
 public class UpgradeSystem
 {
-    public bool CanUpgrade(BuildingData building)
-    {
-        return building.Level < building.MaxLevel
-            && HasEnoughResources(building.UpgradeCost)
-            && MeetsRequirements(building);
-    }
+	public bool CanUpgrade(BuildingData building)
+	{
+		return building.Level < building.MaxLevel
+			&& HasEnoughResources(building.UpgradeCost)
+			&& MeetsRequirements(building);
+	}
 
-    public void Upgrade(BuildingData building)
-    {
-        building.Level++;
-        UpdateBuildingStats(building);
-        ApplyUpgradeEffects(building);
-    }
+	public void Upgrade(BuildingData building)
+	{
+		building.Level++;
+		UpdateBuildingStats(building);
+		ApplyUpgradeEffects(building);
+	}
 }
 ```
 
@@ -190,11 +190,11 @@ public class UpgradeSystem
 ```csharp
 public enum ResourceType
 {
-    Basic,      // 基础资源
-    Processed,  // 加工资源
-    Advanced,   // 高级商品
-    Rare,       // 稀有资源
-    Special     // 特殊资源
+	Basic,      // 基础资源
+	Processed,  // 加工资源
+	Advanced,   // 高级商品
+	Rare,       // 稀有资源
+	Special     // 特殊资源
 }
 ```
 
@@ -232,21 +232,21 @@ public enum ResourceType
 ```csharp
 public class ResourceStorage
 {
-    public Dictionary<string, int> CurrentResources;
-    public Dictionary<string, int> MaxCapacity;
+	public Dictionary<string, int> CurrentResources;
+	public Dictionary<string, int> MaxCapacity;
 
-    public bool CanAdd(string resourceId, int amount)
-    {
-        int current = CurrentResources.GetValueOrDefault(resourceId, 0);
-        int max = MaxCapacity.GetValueOrDefault(resourceId, 0);
-        return current + amount <= max;
-    }
+	public bool CanAdd(string resourceId, int amount)
+	{
+		int current = CurrentResources.GetValueOrDefault(resourceId, 0);
+		int max = MaxCapacity.GetValueOrDefault(resourceId, 0);
+		return current + amount <= max;
+	}
 
-    public bool CanRemove(string resourceId, int amount)
-    {
-        int current = CurrentResources.GetValueOrDefault(resourceId, 0);
-        return current >= amount;
-    }
+	public bool CanRemove(string resourceId, int amount)
+	{
+		int current = CurrentResources.GetValueOrDefault(resourceId, 0);
+		return current >= amount;
+	}
 }
 ```
 
@@ -268,18 +268,18 @@ public class ResourceStorage
 ```csharp
 public class ProductionChain
 {
-    public string Id;
-    public string Name;
-    public List<ProductionStep> Steps;
+	public string Id;
+	public string Name;
+	public List<ProductionStep> Steps;
 }
 
 public class ProductionStep
 {
-    public string BuildingId;           // 生产建筑
-    public Dictionary<string, int> Input;  // 输入资源
-    public Dictionary<string, int> Output; // 输出资源
-    public float ProductionTime;        // 生产时间
-    public float Efficiency;            // 效率（受多种因素影响）
+	public string BuildingId;           // 生产建筑
+	public Dictionary<string, int> Input;  // 输入资源
+	public Dictionary<string, int> Output; // 输出资源
+	public float ProductionTime;        // 生产时间
+	public float Efficiency;            // 效率（受多种因素影响）
 }
 ```
 
@@ -297,25 +297,25 @@ public class ProductionStep
 // 家具生产链
 var furnitureChain = new ProductionChain
 {
-    Id = "furniture",
-    Name = "家具生产",
-    Steps = new List<ProductionStep>
-    {
-        new ProductionStep
-        {
-            BuildingId = "lumber_mill",
-            Input = new Dictionary<string, int> { {"wood", 10} },
-            Output = new Dictionary<string, int> { {"lumber", 5} },
-            ProductionTime = 2.0f
-        },
-        new ProductionStep
-        {
-            BuildingId = "furniture_factory",
-            Input = new Dictionary<string, int> { {"lumber", 5}, {"metal", 2} },
-            Output = new Dictionary<string, int> { {"furniture", 2} },
-            ProductionTime = 3.0f
-        }
-    }
+	Id = "furniture",
+	Name = "家具生产",
+	Steps = new List<ProductionStep>
+	{
+		new ProductionStep
+		{
+			BuildingId = "lumber_mill",
+			Input = new Dictionary<string, int> { {"wood", 10} },
+			Output = new Dictionary<string, int> { {"lumber", 5} },
+			ProductionTime = 2.0f
+		},
+		new ProductionStep
+		{
+			BuildingId = "furniture_factory",
+			Input = new Dictionary<string, int> { {"lumber", 5}, {"metal", 2} },
+			Output = new Dictionary<string, int> { {"furniture", 2} },
+			ProductionTime = 3.0f
+		}
+	}
 };
 ```
 
@@ -328,10 +328,10 @@ var furnitureChain = new ProductionChain
 ```csharp
 public interface IGridBuildSystem
 {
-    bool CanPlaceBuilding(GridPosition pos, BuildingSize size);
-    void PlaceBuilding(GridPosition pos, BuildingData building);
-    void RemoveBuilding(GridPosition pos);
-    BuildingData GetBuildingAt(GridPosition pos);
+	bool CanPlaceBuilding(GridPosition pos, BuildingSize size);
+	void PlaceBuilding(GridPosition pos, BuildingData building);
+	void RemoveBuilding(GridPosition pos);
+	BuildingData GetBuildingAt(GridPosition pos);
 }
 ```
 
@@ -340,9 +340,9 @@ public interface IGridBuildSystem
 ```csharp
 public interface IBuildResourceSystem
 {
-    bool HasBuildCost(Dictionary<string, int> cost);
-    void DeductBuildCost(Dictionary<string, int> cost);
-    void RefundBuildCost(Dictionary<string, int> cost);
+	bool HasBuildCost(Dictionary<string, int> cost);
+	void DeductBuildCost(Dictionary<string, int> cost);
+	void RefundBuildCost(Dictionary<string, int> cost);
 }
 ```
 
@@ -351,9 +351,9 @@ public interface IBuildResourceSystem
 ```csharp
 public interface IResourceProductionSystem
 {
-    bool HasResources(Dictionary<string, int> resources);
-    void ConsumeResources(Dictionary<string, int> resources);
-    void AddResources(Dictionary<string, int> resources);
-    bool CanStoreResources(Dictionary<string, int> resources);
+	bool HasResources(Dictionary<string, int> resources);
+	void ConsumeResources(Dictionary<string, int> resources);
+	void AddResources(Dictionary<string, int> resources);
+	bool CanStoreResources(Dictionary<string, int> resources);
 }
 ```

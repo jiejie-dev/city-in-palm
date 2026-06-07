@@ -6,32 +6,44 @@ Returns the JobId for subsequent status polling via query_job.py.
 
 import json
 import os
-import subprocess
 import sys
 
-
-def ensure_dependencies():
-    try:
-        import tencentcloud.ai3d  # noqa: F401
-    except (ImportError, ModuleNotFoundError):
-        print("[INFO] tencentcloud-sdk-python (ai3d) not found. Installing...", file=sys.stderr)
-        subprocess.check_call(
-            [sys.executable, "-m", "pip", "install", "tencentcloud-sdk-python", "-q"],
-            stdout=sys.stderr,
-            stderr=sys.stderr,
-        )
-        print("[INFO] tencentcloud-sdk-python installed successfully.", file=sys.stderr)
+from _bootstrap import ensure_ai3d_sdk
 
 
-ensure_dependencies()
+credential = None
+TencentCloudSDKException = Exception
+ClientProfile = None
+HttpProfile = None
+ai3d_client = None
+models = None
 
-from tencentcloud.common import credential
-from tencentcloud.common.exception.tencent_cloud_sdk_exception import (
-    TencentCloudSDKException,
-)
-from tencentcloud.common.profile.client_profile import ClientProfile
-from tencentcloud.common.profile.http_profile import HttpProfile
-from tencentcloud.ai3d.v20250513 import ai3d_client, models
+
+def load_sdk():
+    global credential
+    global TencentCloudSDKException
+    global ClientProfile
+    global HttpProfile
+    global ai3d_client
+    global models
+
+    ensure_ai3d_sdk()
+
+    from tencentcloud.common import credential as credential_module
+    from tencentcloud.common.exception.tencent_cloud_sdk_exception import (
+        TencentCloudSDKException as TencentCloudSDKExceptionClass,
+    )
+    from tencentcloud.common.profile.client_profile import ClientProfile as ClientProfileClass
+    from tencentcloud.common.profile.http_profile import HttpProfile as HttpProfileClass
+    from tencentcloud.ai3d.v20250513 import ai3d_client as ai3d_client_module
+    from tencentcloud.ai3d.v20250513 import models as models_module
+
+    credential = credential_module
+    TencentCloudSDKException = TencentCloudSDKExceptionClass
+    ClientProfile = ClientProfileClass
+    HttpProfile = HttpProfileClass
+    ai3d_client = ai3d_client_module
+    models = models_module
 
 
 # ===================== Credentials =====================
@@ -262,6 +274,7 @@ def submit_task(client, args):
 
 def main():
     args = parse_args()
+    load_sdk()
     cred = get_credentials()
     client = build_ai3d_client(cred, args.region)
 

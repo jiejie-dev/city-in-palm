@@ -29,9 +29,9 @@
 │   ├── 水利
 │   └── 物流
 └── 特殊 (Special)
-    ├── 市政厅
-    ├── 研究所
-    └── 地标建筑
+	├── 市政厅
+	├── 研究所
+	└── 地标建筑
 ```
 
 ---
@@ -126,25 +126,25 @@
 ```csharp
 public class BuildingAttributes
 {
-    // 基础属性
-    public int MaxHealth;           // 最大耐久
-    public int CurrentHealth;       // 当前耐久
-    public float MaintenanceCost;   // 维护成本/天
-    public int MaxWorkers;          // 最大工人数
-    public int CurrentWorkers;      // 当前工人数
+	// 基础属性
+	public int MaxHealth;           // 最大耐久
+	public int CurrentHealth;       // 当前耐久
+	public float MaintenanceCost;   // 维护成本/天
+	public int MaxWorkers;          // 最大工人数
+	public int CurrentWorkers;      // 当前工人数
 
-    // 效率属性
-    public float BaseEfficiency;    // 基础效率
-    public float WorkerEfficiency;  // 工人效率加成
-    public float TechEfficiency;    // 科技效率加成
-    public float LocationEfficiency;// 位置效率加成
+	// 效率属性
+	public float BaseEfficiency;    // 基础效率
+	public float WorkerEfficiency;  // 工人效率加成
+	public float TechEfficiency;    // 科技效率加成
+	public float LocationEfficiency;// 位置效率加成
 
-    // 计算总效率
-    public float TotalEfficiency =>
-        BaseEfficiency
-        * WorkerEfficiency
-        * TechEfficiency
-        * LocationEfficiency;
+	// 计算总效率
+	public float TotalEfficiency =>
+		BaseEfficiency
+		* WorkerEfficiency
+		* TechEfficiency
+		* LocationEfficiency;
 }
 ```
 
@@ -153,34 +153,34 @@ public class BuildingAttributes
 ```csharp
 public class BuildingUpgrade
 {
-    public int Level;
-    public Dictionary<string, int> Cost;
-    public float EfficiencyBonus;
-    public int WorkerBonus;
-    public int StorageBonus;
-    public string NewAbility;  // 新增功能
+	public int Level;
+	public Dictionary<string, int> Cost;
+	public float EfficiencyBonus;
+	public int WorkerBonus;
+	public int StorageBonus;
+	public string NewAbility;  // 新增功能
 }
 
 // 示例：伐木场升级
 var lumberMillUpgrades = new List<BuildingUpgrade>
 {
-    new BuildingUpgrade
-    {
-        Level = 2,
-        Cost = new Dictionary<string, int> { {"wood", 50}, {"stone", 30} },
-        EfficiencyBonus = 0.2f,
-        WorkerBonus = 2,
-        StorageBonus = 100
-    },
-    new BuildingUpgrade
-    {
-        Level = 3,
-        Cost = new Dictionary<string, int> { {"wood", 100}, {"stone", 60}, {"steel", 20} },
-        EfficiencyBonus = 0.3f,
-        WorkerBonus = 3,
-        StorageBonus = 200,
-        NewAbility = "AutoReplant"  // 自动补种
-    }
+	new BuildingUpgrade
+	{
+		Level = 2,
+		Cost = new Dictionary<string, int> { {"wood", 50}, {"stone", 30} },
+		EfficiencyBonus = 0.2f,
+		WorkerBonus = 2,
+		StorageBonus = 100
+	},
+	new BuildingUpgrade
+	{
+		Level = 3,
+		Cost = new Dictionary<string, int> { {"wood", 100}, {"stone", 60}, {"steel", 20} },
+		EfficiencyBonus = 0.3f,
+		WorkerBonus = 3,
+		StorageBonus = 200,
+		NewAbility = "AutoReplant"  // 自动补种
+	}
 };
 ```
 
@@ -193,31 +193,31 @@ var lumberMillUpgrades = new List<BuildingUpgrade>
 ```csharp
 public enum TechCategory
 {
-    Agriculture,    // 农业
-    Mining,         // 采矿
-    Manufacturing,  // 制造
-    Commerce,       // 商业
-    Infrastructure, // 基础设施
-    Military,       // 军事（如果有）
-    Advanced        // 高级科技
+	Agriculture,    // 农业
+	Mining,         // 采矿
+	Manufacturing,  // 制造
+	Commerce,       // 商业
+	Infrastructure, // 基础设施
+	Military,       // 军事（如果有）
+	Advanced        // 高级科技
 }
 ```
 
 ### 科技树结构
 
 ```
-                        ┌─────────────┐
-                        │  基础科技   │
-                        └──────┬──────┘
-               ┌───────────────┼───────────────┐
-               ▼               ▼               ▼
-        ┌──────────┐    ┌──────────┐    ┌──────────┐
-        │  农业线  │    │  采矿线  │    │  制造线  │
-        └────┬─────┘    └────┬─────┘    └────┬─────┘
-             ▼               ▼               ▼
-        ┌──────────┐    ┌──────────┐    ┌──────────┐
-        │ 高级农业 │    │ 高级采矿 │    │ 高级制造 │
-        └──────────┘    └──────────┘    └──────────┘
+						┌─────────────┐
+						│  基础科技   │
+						└──────┬──────┘
+			   ┌───────────────┼───────────────┐
+			   ▼               ▼               ▼
+		┌──────────┐    ┌──────────┐    ┌──────────┐
+		│  农业线  │    │  采矿线  │    │  制造线  │
+		└────┬─────┘    └────┬─────┘    └────┬─────┘
+			 ▼               ▼               ▼
+		┌──────────┐    ┌──────────┐    ┌──────────┐
+		│ 高级农业 │    │ 高级采矿 │    │ 高级制造 │
+		└──────────┘    └──────────┘    └──────────┘
 ```
 
 ### 详细科技树
@@ -227,46 +227,46 @@ public enum TechCategory
 ```csharp
 var agricultureTree = new TechTree
 {
-    Category = TechCategory.Agriculture,
-    Technologies = new List<Technology>
-    {
-        new Technology
-        {
-            Id = "basic_farming",
-            Name = "基础农业",
-            Description = "解锁基础农场",
-            Cost = 100,
-            Prerequisites = new List<string>(),
-            Unlocks = new List<string> { "farm" }
-        },
-        new Technology
-        {
-            Id = "irrigation",
-            Name = "灌溉技术",
-            Description = "提升农场产量30%",
-            Cost = 200,
-            Prerequisites = new List<string> { "basic_farming" },
-            Effects = new Dictionary<string, float> { {"farm_yield", 0.3f} }
-        },
-        new Technology
-        {
-            Id = "fertilizer",
-            Name = "化肥技术",
-            Description = "提升农场产量50%",
-            Cost = 400,
-            Prerequisites = new List<string> { "irrigation" },
-            Effects = new Dictionary<string, float> { {"farm_yield", 0.5f} }
-        },
-        new Technology
-        {
-            Id = "mechanized_farming",
-            Name = "机械化农业",
-            Description = "减少农场工人数50%",
-            Cost = 800,
-            Prerequisites = new List<string> { "fertilizer" },
-            Effects = new Dictionary<string, float> { {"farm_workers", -0.5f} }
-        }
-    }
+	Category = TechCategory.Agriculture,
+	Technologies = new List<Technology>
+	{
+		new Technology
+		{
+			Id = "basic_farming",
+			Name = "基础农业",
+			Description = "解锁基础农场",
+			Cost = 100,
+			Prerequisites = new List<string>(),
+			Unlocks = new List<string> { "farm" }
+		},
+		new Technology
+		{
+			Id = "irrigation",
+			Name = "灌溉技术",
+			Description = "提升农场产量30%",
+			Cost = 200,
+			Prerequisites = new List<string> { "basic_farming" },
+			Effects = new Dictionary<string, float> { {"farm_yield", 0.3f} }
+		},
+		new Technology
+		{
+			Id = "fertilizer",
+			Name = "化肥技术",
+			Description = "提升农场产量50%",
+			Cost = 400,
+			Prerequisites = new List<string> { "irrigation" },
+			Effects = new Dictionary<string, float> { {"farm_yield", 0.5f} }
+		},
+		new Technology
+		{
+			Id = "mechanized_farming",
+			Name = "机械化农业",
+			Description = "减少农场工人数50%",
+			Cost = 800,
+			Prerequisites = new List<string> { "fertilizer" },
+			Effects = new Dictionary<string, float> { {"farm_workers", -0.5f} }
+		}
+	}
 };
 ```
 
@@ -275,37 +275,37 @@ var agricultureTree = new TechTree
 ```csharp
 var miningTree = new TechTree
 {
-    Category = TechCategory.Mining,
-    Technologies = new List<Technology>
-    {
-        new Technology
-        {
-            Id = "basic_mining",
-            Name = "基础采矿",
-            Description = "解锁基础矿场",
-            Cost = 100,
-            Prerequisites = new List<string>(),
-            Unlocks = new List<string> { "quarry", "iron_mine" }
-        },
-        new Technology
-        {
-            Id = "deep_mining",
-            Name = "深层采矿",
-            Description = "解锁稀有矿石开采",
-            Cost = 300,
-            Prerequisites = new List<string> { "basic_mining" },
-            Unlocks = new List<string> { "rare_metal_mine" }
-        },
-        new Technology
-        {
-            Id = "blast_furnace",
-            Name = "高炉技术",
-            Description = "解锁钢铁厂",
-            Cost = 500,
-            Prerequisites = new List<string> { "deep_mining" },
-            Unlocks = new List<string> { "steel_mill" }
-        }
-    }
+	Category = TechCategory.Mining,
+	Technologies = new List<Technology>
+	{
+		new Technology
+		{
+			Id = "basic_mining",
+			Name = "基础采矿",
+			Description = "解锁基础矿场",
+			Cost = 100,
+			Prerequisites = new List<string>(),
+			Unlocks = new List<string> { "quarry", "iron_mine" }
+		},
+		new Technology
+		{
+			Id = "deep_mining",
+			Name = "深层采矿",
+			Description = "解锁稀有矿石开采",
+			Cost = 300,
+			Prerequisites = new List<string> { "basic_mining" },
+			Unlocks = new List<string> { "rare_metal_mine" }
+		},
+		new Technology
+		{
+			Id = "blast_furnace",
+			Name = "高炉技术",
+			Description = "解锁钢铁厂",
+			Cost = 500,
+			Prerequisites = new List<string> { "deep_mining" },
+			Unlocks = new List<string> { "steel_mill" }
+		}
+	}
 };
 ```
 
@@ -314,37 +314,37 @@ var miningTree = new TechTree
 ```csharp
 var manufacturingTree = new TechTree
 {
-    Category = TechCategory.Manufacturing,
-    Technologies = new List<Technology>
-    {
-        new Technology
-        {
-            Id = "basic_manufacturing",
-            Name = "基础制造",
-            Description = "解锁木材加工厂",
-            Cost = 150,
-            Prerequisites = new List<string>(),
-            Unlocks = new List<string> { "lumber_mill" }
-        },
-        new Technology
-        {
-            Id = "assembly_line",
-            Name = "流水线技术",
-            Description = "提升制造效率40%",
-            Cost = 400,
-            Prerequisites = new List<string> { "basic_manufacturing" },
-            Effects = new Dictionary<string, float> { {"manufacturing_efficiency", 0.4f} }
-        },
-        new Technology
-        {
-            Id = "automation",
-            Name = "自动化技术",
-            Description = "减少制造工人数50%",
-            Cost = 800,
-            Prerequisites = new List<string> { "assembly_line" },
-            Effects = new Dictionary<string, float> { {"manufacturing_workers", -0.5f} }
-        }
-    }
+	Category = TechCategory.Manufacturing,
+	Technologies = new List<Technology>
+	{
+		new Technology
+		{
+			Id = "basic_manufacturing",
+			Name = "基础制造",
+			Description = "解锁木材加工厂",
+			Cost = 150,
+			Prerequisites = new List<string>(),
+			Unlocks = new List<string> { "lumber_mill" }
+		},
+		new Technology
+		{
+			Id = "assembly_line",
+			Name = "流水线技术",
+			Description = "提升制造效率40%",
+			Cost = 400,
+			Prerequisites = new List<string> { "basic_manufacturing" },
+			Effects = new Dictionary<string, float> { {"manufacturing_efficiency", 0.4f} }
+		},
+		new Technology
+		{
+			Id = "automation",
+			Name = "自动化技术",
+			Description = "减少制造工人数50%",
+			Cost = 800,
+			Prerequisites = new List<string> { "assembly_line" },
+			Effects = new Dictionary<string, float> { {"manufacturing_workers", -0.5f} }
+		}
+	}
 };
 ```
 
@@ -353,50 +353,50 @@ var manufacturingTree = new TechTree
 ```csharp
 public class ResearchSystem
 {
-    public Dictionary<string, Technology> ResearchedTechs;
-    public Technology CurrentResearch;
-    public float ResearchProgress;
-    public float ResearchSpeed;
+	public Dictionary<string, Technology> ResearchedTechs;
+	public Technology CurrentResearch;
+	public float ResearchProgress;
+	public float ResearchSpeed;
 
-    public bool CanResearch(Technology tech)
-    {
-        // 检查前置科技
-        foreach (var prereq in tech.Prerequisites)
-        {
-            if (!ResearchedTechs.ContainsKey(prereq))
-                return false;
-        }
-        return true;
-    }
+	public bool CanResearch(Technology tech)
+	{
+		// 检查前置科技
+		foreach (var prereq in tech.Prerequisites)
+		{
+			if (!ResearchedTechs.ContainsKey(prereq))
+				return false;
+		}
+		return true;
+	}
 
-    public void StartResearch(Technology tech)
-    {
-        if (CanResearch(tech))
-        {
-            CurrentResearch = tech;
-            ResearchProgress = 0;
-        }
-    }
+	public void StartResearch(Technology tech)
+	{
+		if (CanResearch(tech))
+		{
+			CurrentResearch = tech;
+			ResearchProgress = 0;
+		}
+	}
 
-    public void UpdateResearch(float deltaTime)
-    {
-        if (CurrentResearch != null)
-        {
-            ResearchProgress += ResearchSpeed * deltaTime;
-            if (ResearchProgress >= CurrentResearch.Cost)
-            {
-                CompleteResearch(CurrentResearch);
-            }
-        }
-    }
+	public void UpdateResearch(float deltaTime)
+	{
+		if (CurrentResearch != null)
+		{
+			ResearchProgress += ResearchSpeed * deltaTime;
+			if (ResearchProgress >= CurrentResearch.Cost)
+			{
+				CompleteResearch(CurrentResearch);
+			}
+		}
+	}
 
-    private void CompleteResearch(Technology tech)
-    {
-        ResearchedTechs[tech.Id] = tech;
-        ApplyTechEffects(tech);
-        CurrentResearch = null;
-        ResearchProgress = 0;
-    }
+	private void CompleteResearch(Technology tech)
+	{
+		ResearchedTechs[tech.Id] = tech;
+		ApplyTechEffects(tech);
+		CurrentResearch = null;
+		ResearchProgress = 0;
+	}
 }
 ```
 
@@ -406,7 +406,7 @@ public class ResearchSystem
 
 ```
 满足前置条件 → 解锁建筑 → 消耗资源建造 → 建筑可使用
-      ↓              ↓           ↓            ↓
+	  ↓              ↓           ↓            ↓
    科技/等级      建筑列表     资源检查      功能激活
 ```
 
@@ -415,19 +415,19 @@ public class ResearchSystem
 ```csharp
 public enum UnlockConditionType
 {
-    CityLevel,          // 城市等级
-    Technology,         // 科技研究
-    Population,         // 人口数量
-    Resource,           // 资源数量
-    Building,           // 特定建筑存在
-    Quest,              // 完成特定任务
-    Achievement         // 达成特定成就
+	CityLevel,          // 城市等级
+	Technology,         // 科技研究
+	Population,         // 人口数量
+	Resource,           // 资源数量
+	Building,           // 特定建筑存在
+	Quest,              // 完成特定任务
+	Achievement         // 达成特定成就
 }
 
 public class UnlockCondition
 {
-    public UnlockConditionType Type;
-    public string TargetId;
-    public int RequiredValue;
+	public UnlockConditionType Type;
+	public string TargetId;
+	public int RequiredValue;
 }
 ```

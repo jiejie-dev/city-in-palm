@@ -178,10 +178,11 @@ func _update_resource_display() -> void:
 		ResourceManager.get_resource_amount(ResourceData.Ids.WOOD),
 		ResourceManager.get_resource_amount(ResourceData.Ids.STONE),
 		ResourceManager.get_resource_amount(ResourceData.Ids.FOOD),
+		ResourceManager.get_resource_amount(ResourceData.Ids.WATER),
 		ResourceManager.get_resource_amount(ResourceData.Ids.ENERGY)
 	]
 
-	var resource_names := ["金币", "木材", "石材", "食物", "能量"]
+	var resource_names := ["金币", "木材", "石材", "食物", "水资源", "能源"]
 
 	# 人口显示
 	var pop_hbox := HBoxContainer.new()

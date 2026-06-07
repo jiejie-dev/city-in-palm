@@ -58,6 +58,18 @@ func test_hud_exposes_visible_save_button() -> void:
 	hud.free()
 
 
+func test_hud_resource_bar_includes_all_v01_resources() -> void:
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(hud_script.contains("ResourceData.Ids.GOLD"), "资源栏需要显示金币")
+	assert_true(hud_script.contains("ResourceData.Ids.WOOD"), "资源栏需要显示木材")
+	assert_true(hud_script.contains("ResourceData.Ids.STONE"), "资源栏需要显示石材")
+	assert_true(hud_script.contains("ResourceData.Ids.FOOD"), "资源栏需要显示食物")
+	assert_true(hud_script.contains("ResourceData.Ids.WATER"), "资源栏需要显示水资源")
+	assert_true(hud_script.contains("ResourceData.Ids.ENERGY"), "资源栏需要显示能源")
+	assert_true(hud_script.contains("\"水资源\""), "资源栏文案需要包含水资源")
+
+
 func test_hud_save_button_opens_slots_with_autosave_fallback() -> void:
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
