@@ -85,6 +85,15 @@ func format_building_completed(building_name: String) -> String:
 	return "%s 建造完成" % building_name
 
 
+func format_building_started(building_name: String, build_time: float) -> String:
+	if build_time <= 0.0:
+		return "已开始建造：%s" % building_name
+	return "已开始建造：%s\n预计 %s完成" % [
+		building_name,
+		_format_seconds(build_time),
+	]
+
+
 func _get_resource_name(resource_id: String, resource_names: Dictionary) -> String:
 	return resource_names.get(resource_id, resource_id)
 

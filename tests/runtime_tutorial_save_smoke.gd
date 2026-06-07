@@ -40,6 +40,7 @@ func _run() -> void:
 	_check(hud != null, "游戏场景包含 HUD")
 	_check(await _hud_build_panel_highlights_current_objective(game_scene), "建造面板高亮并选中当前目标建筑")
 	_check(await _placement_mode_shows_recommended_tile(game_scene), "放置模式显示推荐地块")
+	_check(await _hud_building_started_notification(game_scene), "HUD 显示建造开始与预计完成时间")
 	_check(await _hud_objectives_show_stage_and_reward(hud), "HUD 新手目标显示阶段与奖励反馈")
 	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
 	_check(await _building_info_demolish_requires_confirmation(game_scene), "建筑信息面板拆除前需要确认")
@@ -125,6 +126,28 @@ func _placement_mode_shows_recommended_tile(game_scene: Node) -> bool:
 	placer.call("cancel_placement")
 	await process_frame
 	return has_recommendation
+
+
+func _hud_building_started_notification(game_scene: Node) -> bool:
+	if not game_scene or not _building_manager:
+		return false
+
+	var hud := game_scene.get_node_or_null("HUD")
+	var notification_panel := hud.get_node_or_null("NotificationPanel") if hud else null
+	if not hud or not notification_panel:
+		return false
+
+	var instance = _building_manager.call("start_building", "house", Vector2i(47, 46))
+	await process_frame
+	if not instance:
+		return false
+
+	var showed_started := _node_tree_contains_text(notification_panel, "已开始建造")
+	var showed_name := _node_tree_contains_text(notification_panel, "简易住宅")
+	var showed_estimate := _node_tree_contains_text(notification_panel, "预计 5秒完成")
+
+	_building_manager.call("demolish_building", instance.id)
+	return showed_started and showed_name and showed_estimate
 
 
 func _hud_save_slots_panel_can_save(hud: Node) -> bool:

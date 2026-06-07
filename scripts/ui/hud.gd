@@ -63,6 +63,7 @@ func _ready() -> void:
 		return_main_menu_confirm_dialog.confirmed.connect(_return_to_main_menu)
 
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+	EventSystem.subscribe(GameEvents.BUILDING_PLACED, _on_building_placed)
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.subscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.subscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
@@ -86,6 +87,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+	EventSystem.unsubscribe(GameEvents.BUILDING_PLACED, _on_building_placed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.unsubscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
@@ -334,6 +336,19 @@ func _get_resource_display_name(resource_id: String) -> String:
 		if resource is ResourceData:
 			return (resource as ResourceData).display_name
 	return resource_id
+
+
+## 建造开始回调
+func _on_building_placed(instance) -> void:
+	if not instance is BuildingInstance:
+		return
+
+	var config := BuildingDatabase.get_building_config(instance.config_id)
+	var building_name: String = config.building_name if config else instance.config_id
+	var build_time: float = config.build_time if config else 0.0
+	show_notification(_feedback_formatter.format_building_started(building_name, build_time), 4.0)
+	_update_city_summary_display()
+	_update_production_display()
 
 
 ## 建造完成回调

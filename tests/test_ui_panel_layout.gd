@@ -261,6 +261,14 @@ func test_hud_shows_building_placement_hint() -> void:
 	hud.free()
 
 
+func test_hud_shows_building_started_notification() -> void:
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(hud_script.contains("GameEvents.BUILDING_PLACED"), "HUD 应订阅建造开始事件")
+	assert_true(hud_script.contains("_on_building_placed"), "HUD 应集中处理建造开始通知")
+	assert_true(hud_script.contains("format_building_started"), "HUD 建造开始通知应使用统一格式化器")
+
+
 func test_hud_placement_hint_mentions_recommended_tile() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()

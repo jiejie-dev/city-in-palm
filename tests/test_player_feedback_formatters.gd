@@ -100,3 +100,21 @@ func test_formats_building_completed_notification() -> void:
 
 	var formatter = _create_formatter()
 	assert_eq(formatter.format_building_completed("简易住宅"), "简易住宅 建造完成")
+
+
+func test_formats_building_started_notification_with_estimated_time() -> void:
+	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
+	if not ResourceLoader.exists(FORMATTER_PATH):
+		return
+
+	var formatter = _create_formatter()
+
+	assert_true(formatter.has_method("format_building_started"), "需要统一格式化建造开始通知")
+	if not formatter.has_method("format_building_started"):
+		return
+
+	assert_eq(
+		formatter.format_building_started("简易住宅", 5.0),
+		"已开始建造：简易住宅\n预计 5秒完成",
+		"建造开始通知应告诉玩家预计完成时间"
+	)
