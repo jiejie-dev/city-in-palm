@@ -77,6 +77,14 @@ func calculate_total_efficiency() -> float:
 	return base_efficiency * worker_efficiency * (1.0 + level_bonus) * efficiency
 
 
+## 原型阶段：没有人口/岗位系统前，生产建筑默认满员运行
+func assign_default_workers_for_prototype(config: BuildingData) -> void:
+	if not config:
+		return
+	if current_workers == 0 and config.max_workers > 0:
+		current_workers = config.max_workers
+
+
 ## 转换为存档字典
 func to_dict() -> Dictionary:
 	return {

@@ -101,6 +101,7 @@ func create_production_chain(chain_config_id: String, building_id: String) -> Pr
 	# 设置建筑效率
 	var building := BuildingManager.get_building(building_id)
 	if building:
+		building.assign_default_workers_for_prototype(building.get_config())
 		instance.efficiency = building.calculate_total_efficiency()
 
 	# 检查是否有足够的输入资源
