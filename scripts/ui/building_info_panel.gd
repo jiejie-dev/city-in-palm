@@ -130,7 +130,7 @@ func _update_display() -> void:
 		if chain_config:
 			_update_progress_bar(current_instance, chain)
 			if chain.is_paused:
-				production_label.text = "生产暂停 - 资源不足"
+				production_label.text = _format_paused_production_label(config.building_name, chain_config, chain)
 			else:
 				production_label.text = _feedback_formatter.format_production_line(
 					config.building_name,
@@ -228,6 +228,27 @@ func _format_management_summary(instance: BuildingInstance) -> String:
 	]
 
 
+func _format_paused_production_label(
+	building_name: String,
+	chain_config: ProductionChain,
+	chain: ProductionChainInstance
+) -> String:
+	var step := chain.get_current_step(chain_config)
+	var resource_names := _get_resource_names_from_step(step)
+	var missing_text := _feedback_formatter.format_missing_production_inputs(
+		step,
+		_get_current_amounts_from_step(step),
+		resource_names
+	)
+	var status := "暂停 - 资源不足" if missing_text == "" else "暂停 - %s" % missing_text
+	var output_summary := _feedback_formatter.format_step_output(step, chain.efficiency, resource_names)
+
+	if output_summary == "":
+		return "%s：%s %s" % [building_name, chain_config.chain_name, status]
+
+	return "%s：%s %s | %s" % [building_name, chain_config.chain_name, status, output_summary]
+
+
 func _get_active_chains_for_building(building_id: String) -> Array:
 	if Engine.is_editor_hint():
 		return []
@@ -242,11 +263,23 @@ func _get_production_chain_config(chain_id: String) -> ProductionChain:
 
 func _get_resource_names_from_step(step: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
-	var output: Array = step.get("output", [])
-	for item in output:
+	for key in ["input", "output"]:
+		var items: Array = step.get(key, [])
+		for item in items:
+			var resource_id: String = item.get("resource_id", "")
+			if resource_id != "":
+				result[resource_id] = _get_resource_display_name(resource_id)
+	return result
+
+
+func _get_current_amounts_from_step(step: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	var input: Array = step.get("input", [])
+	for item in input:
 		var resource_id: String = item.get("resource_id", "")
-		if resource_id != "":
-			result[resource_id] = _get_resource_display_name(resource_id)
+		if resource_id == "":
+			continue
+		result[resource_id] = 0 if Engine.is_editor_hint() else ResourceManager.get_resource_amount(resource_id)
 	return result
 
 

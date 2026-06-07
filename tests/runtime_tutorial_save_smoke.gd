@@ -8,6 +8,8 @@ var _game_manager: Node
 var _settings_manager: Node
 var _event_system: Node
 var _building_manager: Node
+var _resource_manager: Node
+var _production_manager: Node
 
 
 func _init() -> void:
@@ -22,11 +24,15 @@ func _run() -> void:
 	_settings_manager = root.get_node_or_null("SettingsManager")
 	_event_system = root.get_node_or_null("EventSystem")
 	_building_manager = root.get_node_or_null("BuildingManager")
+	_resource_manager = root.get_node_or_null("ResourceManager")
+	_production_manager = root.get_node_or_null("ProductionManager")
 	_check(_save_system != null, "找到 SaveSystem")
 	_check(_game_manager != null, "找到 GameManager")
 	_check(_settings_manager != null, "找到 SettingsManager")
 	_check(_event_system != null, "找到 EventSystem")
 	_check(_building_manager != null, "找到 BuildingManager")
+	_check(_resource_manager != null, "找到 ResourceManager")
+	_check(_production_manager != null, "找到 ProductionManager")
 	if _failed:
 		_finish(null)
 		return
@@ -42,6 +48,7 @@ func _run() -> void:
 	_check(await _placement_mode_shows_recommended_tile(game_scene), "放置模式显示推荐地块")
 	_check(await _hud_building_started_notification(game_scene), "HUD 显示建造开始与预计完成时间")
 	_check(await _building_info_shows_construction_remaining_time(game_scene), "建筑信息面板显示建造进度与剩余时间")
+	_check(await _building_info_shows_paused_production_missing_inputs(game_scene), "建筑信息面板显示生产资源缺口")
 	_check(await _hud_objectives_show_stage_and_reward(hud), "HUD 新手目标显示阶段与奖励反馈")
 	_check(await _completed_building_gets_map_highlight(game_scene), "建造完成后地图高亮完成建筑")
 	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
@@ -210,6 +217,81 @@ func _building_info_shows_construction_remaining_time(game_scene: Node) -> bool:
 	_building_manager.call("demolish_building", instance.id)
 	panel.hide()
 	return showed_initial and refreshed_progress and completed_refresh
+
+
+func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> bool:
+	if not game_scene or not _building_manager or not _resource_manager or not _production_manager:
+		return false
+
+	var panel := game_scene.get_node_or_null("BuildingInfoPanel")
+	if not panel:
+		return false
+
+	var chain_id := "smoke_water_chain"
+	var chain_configs: Dictionary = _production_manager.call("get_all_chain_configs")
+	var had_previous_config := chain_configs.has(chain_id)
+	var previous_config = chain_configs.get(chain_id)
+	var water_before: int = _resource_manager.call("get_resource_amount", ResourceData.Ids.WATER)
+
+	var chain_config := ProductionChain.new()
+	chain_config.id = chain_id
+	chain_config.chain_name = "灌溉生产"
+	chain_config.steps = [{
+		"step_name": "灌溉",
+		"building_id": "farm",
+		"input": [{"resource_id": ResourceData.Ids.WATER, "amount_per_cycle": 4}],
+		"output": [{"resource_id": ResourceData.Ids.FOOD, "amount_per_cycle": 15}],
+		"production_time": 8.0,
+		"base_efficiency": 1.0
+	}]
+	chain_configs[chain_id] = chain_config
+
+	var instance = _building_manager.call("start_building", "farm", Vector2i(45, 46))
+	await process_frame
+	if not instance:
+		_restore_smoke_chain_config(chain_configs, chain_id, had_previous_config, previous_config)
+		return false
+
+	instance.is_under_construction = false
+	instance.construction_progress = 0.0
+	_resource_manager.call("remove_resource", ResourceData.Ids.WATER, water_before)
+
+	var chain = _production_manager.call("create_production_chain", chain_id, instance.id)
+	panel.call("_on_building_selected", instance)
+	await process_frame
+
+	var production_label := panel.get_node_or_null("%ProductionLabel") as Label
+	var text := production_label.text if production_label else ""
+	var shows_missing_inputs: bool = (
+		chain != null
+		and chain.is_paused
+		and text.contains("暂停")
+		and text.contains("缺少：水资源还差 4")
+		and text.contains("+15 食物/8秒")
+	)
+
+	_building_manager.call("demolish_building", instance.id)
+	_restore_smoke_chain_config(chain_configs, chain_id, had_previous_config, previous_config)
+	var water_after: int = _resource_manager.call("get_resource_amount", ResourceData.Ids.WATER)
+	if water_after < water_before:
+		_resource_manager.call("add_resource", ResourceData.Ids.WATER, water_before - water_after)
+	elif water_after > water_before:
+		_resource_manager.call("remove_resource", ResourceData.Ids.WATER, water_after - water_before)
+	panel.hide()
+
+	return shows_missing_inputs
+
+
+func _restore_smoke_chain_config(
+	chain_configs: Dictionary,
+	chain_id: String,
+	had_previous_config: bool,
+	previous_config
+) -> void:
+	if had_previous_config:
+		chain_configs[chain_id] = previous_config
+	else:
+		chain_configs.erase(chain_id)
 
 
 func _completed_building_gets_map_highlight(game_scene: Node) -> bool:

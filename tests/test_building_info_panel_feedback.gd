@@ -3,6 +3,8 @@ extends McpTestSuite
 
 const PANEL_SCRIPT_PATH := "res://scripts/ui/building_info_panel.gd"
 const BuildingInstanceScript = preload("res://scripts/building/building_instance.gd")
+const ProductionChainScript = preload("res://scripts/production/production_chain.gd")
+const ProductionChainInstanceScript = preload("res://scripts/production/production_chain_instance.gd")
 
 
 func suite_name() -> String:
@@ -195,5 +197,35 @@ func test_building_info_panel_formats_management_summary() -> void:
 		"工人: 2/4 | 效率: 125%",
 		"管理摘要应显示工人与效率，当前为：%s" % summary
 	)
+
+	panel.free()
+
+
+func test_paused_production_label_shows_missing_input_details() -> void:
+	var panel_script: Script = ResourceLoader.load(
+		PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var panel = panel_script.new()
+	var chain_config: ProductionChain = ProductionChainScript.new()
+	chain_config.chain_name = "灌溉生产"
+	chain_config.steps = [{
+		"input": [{"resource_id": "water", "amount_per_cycle": 4}],
+		"output": [{"resource_id": "food", "amount_per_cycle": 15}],
+		"production_time": 8.0
+	}]
+	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("irrigation_chain", "building_1")
+	chain.is_paused = true
+
+	assert_true(panel.has_method("_format_paused_production_label"), "暂停生产时面板需要格式化具体资源缺口")
+	if not panel.has_method("_format_paused_production_label"):
+		panel.free()
+		return
+
+	var text: String = panel.call("_format_paused_production_label", "农场", chain_config, chain)
+	assert_true(text.contains("暂停"), "暂停生产文案应保留暂停状态")
+	assert_true(text.contains("缺少：水资源还差 4"), "暂停生产文案应显示具体输入资源缺口，当前为：%s" % text)
+	assert_true(text.contains("+15 食物/8秒"), "暂停生产文案仍应显示恢复后产出，当前为：%s" % text)
 
 	panel.free()

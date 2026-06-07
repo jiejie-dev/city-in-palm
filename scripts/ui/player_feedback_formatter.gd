@@ -55,6 +55,28 @@ func format_production_line(
 	return "%s：%s %s | %s" % [building_name, chain_name, status, output_summary]
 
 
+func format_missing_production_inputs(
+	step: Dictionary,
+	current_amounts: Dictionary,
+	resource_names: Dictionary = {}
+) -> String:
+	var missing_parts: Array[String] = []
+	var input: Array = step.get("input", [])
+
+	for item in input:
+		var resource_id: String = item.get("resource_id", "")
+		var amount: int = item.get("amount_per_cycle", 0)
+		var current: int = current_amounts.get(resource_id, 0)
+		var missing: int = amount - current
+		if missing > 0:
+			missing_parts.append("%s还差 %d" % [_get_resource_name(resource_id, resource_names), missing])
+
+	if missing_parts.is_empty():
+		return ""
+
+	return "缺少：%s" % "，".join(missing_parts)
+
+
 func format_step_output(
 	step: Dictionary,
 	efficiency: float = 1.0,

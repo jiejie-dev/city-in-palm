@@ -93,6 +93,32 @@ func test_formats_paused_production_summary() -> void:
 	)
 
 
+func test_formats_missing_production_inputs() -> void:
+	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
+	if not ResourceLoader.exists(FORMATTER_PATH):
+		return
+
+	var formatter = _create_formatter()
+	assert_true(formatter.has_method("format_missing_production_inputs"), "需要能汇总生产链输入资源缺口")
+	if not formatter.has_method("format_missing_production_inputs"):
+		return
+
+	var step := {
+		"input": [
+			{"resource_id": "water", "amount_per_cycle": 4},
+			{"resource_id": "wood", "amount_per_cycle": 3}
+		]
+	}
+	var current_amounts := {"water": 1, "wood": 3}
+	var resource_names := {"water": "水", "wood": "木材"}
+
+	assert_eq(
+		formatter.format_missing_production_inputs(step, current_amounts, resource_names),
+		"缺少：水还差 3",
+		"生产暂停时应该告诉玩家具体缺哪种输入资源"
+	)
+
+
 func test_formats_building_completed_notification() -> void:
 	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
 	if not ResourceLoader.exists(FORMATTER_PATH):
