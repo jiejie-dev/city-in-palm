@@ -62,6 +62,57 @@ func get_build_placement_report(config_id: String, pos: Vector2i) -> Dictionary:
 	return report
 
 
+func find_recommended_build_position(
+	config_id: String,
+	preferred_pos: Vector2i = Vector2i(-1, -1),
+	max_radius: int = 12
+) -> Dictionary:
+	var config := BuildingDatabase.get_building_config(config_id)
+	if not config:
+		return {
+			"can_place": false,
+			"reason": "建筑配置不存在",
+			"tiles": [],
+			"blocked_tiles": [],
+			"config_id": config_id,
+			"building_name": config_id,
+		}
+	if not GridManager.has_grid_data():
+		return {
+			"can_place": false,
+			"reason": "地图尚未初始化",
+			"tiles": [],
+			"blocked_tiles": [],
+			"config_id": config_id,
+			"building_name": config.building_name,
+		}
+
+	var origin := preferred_pos
+	if origin.x < 0 or origin.y < 0:
+		origin = Vector2i(GridManager.grid_width / 2, GridManager.grid_height / 2)
+
+	for radius in range(maxi(0, max_radius) + 1):
+		for x in range(origin.x - radius, origin.x + radius + 1):
+			for y in range(origin.y - radius, origin.y + radius + 1):
+				if radius > 0 and abs(x - origin.x) != radius and abs(y - origin.y) != radius:
+					continue
+				var candidate := Vector2i(x, y)
+				var report := get_build_placement_report(config_id, candidate)
+				if bool(report.get("can_place", false)):
+					report["recommended_position"] = candidate
+					report["is_recommended"] = true
+					return report
+
+	return {
+		"can_place": false,
+		"reason": "附近没有可建造地块",
+		"tiles": [],
+		"blocked_tiles": [],
+		"config_id": config_id,
+		"building_name": config.building_name,
+	}
+
+
 ## 获取不可建造原因，供点击失败反馈使用
 func get_build_rejection_reason(config_id: String, pos: Vector2i) -> String:
 	var report := get_build_placement_report(config_id, pos)

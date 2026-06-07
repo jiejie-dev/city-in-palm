@@ -371,20 +371,29 @@ func _on_placement_feedback(data) -> void:
 	var grid_position: Vector2i = data.get("grid_position", Vector2i.ZERO)
 	var can_place_here := bool(data.get("can_place", false))
 	var reason: String = data.get("reason", "")
+	var recommended_position: Vector2i = data.get("recommended_grid_position", Vector2i(-1, -1))
+	var recommendation_text := ""
+	if recommended_position.x >= 0 and recommended_position.y >= 0:
+		recommendation_text = " | 推荐地块 %d,%d" % [
+			recommended_position.x,
+			recommended_position.y,
+		]
 
 	if can_place_here:
-		placement_hint_label.text = "%s 可建造 | 地块 %d,%d" % [
+		placement_hint_label.text = "%s 可建造 | 地块 %d,%d%s" % [
 			building_name,
 			grid_position.x,
 			grid_position.y,
+			recommendation_text,
 		]
 		placement_hint_label.modulate = Color(0.55, 1.0, 0.62)
 	else:
-		placement_hint_label.text = "%s 不可建造：%s | 地块 %d,%d" % [
+		placement_hint_label.text = "%s 不可建造：%s | 地块 %d,%d%s" % [
 			building_name,
 			reason if reason != "" else "请选择可建造地块",
 			grid_position.x,
 			grid_position.y,
+			recommendation_text,
 		]
 		placement_hint_label.modulate = Color(1.0, 0.48, 0.38)
 
@@ -509,12 +518,31 @@ func _update_tutorial_display() -> void:
 		row.modulate = Color(0.65, 0.9, 0.65) if done else Color(0.92, 0.92, 0.92)
 		objectives_list.add_child(row)
 
+	_sync_visible_build_panel_recommendation()
+
 
 ## 打开建造面板
 func _on_build_pressed() -> void:
 	var build_panel := get_node_or_null("../BuildPanel")
 	if build_panel:
-		build_panel.visible = not build_panel.visible
+		var should_show: bool = not build_panel.visible
+		if should_show:
+			_sync_build_panel_recommendation(build_panel)
+		build_panel.visible = should_show
+
+
+func _sync_visible_build_panel_recommendation() -> void:
+	var build_panel := get_node_or_null("../BuildPanel")
+	if build_panel and build_panel.visible:
+		_sync_build_panel_recommendation(build_panel)
+
+
+func _sync_build_panel_recommendation(build_panel: Node) -> void:
+	if build_panel and build_panel.has_method("set_recommended_building_id"):
+		build_panel.call(
+			"set_recommended_building_id",
+			_tutorial_objectives.get_current_target_building_id()
+		)
 
 
 ## 保存当前游戏

@@ -3,6 +3,7 @@ extends McpTestSuite
 
 const HUD_SCENE_PATH := "res://scenes/ui/hud.tscn"
 const BUILDING_INFO_SCENE_PATH := "res://scenes/ui/building_info_panel.tscn"
+const BUILD_PANEL_SCRIPT_PATH := "res://scripts/ui/build_panel.gd"
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
 const SAVE_SLOTS_SCENE_PATH := "res://scenes/ui/save_slots_panel.tscn"
 const SETTINGS_PANEL_SCENE_PATH := "res://scenes/ui/settings_panel.tscn"
@@ -82,6 +83,39 @@ func test_hud_objectives_panel_shows_stage_and_reward_guidance() -> void:
 	assert_true(hud_script.contains("reward_text"), "目标完成通知应包含奖励反馈")
 
 	hud.free()
+
+
+func test_build_panel_accepts_tutorial_recommendation() -> void:
+	var panel_script_text := FileAccess.get_file_as_string(BUILD_PANEL_SCRIPT_PATH)
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	var panel_script: Script = ResourceLoader.load(
+		BUILD_PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var panel = panel_script.new()
+	var house := BuildingData.new()
+	var farm := BuildingData.new()
+
+	house.id = "house"
+	house.building_name = "简易住宅"
+	farm.id = "farm"
+	farm.building_name = "农场"
+
+	assert_true(panel.has_method("set_recommended_building_id"), "建造面板需要接收当前目标推荐建筑")
+	assert_true(panel.has_method("_format_building_button_text"), "建造按钮文案需要标记推荐项")
+	assert_true(panel_script_text.contains("_select_recommended_building"), "建造面板打开后应自动选中推荐建筑")
+	assert_true(hud_script.contains("get_current_target_building_id"), "HUD 打开建造面板时应读取当前目标建筑")
+	assert_true(hud_script.contains("set_recommended_building_id"), "HUD 应把推荐建筑传给建造面板")
+	if not panel.has_method("set_recommended_building_id") or not panel.has_method("_format_building_button_text"):
+		panel.free()
+		return
+
+	panel.call("set_recommended_building_id", "house")
+	assert_true(panel.call("_format_building_button_text", house).contains("推荐"), "当前目标建筑按钮应显示推荐标记")
+	assert_eq(panel.call("_format_building_button_text", farm), "农场", "非推荐建筑不应被额外标记")
+
+	panel.free()
 
 
 func test_hud_notifications_use_owned_timer_nodes() -> void:
@@ -223,6 +257,34 @@ func test_hud_shows_building_placement_hint() -> void:
 	assert_true(events_script.contains("BUILDING_PLACEMENT_FEEDBACK"), "需要建造放置反馈事件")
 	assert_true(hud_script.contains("GameEvents.BUILDING_PLACEMENT_FEEDBACK"), "HUD 应订阅建造放置反馈")
 	assert_true(hud_script.contains("_on_placement_feedback"), "HUD 应集中更新放置提示")
+
+	hud.free()
+
+
+func test_hud_placement_hint_mentions_recommended_tile() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var hud := hud_scene.instantiate()
+	var placement_hint := hud.get_node_or_null("PlacementHintLabel") as Label
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(placement_hint != null, "HUD 需要显示推荐放置地块")
+	assert_true(hud_script.contains("recommended_grid_position"), "HUD 放置提示应读取推荐地块字段")
+	if placement_hint == null:
+		hud.free()
+		return
+
+	hud.call("_on_placement_feedback", {
+		"is_placing": true,
+		"building_name": "简易住宅",
+		"grid_position": Vector2i.ZERO,
+		"can_place": false,
+		"reason": "将鼠标移到地图上",
+		"recommended_grid_position": Vector2i(6, 6),
+	})
+
+	assert_true(placement_hint.visible, "放置中应显示 HUD 提示")
+	assert_true(placement_hint.text.contains("推荐地块"), "HUD 放置提示应包含推荐地块文案")
+	assert_true(placement_hint.text.contains("6,6"), "HUD 放置提示应显示推荐地块坐标")
 
 	hud.free()
 

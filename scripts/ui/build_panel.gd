@@ -6,6 +6,7 @@ var building_info: VBoxContainer = null
 var close_button: Button = null
 
 var selected_building: BuildingData = null
+var recommended_building_id := ""
 var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
@@ -19,6 +20,12 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+
+
+func set_recommended_building_id(building_id: String) -> void:
+	recommended_building_id = building_id
+	if is_inside_tree():
+		_populate_categories()
 
 
 ## 绑定场景节点，兼容唯一名称引用失效的运行时情况
@@ -51,9 +58,12 @@ func _populate_categories() -> void:
 		{"name": "特殊", "category": Constants.BuildingCategory.SPECIAL}
 	]
 
+	var recommended_building: BuildingData = null
+	var recommended_tab_index := -1
 	for cat_info in categories:
 		var tab := VBoxContainer.new()
 		tab.name = cat_info["name"]
+		var tab_index := category_tabs.get_child_count()
 		category_tabs.add_child(tab)
 
 		# 获取该分类的建筑
@@ -61,10 +71,45 @@ func _populate_categories() -> void:
 
 		for building in buildings:
 			var btn := Button.new()
-			btn.text = building.building_name
+			btn.text = _format_building_button_text(building)
 			btn.custom_minimum_size = Vector2(200, 40)
+			_apply_recommended_button_style(btn, building)
 			btn.pressed.connect(_on_building_selected.bind(building))
 			tab.add_child(btn)
+
+			if _is_recommended_building(building):
+				recommended_building = building
+				recommended_tab_index = tab_index
+
+	if recommended_building:
+		_select_recommended_building(recommended_building, recommended_tab_index)
+	elif selected_building:
+		_show_building_info(selected_building)
+
+
+func _format_building_button_text(building: BuildingData) -> String:
+	if _is_recommended_building(building):
+		return "%s (推荐)" % building.building_name
+	return building.building_name
+
+
+func _apply_recommended_button_style(button: Button, building: BuildingData) -> void:
+	if not _is_recommended_building(building):
+		return
+	button.tooltip_text = "当前目标推荐建造"
+	button.add_theme_color_override("font_color", Color(1.0, 0.88, 0.28))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.55))
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.96, 0.55))
+
+
+func _select_recommended_building(building: BuildingData, tab_index: int) -> void:
+	if category_tabs and tab_index >= 0:
+		category_tabs.current_tab = tab_index
+	_on_building_selected(building)
+
+
+func _is_recommended_building(building: BuildingData) -> bool:
+	return building != null and recommended_building_id != "" and building.id == recommended_building_id
 
 
 ## 选择建筑
@@ -90,6 +135,13 @@ func _show_building_info(building: BuildingData) -> void:
 	name_label.text = building.building_name
 	name_label.add_theme_font_size_override("font_size", 24)
 	building_info.add_child(name_label)
+
+	if _is_recommended_building(building):
+		var target_label := Label.new()
+		target_label.text = "当前目标推荐建造"
+		target_label.add_theme_font_size_override("font_size", 14)
+		target_label.modulate = Color(1.0, 0.88, 0.28)
+		building_info.add_child(target_label)
 
 	# 建筑描述
 	var desc_label := Label.new()

@@ -75,6 +75,28 @@ func test_exposes_stage_guidance_and_reward_feedback() -> void:
 	)
 
 
+func test_exposes_current_target_building_for_build_panel_guidance() -> void:
+	assert_true(ResourceLoader.exists(OBJECTIVES_PATH), "需要轻量新手目标追踪器")
+	if not ResourceLoader.exists(OBJECTIVES_PATH):
+		return
+
+	var objectives = ResourceLoader.load(
+		OBJECTIVES_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	).new()
+
+	assert_true(objectives.has_method("get_current_target_building_id"), "目标追踪器需要告诉建造面板当前推荐建筑")
+	if not objectives.has_method("get_current_target_building_id"):
+		return
+
+	assert_eq(objectives.get_current_target_building_id(), "house", "首个目标应推荐住宅")
+	objectives.mark_building_completed("house")
+	assert_eq(objectives.get_current_target_building_id(), "woodcutter", "住宅完成后应推荐伐木场")
+	objectives.mark_building_completed("woodcutter")
+	assert_eq(objectives.get_current_target_building_id(), "", "非建造目标不应继续推荐建筑")
+
+
 func test_ignores_unrelated_or_duplicate_progress() -> void:
 	assert_true(ResourceLoader.exists(OBJECTIVES_PATH), "需要轻量新手目标追踪器")
 	if not ResourceLoader.exists(OBJECTIVES_PATH):

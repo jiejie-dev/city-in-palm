@@ -62,6 +62,59 @@ func test_building_placer_exposes_current_hover_feedback() -> void:
 	placer.free()
 
 
+func test_building_manager_finds_recommended_build_position_near_center() -> void:
+	assert_true(BuildingManager.has_method("find_recommended_build_position"), "建筑管理器需要为放置引导提供推荐地块")
+	if not BuildingManager.has_method("find_recommended_build_position"):
+		return
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(12, 12)
+	BuildingManager.reset()
+
+	var report: Dictionary = BuildingManager.call(
+		"find_recommended_build_position",
+		"house",
+		Vector2i(6, 6),
+		4
+	)
+
+	assert_false(report.is_empty(), "起始区域应能找到推荐建造地块")
+	assert_true(report.get("can_place", false), "推荐地块必须可建造")
+	assert_eq(report.get("recommended_position", Vector2i.ZERO), Vector2i(6, 6), "中心可建时应优先推荐中心附近地块")
+	assert_true(report.get("tiles", []).has(Vector2i(6, 6)), "推荐报告应携带占地格，供地图高亮使用")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+
+
+func test_building_placer_shows_recommended_footprint_when_placement_starts() -> void:
+	var placer: Node3D = _create_placer()
+
+	assert_true(placer.has_method("_update_recommended_placement"), "放置器需要生成推荐地块高亮")
+	if not placer.has_method("_update_recommended_placement"):
+		placer.free()
+		return
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(12, 12)
+	BuildingManager.reset()
+
+	placer.call("start_placement", "house")
+	var feedback: Dictionary = placer.call("get_current_placement_feedback")
+	var recommendation_root := placer.get_node_or_null("RecommendedFootprintFeedback")
+
+	assert_eq(feedback.get("recommended_grid_position", Vector2i.ZERO), Vector2i(6, 6), "放置反馈应携带推荐地块")
+	assert_true(feedback.get("recommended_tiles", []).has(Vector2i(6, 6)), "放置反馈应携带推荐占地格")
+	assert_true(recommendation_root != null, "开始放置后地图上应生成推荐占地高亮")
+
+	placer.call("cancel_placement")
+	assert_true(placer.get_node_or_null("RecommendedFootprintFeedback") == null, "取消放置后应清理推荐地块高亮")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+	placer.free()
+
+
 func test_building_manager_reports_missing_resource_rejection() -> void:
 	assert_true(BuildingManager.has_method("get_build_rejection_reason"), "建筑管理器需要提供建造拒绝原因")
 	if not BuildingManager.has_method("get_build_rejection_reason"):

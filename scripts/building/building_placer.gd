@@ -15,11 +15,15 @@ var current_grid_position: Vector2i = Vector2i.ZERO
 var can_place: bool = false
 var current_placement_reason: String = ""
 var current_placement_report: Dictionary = {}
+var recommended_grid_position: Vector2i = Vector2i(-1, -1)
+var recommended_placement_report: Dictionary = {}
 
 # 引用
 var _camera: Camera3D
 var _footprint_feedback_root: Node3D = null
+var _recommended_feedback_root: Node3D = null
 var _last_footprint_key: String = ""
+var _last_recommended_key: String = ""
 var _last_feedback_key: String = ""
 
 
@@ -88,6 +92,7 @@ func start_placement(config_id: String) -> void:
 
 	# 创建预览对象
 	_create_preview_object()
+	_update_recommended_placement()
 	current_placement_reason = "选择位置放置 %s" % config.building_name
 	_publish_placement_feedback(get_current_placement_feedback())
 
@@ -101,12 +106,15 @@ func cancel_placement() -> void:
 	current_config = null
 	current_placement_reason = ""
 	current_placement_report = {}
+	recommended_grid_position = Vector2i(-1, -1)
+	recommended_placement_report = {}
 
 	# 销毁预览对象
 	if preview_object:
 		preview_object.queue_free()
 		preview_object = null
 	_clear_footprint_feedback()
+	_clear_recommended_footprint_feedback()
 	_publish_placement_feedback({"is_placing": false})
 
 	print("[BuildingPlacer] Placement cancelled")
@@ -179,6 +187,7 @@ func _update_preview_position() -> void:
 		current_placement_report = placement_report
 		current_placement_report["is_placing"] = true
 		current_placement_report["grid_position"] = current_grid_position
+		_add_recommendation_to_feedback(current_placement_report)
 
 		# 更新预览材质
 		_set_preview_material(valid_material if can_place else invalid_material)
@@ -200,7 +209,7 @@ func _set_preview_material(material: Material) -> void:
 
 
 func get_current_placement_feedback() -> Dictionary:
-	return {
+	var feedback := {
 		"is_placing": is_placing,
 		"grid_position": current_grid_position,
 		"can_place": can_place,
@@ -208,6 +217,37 @@ func get_current_placement_feedback() -> Dictionary:
 		"config_id": current_config_id,
 		"building_name": current_config.building_name if current_config else current_config_id,
 	}
+	_add_recommendation_to_feedback(feedback)
+	return feedback
+
+
+func _add_recommendation_to_feedback(feedback: Dictionary) -> void:
+	if recommended_placement_report.is_empty():
+		return
+	feedback["recommended_grid_position"] = recommended_grid_position
+	feedback["recommended_tiles"] = recommended_placement_report.get("tiles", [])
+	feedback["recommended_reason"] = recommended_placement_report.get("reason", "")
+
+
+func _update_recommended_placement() -> void:
+	_clear_recommended_footprint_feedback()
+	recommended_grid_position = Vector2i(-1, -1)
+	recommended_placement_report = {}
+	if current_config_id == "":
+		return
+
+	var preferred_pos := Vector2i(GridManager.grid_width / 2, GridManager.grid_height / 2)
+	var report: Dictionary = BuildingManager.find_recommended_build_position(
+		current_config_id,
+		preferred_pos,
+		12
+	)
+	if not bool(report.get("can_place", false)):
+		return
+
+	recommended_placement_report = report
+	recommended_grid_position = report.get("recommended_position", preferred_pos)
+	_update_recommended_footprint_feedback(report)
 
 
 func _update_footprint_feedback(report: Dictionary) -> void:
@@ -234,12 +274,40 @@ func _update_footprint_feedback(report: Dictionary) -> void:
 		_footprint_feedback_root.add_child(_create_footprint_tile(tile_pos, not blocked))
 
 
+func _update_recommended_footprint_feedback(report: Dictionary) -> void:
+	var tiles: Array = report.get("tiles", [])
+	var key := _get_recommended_footprint_key(report)
+	if key == _last_recommended_key:
+		return
+
+	_clear_recommended_footprint_feedback()
+	_last_recommended_key = key
+
+	if tiles.is_empty():
+		return
+
+	_recommended_feedback_root = Node3D.new()
+	_recommended_feedback_root.name = "RecommendedFootprintFeedback"
+	add_child(_recommended_feedback_root)
+
+	for tile_pos in tiles:
+		_recommended_feedback_root.add_child(_create_recommended_footprint_tile(_normalize_grid_position(tile_pos)))
+
+
 func _clear_footprint_feedback() -> void:
 	_last_footprint_key = ""
 	if _footprint_feedback_root and is_instance_valid(_footprint_feedback_root):
 		remove_child(_footprint_feedback_root)
 		_footprint_feedback_root.queue_free()
 	_footprint_feedback_root = null
+
+
+func _clear_recommended_footprint_feedback() -> void:
+	_last_recommended_key = ""
+	if _recommended_feedback_root and is_instance_valid(_recommended_feedback_root):
+		remove_child(_recommended_feedback_root)
+		_recommended_feedback_root.queue_free()
+	_recommended_feedback_root = null
 
 
 func _create_footprint_tile(grid_pos: Vector2i, valid: bool) -> MeshInstance3D:
@@ -261,6 +329,28 @@ func _create_footprint_tile(grid_pos: Vector2i, valid: bool) -> MeshInstance3D:
 	tile.position = Vector3(
 		world_pos.x + Constants.CELL_SIZE / 2.0,
 		0.08,
+		world_pos.z + Constants.CELL_SIZE / 2.0
+	)
+	return tile
+
+
+func _create_recommended_footprint_tile(grid_pos: Vector2i) -> MeshInstance3D:
+	var tile := MeshInstance3D.new()
+	tile.name = "RecommendedFootprintTile_%d_%d" % [grid_pos.x, grid_pos.y]
+
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(Constants.CELL_SIZE * 0.84, 0.06, Constants.CELL_SIZE * 0.84)
+	tile.mesh = mesh
+	tile.material_override = _create_footprint_material(Color(1.0, 0.78, 0.18, 0.42))
+
+	var world_pos := Vector3(
+		grid_pos.x * Constants.CELL_SIZE,
+		0.0,
+		grid_pos.y * Constants.CELL_SIZE
+	)
+	tile.position = Vector3(
+		world_pos.x + Constants.CELL_SIZE / 2.0,
+		0.13,
 		world_pos.z + Constants.CELL_SIZE / 2.0
 	)
 	return tile
@@ -294,13 +384,20 @@ func _get_footprint_key(report: Dictionary) -> String:
 	return ";".join(parts)
 
 
+func _get_recommended_footprint_key(report: Dictionary) -> String:
+	var parts: Array[String] = [str(report.get("recommended_position", Vector2i(-1, -1)))]
+	for tile_pos in report.get("tiles", []):
+		parts.append(str(tile_pos))
+	return ";".join(parts)
+
+
 func _publish_placement_feedback(report: Dictionary) -> void:
 	var key := "%s|%s|%s|%s|%s" % [
 		str(report.get("is_placing", false)),
 		str(report.get("grid_position", Vector2i.ZERO)),
 		str(report.get("can_place", false)),
 		report.get("reason", ""),
-		report.get("building_name", ""),
+		report.get("building_name", "") + str(report.get("recommended_grid_position", Vector2i(-1, -1))),
 	]
 	if key == _last_feedback_key:
 		return
@@ -347,7 +444,10 @@ func _place_building() -> void:
 			current_config = null
 			current_placement_reason = ""
 			current_placement_report = {}
+			recommended_grid_position = Vector2i(-1, -1)
+			recommended_placement_report = {}
 			_clear_footprint_feedback()
+			_clear_recommended_footprint_feedback()
 			_publish_placement_feedback({"is_placing": false})
 	else:
 		_publish_build_failed(BuildingManager.get_build_rejection_reason(current_config_id, current_grid_position))

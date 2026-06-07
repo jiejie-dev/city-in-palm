@@ -38,6 +38,8 @@ func _run() -> void:
 
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
+	_check(await _hud_build_panel_highlights_current_objective(game_scene), "建造面板高亮并选中当前目标建筑")
+	_check(await _placement_mode_shows_recommended_tile(game_scene), "放置模式显示推荐地块")
 	_check(await _hud_objectives_show_stage_and_reward(hud), "HUD 新手目标显示阶段与奖励反馈")
 	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
 	_check(await _building_info_demolish_requires_confirmation(game_scene), "建筑信息面板拆除前需要确认")
@@ -64,6 +66,65 @@ func _run() -> void:
 	_check(await _hud_return_main_menu_requires_confirmation(loaded_hud), "HUD 返回主菜单前需要确认")
 
 	_finish(loaded_scene)
+
+
+func _hud_build_panel_highlights_current_objective(game_scene: Node) -> bool:
+	if not game_scene:
+		return false
+
+	var hud := game_scene.get_node_or_null("HUD")
+	var build_panel := game_scene.get_node_or_null("BuildPanel")
+	if not hud or not build_panel:
+		return false
+
+	hud.call("_on_build_pressed")
+	await process_frame
+
+	var selected = build_panel.get("selected_building")
+	var recommended_id: String = build_panel.get("recommended_building_id")
+	var highlighted := _node_tree_contains_text(build_panel, "推荐")
+	var selected_house := false
+	if selected is Object:
+		selected_house = selected.get("id") == "house"
+	var showed_panel: bool = build_panel.visible
+
+	build_panel.visible = false
+	return showed_panel and recommended_id == "house" and highlighted and selected_house
+
+
+func _placement_mode_shows_recommended_tile(game_scene: Node) -> bool:
+	if not game_scene:
+		return false
+
+	var hud := game_scene.get_node_or_null("HUD")
+	var build_panel := game_scene.get_node_or_null("BuildPanel")
+	var placer := game_scene.get_node_or_null("BuildingPlacer")
+	if not hud or not build_panel or not placer:
+		return false
+
+	hud.call("_on_build_pressed")
+	await process_frame
+	build_panel.call("_on_build_pressed")
+	await process_frame
+
+	var placement_hint := hud.get_node_or_null("%PlacementHintLabel") as Label
+	var recommendation_root := placer.get_node_or_null("RecommendedFootprintFeedback")
+	var feedback: Dictionary = placer.call("get_current_placement_feedback")
+	var recommended_position: Vector2i = feedback.get("recommended_grid_position", Vector2i.ZERO)
+
+	var has_recommendation := (
+		bool(placer.get("is_placing"))
+		and recommendation_root != null
+		and recommended_position == Vector2i(50, 50)
+		and placement_hint != null
+		and placement_hint.visible
+		and placement_hint.text.contains("推荐地块")
+		and placement_hint.text.contains("50,50")
+	)
+
+	placer.call("cancel_placement")
+	await process_frame
+	return has_recommendation
 
 
 func _hud_save_slots_panel_can_save(hud: Node) -> bool:
@@ -139,7 +200,7 @@ func _hud_objectives_show_stage_and_reward(hud: Node) -> bool:
 		and reward_label.text == "奖励：解锁基础生产目标"
 	)
 
-	var instance = _building_manager.call("start_building", "house", Vector2i(44, 46))
+	var instance = _building_manager.call("start_building", "house", Vector2i(46, 46))
 	if not instance:
 		return false
 
@@ -331,6 +392,17 @@ func _hud_city_summary_mentions_city(hud: Node, city_name: String) -> bool:
 		return false
 	var city_summary := hud.get_node_or_null("%CitySummaryLabel") as Label
 	return city_summary != null and city_summary.text.contains(city_name)
+
+
+func _node_tree_contains_text(root_node: Node, text: String) -> bool:
+	if root_node is Button and root_node.text.contains(text):
+		return true
+	if root_node is Label and root_node.text.contains(text):
+		return true
+	for child in root_node.get_children():
+		if _node_tree_contains_text(child, text):
+			return true
+	return false
 
 
 func _read_save_file(save_id: String) -> Dictionary:

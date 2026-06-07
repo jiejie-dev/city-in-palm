@@ -22,6 +22,7 @@ func reset() -> void:
 			"stage_description": "住宅提供基础居住空间，是城市开始运转的第一步。",
 			"text": "建造一栋简易住宅",
 			"hint": "先建造一栋简易住宅",
+			"target_building_id": "house",
 			"reward_text": "奖励：解锁基础生产目标",
 			"completed": false,
 		},
@@ -31,6 +32,7 @@ func reset() -> void:
 			"stage_description": "伐木场会让城市获得第一条基础资源生产线。",
 			"text": "建造一座伐木场",
 			"hint": "接着建造伐木场，让木材循环跑起来",
+			"target_building_id": "woodcutter",
 			"reward_text": "奖励：开始稳定获取木材",
 			"completed": false,
 		},
@@ -140,6 +142,13 @@ func get_current_reward_text() -> String:
 	if not objective.is_empty():
 		return objective.get("reward_text", "")
 	return "奖励：新手引导已完成"
+
+
+func get_current_target_building_id() -> String:
+	var objective := _get_current_objective()
+	if not objective.is_empty():
+		return objective.get("target_building_id", "")
+	return ""
 
 
 func get_completed_count() -> int:
