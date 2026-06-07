@@ -171,11 +171,7 @@ func _update_preview_position() -> void:
 		current_grid_position = GridManager.world_to_grid(result.position)
 
 		# 对齐到网格中心
-		var world_pos := GridManager.grid_to_world(current_grid_position)
-		var size_value: int = current_config.size + 1
-		var cell_size: float = Constants.CELL_SIZE
-		world_pos.x += (size_value * cell_size) / 2.0 - cell_size / 2.0
-		world_pos.z += (size_value * cell_size) / 2.0 - cell_size / 2.0
+		var world_pos := GridManager.get_building_world_center(current_grid_position, current_config.size)
 
 		preview_object.position = world_pos
 		preview_object.visible = true
@@ -460,11 +456,7 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 		return
 
 	# 计算世界位置
-	var world_pos := GridManager.grid_to_world(instance.position)
-	var size_value: int = config.size + 1
-	var cell_size: float = Constants.CELL_SIZE
-	world_pos.x += (size_value * cell_size) / 2.0 - cell_size / 2.0
-	world_pos.z += (size_value * cell_size) / 2.0 - cell_size / 2.0
+	var world_pos := GridManager.get_building_world_center(instance.position, config.size)
 
 	var building_obj: Node3D
 

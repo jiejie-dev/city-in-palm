@@ -166,6 +166,18 @@ func grid_to_world(grid_pos: Vector2i) -> Vector3:
 	)
 
 
+## 获取建筑占地中心的世界坐标
+func get_building_world_center(grid_pos: Vector2i, size: Constants.BuildingSize) -> Vector3:
+	var world_pos := grid_to_world(grid_pos)
+	var size_value: int = size + 1
+	var half_extent := (size_value * Constants.CELL_SIZE) / 2.0
+	return Vector3(
+		world_pos.x + half_extent,
+		0.0,
+		world_pos.z + half_extent
+	)
+
+
 ## 检查是否可以在指定位置放置建筑
 func can_place_building(pos: Vector2i, size: Constants.BuildingSize) -> bool:
 	return bool(get_building_placement_report(pos, size).get("can_place", false))

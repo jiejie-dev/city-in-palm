@@ -90,3 +90,31 @@ func test_building_placement_report_exposes_footprint_and_blocked_reason() -> vo
 	assert_eq(report.get("reason", ""), "地形不可建造", "不可建造原因应面向玩家")
 
 	grid_manager.free()
+
+
+func test_building_world_center_matches_footprint_center() -> void:
+	var grid_manager_script: Script = ResourceLoader.load(
+		GRID_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var grid_manager: Node = grid_manager_script.new()
+
+	assert_true(
+		grid_manager.has_method("get_building_world_center"),
+		"网格管理器需要统一计算建筑世界中心"
+	)
+	if not grid_manager.has_method("get_building_world_center"):
+		grid_manager.free()
+		return
+
+	var grid_position := Vector2i(3, 4)
+	var center: Vector3 = grid_manager.call(
+		"get_building_world_center",
+		grid_position,
+		Constants.BuildingSize.MEDIUM
+	)
+
+	assert_eq(center, Vector3(40.0, 0.0, 50.0), "2x2 建筑中心应位于四个占地格的几何中心")
+
+	grid_manager.free()
