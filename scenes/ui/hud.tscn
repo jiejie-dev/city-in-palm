@@ -159,6 +159,14 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "0/4"
 
+[node name="ObjectiveStageLabel" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_font_sizes/font_size = 14
+text = "阶段 1：安顿居民"
+autowrap_mode = 3
+
 [node name="HintLabel" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -166,6 +174,15 @@ custom_minimum_size = Vector2(296, 0)
 theme_override_font_sizes/font_size = 13
 text = "先建造一栋简易住宅"
 autowrap_mode = 3
+
+[node name="ObjectiveRewardLabel" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(296, 0)
+theme_override_font_sizes/font_size = 12
+text = "奖励：解锁基础生产目标"
+autowrap_mode = 3
+modulate = Color(0.95, 0.88, 0.55, 1)
 
 [node name="ObjectivesList" type="VBoxContainer" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true

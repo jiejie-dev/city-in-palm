@@ -22,7 +22,9 @@ var settings_panel: Control = null
 var notification_panel: VBoxContainer = null
 var production_list: VBoxContainer = null
 var objectives_progress_label: Label = null
+var objective_stage_label: Label = null
 var objectives_hint_label: Label = null
+var objective_reward_label: Label = null
 var objectives_list: VBoxContainer = null
 var placement_hint_label: Label = null
 
@@ -143,8 +145,12 @@ func _bind_nodes() -> void:
 		production_list = get_node_or_null("ProductionPanel/MarginContainer/VBoxContainer/ProductionList") as VBoxContainer
 	if not objectives_progress_label:
 		objectives_progress_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/Header/ProgressLabel") as Label
+	if not objective_stage_label:
+		objective_stage_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/ObjectiveStageLabel") as Label
 	if not objectives_hint_label:
 		objectives_hint_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/HintLabel") as Label
+	if not objective_reward_label:
+		objective_reward_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/ObjectiveRewardLabel") as Label
 	if not objectives_list:
 		objectives_list = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList") as VBoxContainer
 	if not placement_hint_label:
@@ -465,7 +471,11 @@ func _handle_tutorial_completion(completed: Dictionary) -> void:
 	if completed.is_empty():
 		return
 	_update_tutorial_display()
-	show_notification("目标完成：%s" % completed.get("text", "新手目标"))
+	var reward_text: String = completed.get("reward_text", "")
+	if reward_text != "":
+		show_notification("目标完成：%s\n%s" % [completed.get("text", "新手目标"), reward_text])
+	else:
+		show_notification("目标完成：%s" % completed.get("text", "新手目标"))
 
 
 func _update_tutorial_display() -> void:
@@ -478,8 +488,12 @@ func _update_tutorial_display() -> void:
 			_tutorial_objectives.get_completed_count(),
 			_tutorial_objectives.get_total_count(),
 		]
+	if objective_stage_label:
+		objective_stage_label.text = _tutorial_objectives.get_current_stage_title()
 	if objectives_hint_label:
-		objectives_hint_label.text = _tutorial_objectives.get_current_hint()
+		objectives_hint_label.text = _tutorial_objectives.get_current_stage_description() + "\n下一步：" + _tutorial_objectives.get_current_hint()
+	if objective_reward_label:
+		objective_reward_label.text = _tutorial_objectives.get_current_reward_text()
 
 	for child in objectives_list.get_children():
 		objectives_list.remove_child(child)

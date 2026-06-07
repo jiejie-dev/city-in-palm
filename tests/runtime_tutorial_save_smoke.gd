@@ -38,6 +38,7 @@ func _run() -> void:
 
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
+	_check(await _hud_objectives_show_stage_and_reward(hud), "HUD 新手目标显示阶段与奖励反馈")
 	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
 	_check(await _building_info_demolish_requires_confirmation(game_scene), "建筑信息面板拆除前需要确认")
 	_check(_hud_save_slots_panel_can_save(hud), "HUD 存档槽面板可以保存到手动槽")
@@ -121,6 +122,40 @@ func _hud_placement_feedback_updates_hint(hud: Node) -> bool:
 	var hid_after_stop := placement_hint.visible == false
 
 	return showed_reason and hid_after_stop
+
+
+func _hud_objectives_show_stage_and_reward(hud: Node) -> bool:
+	if not hud or not _event_system or not _building_manager:
+		return false
+
+	var stage_label := hud.get_node_or_null("%ObjectiveStageLabel") as Label
+	var reward_label := hud.get_node_or_null("%ObjectiveRewardLabel") as Label
+	var notification_panel := hud.get_node_or_null("NotificationPanel")
+	if not stage_label or not reward_label or not notification_panel:
+		return false
+
+	var initial_guidance := (
+		stage_label.text == "阶段 1：安顿居民"
+		and reward_label.text == "奖励：解锁基础生产目标"
+	)
+
+	var instance = _building_manager.call("start_building", "house", Vector2i(44, 46))
+	if not instance:
+		return false
+
+	_event_system.call("publish", GameEvents.BUILDING_COMPLETED, instance)
+	await process_frame
+
+	var notification_mentions_reward := false
+	for child in notification_panel.get_children():
+		if child is Label and child.text.contains("奖励：解锁基础生产目标"):
+			notification_mentions_reward = true
+			break
+
+	var advanced_stage := stage_label.text == "阶段 2：建立木材循环"
+	_building_manager.call("demolish_building", instance.id)
+
+	return initial_guidance and notification_mentions_reward and advanced_stage
 
 
 func _building_info_demolish_requires_confirmation(game_scene: Node) -> bool:

@@ -42,6 +42,39 @@ func test_tracks_v01_onboarding_objectives_from_events() -> void:
 	assert_true(objectives.is_all_completed(), "四个目标都完成后应进入完成状态")
 
 
+func test_exposes_stage_guidance_and_reward_feedback() -> void:
+	assert_true(ResourceLoader.exists(OBJECTIVES_PATH), "需要轻量新手目标追踪器")
+	if not ResourceLoader.exists(OBJECTIVES_PATH):
+		return
+
+	var objectives = ResourceLoader.load(
+		OBJECTIVES_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	).new()
+
+	assert_true(objectives.has_method("get_current_stage_title"), "目标追踪器需要提供当前阶段标题")
+	assert_true(objectives.has_method("get_current_stage_description"), "目标追踪器需要提供当前阶段说明")
+	assert_true(objectives.has_method("get_current_reward_text"), "目标追踪器需要提供当前目标奖励提示")
+	if (
+		not objectives.has_method("get_current_stage_title")
+		or not objectives.has_method("get_current_stage_description")
+		or not objectives.has_method("get_current_reward_text")
+	):
+		return
+
+	assert_eq(objectives.get_current_stage_title(), "阶段 1：安顿居民", "首个阶段应清楚说明当前方向")
+	assert_eq(objectives.get_current_reward_text(), "奖励：解锁基础生产目标", "面板应提前告诉玩家完成收益")
+
+	var completed: Dictionary = objectives.mark_building_completed("house")
+	assert_eq(completed.get("reward_text", ""), "奖励：解锁基础生产目标", "完成目标结果应携带奖励反馈")
+	assert_eq(objectives.get_current_stage_title(), "阶段 2：建立木材循环", "完成住宅后应推进到下一阶段")
+	assert_true(
+		objectives.get_current_stage_description().contains("伐木场"),
+		"阶段说明应告诉玩家为什么要做下一件事"
+	)
+
+
 func test_ignores_unrelated_or_duplicate_progress() -> void:
 	assert_true(ResourceLoader.exists(OBJECTIVES_PATH), "需要轻量新手目标追踪器")
 	if not ResourceLoader.exists(OBJECTIVES_PATH):

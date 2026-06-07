@@ -70,6 +70,20 @@ func test_hud_exposes_tutorial_state_for_save_system() -> void:
 	assert_true(hud_script.contains("_tutorial_objectives.to_dict()"), "HUD 存档数据应来自新手目标追踪器")
 
 
+func test_hud_objectives_panel_shows_stage_and_reward_guidance() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var hud := hud_scene.instantiate()
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(hud.get_node_or_null("%ObjectiveStageLabel") != null, "新手目标面板需要当前阶段标题")
+	assert_true(hud.get_node_or_null("%ObjectiveRewardLabel") != null, "新手目标面板需要奖励提示")
+	assert_true(hud_script.contains("get_current_stage_title"), "HUD 应显示当前阶段标题")
+	assert_true(hud_script.contains("get_current_reward_text"), "HUD 应显示当前目标奖励")
+	assert_true(hud_script.contains("reward_text"), "目标完成通知应包含奖励反馈")
+
+	hud.free()
+
+
 func test_hud_notifications_use_owned_timer_nodes() -> void:
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
