@@ -4,6 +4,8 @@ extends Node3D
 @export var cell_size: float = Constants.CELL_SIZE
 @export var show_grid_lines: bool = true
 @export var show_terrain_colors: bool = true
+@export var grid_line_width: float = 0.08
+@export var grid_line_height: float = 0.05
 
 # 地形颜色
 var terrain_colors: Dictionary = {
@@ -133,13 +135,12 @@ func _add_tile_to_mesh(surface_tool: SurfaceTool, x: int, y: int, tile: GridTile
 
 ## 创建网格线
 func _create_grid_lines() -> void:
-	var immediate_mesh := ImmediateMesh.new()
+	var surface_tool := SurfaceTool.new()
 	var mesh_instance := MeshInstance3D.new()
 	_grid_lines_instance = mesh_instance
 
-	immediate_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	var line_color := Color(0.3, 0.3, 0.3, 0.5)
 	var render_distance := 50
 	var center_x := GridManager.grid_width / 2
 	var center_y := GridManager.grid_height / 2
@@ -148,42 +149,68 @@ func _create_grid_lines() -> void:
 	for y in range(maxi(0, center_y - render_distance), mini(GridManager.grid_height, center_y + render_distance) + 1):
 		var start := Vector3(
 			maxi(0, center_x - render_distance) * cell_size,
-			0.01,
+			grid_line_height,
 			y * cell_size
 		)
 		var end := Vector3(
 			mini(GridManager.grid_width, center_x + render_distance) * cell_size,
-			0.01,
+			grid_line_height,
 			y * cell_size
 		)
-		immediate_mesh.surface_add_vertex(start)
-		immediate_mesh.surface_add_vertex(end)
+		_add_grid_line_strip(surface_tool, start, end)
 
 	# 垂直线
 	for x in range(maxi(0, center_x - render_distance), mini(GridManager.grid_width, center_x + render_distance) + 1):
 		var start := Vector3(
 			x * cell_size,
-			0.01,
+			grid_line_height,
 			maxi(0, center_y - render_distance) * cell_size
 		)
 		var end := Vector3(
 			x * cell_size,
-			0.01,
+			grid_line_height,
 			mini(GridManager.grid_height, center_y + render_distance) * cell_size
 		)
-		immediate_mesh.surface_add_vertex(start)
-		immediate_mesh.surface_add_vertex(end)
+		_add_grid_line_strip(surface_tool, start, end)
 
-	immediate_mesh.surface_end()
-
-	mesh_instance.mesh = immediate_mesh
-
-	var material := StandardMaterial3D.new()
-	material.albedo_color = line_color
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh_instance.material_override = material
-
+	mesh_instance.mesh = surface_tool.commit()
+	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh_instance.material_override = _create_grid_line_material()
 	add_child(mesh_instance)
+
+
+func _add_grid_line_strip(surface_tool: SurfaceTool, start: Vector3, end: Vector3) -> void:
+	var direction := end - start
+	if direction.length_squared() <= 0.0:
+		return
+
+	var half_width := maxf(grid_line_width, 0.01) * 0.5
+	var offset := Vector3(-direction.z, 0.0, direction.x).normalized() * half_width
+	var corner_a := start - offset
+	var corner_b := end - offset
+	var corner_c := end + offset
+	var corner_d := start + offset
+
+	_add_grid_line_vertex(surface_tool, corner_a)
+	_add_grid_line_vertex(surface_tool, corner_b)
+	_add_grid_line_vertex(surface_tool, corner_c)
+	_add_grid_line_vertex(surface_tool, corner_a)
+	_add_grid_line_vertex(surface_tool, corner_c)
+	_add_grid_line_vertex(surface_tool, corner_d)
+
+
+func _add_grid_line_vertex(surface_tool: SurfaceTool, position: Vector3) -> void:
+	surface_tool.set_color(Color(0.3, 0.3, 0.3, 0.55))
+	surface_tool.add_vertex(position)
+
+
+func _create_grid_line_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.3, 0.3, 0.3, 0.55)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
 
 
 func _clear_grid_visualization() -> void:
