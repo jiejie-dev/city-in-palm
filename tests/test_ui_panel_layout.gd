@@ -27,6 +27,19 @@ func test_right_side_panels_stack_without_overlap() -> void:
 	building_info.free()
 
 
+func test_building_info_panel_exposes_management_controls() -> void:
+	var building_info_scene: PackedScene = load(BUILDING_INFO_SCENE_PATH)
+	var building_info := building_info_scene.instantiate() as Control
+	var panel_script := FileAccess.get_file_as_string("res://scripts/ui/building_info_panel.gd")
+
+	assert_true(building_info.get_node_or_null("%ManagementSummaryLabel") != null, "建筑信息面板需要管理摘要标签")
+	assert_true(building_info.get_node_or_null("%DemolishConfirmDialog") != null, "建筑拆除前需要确认弹窗")
+	assert_true(panel_script.contains("_format_management_summary"), "建筑信息面板应集中格式化状态/产能摘要")
+	assert_true(panel_script.contains("_confirm_demolish"), "确认后才应执行拆除")
+
+	building_info.free()
+
+
 func test_hud_exposes_visible_save_button() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()

@@ -3,11 +3,13 @@ extends PanelContainer
 
 var name_label: Label = null
 var level_label: Label = null
+var management_summary_label: Label = null
 var status_label: Label = null
 var progress_bar: ProgressBar = null
 var production_label: Label = null
 var upgrade_button: Button = null
 var demolish_button: Button = null
+var demolish_confirm_dialog: ConfirmationDialog = null
 var close_button: Button = null
 
 var current_instance: BuildingInstance = null
@@ -25,6 +27,8 @@ func _ready() -> void:
 		upgrade_button.pressed.connect(_on_upgrade)
 	if demolish_button and not demolish_button.pressed.is_connected(_on_demolish):
 		demolish_button.pressed.connect(_on_demolish)
+	if demolish_confirm_dialog and not demolish_confirm_dialog.confirmed.is_connected(_confirm_demolish):
+		demolish_confirm_dialog.confirmed.connect(_confirm_demolish)
 	EventSystem.subscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
 
 
@@ -48,6 +52,8 @@ func _bind_nodes() -> void:
 		name_label = get_node_or_null("MarginContainer/VBoxContainer/Header/NameLabel") as Label
 	if not level_label:
 		level_label = get_node_or_null("MarginContainer/VBoxContainer/LevelLabel") as Label
+	if not management_summary_label:
+		management_summary_label = get_node_or_null("MarginContainer/VBoxContainer/ManagementSummaryLabel") as Label
 	if not status_label:
 		status_label = get_node_or_null("MarginContainer/VBoxContainer/StatusLabel") as Label
 	if not progress_bar:
@@ -58,6 +64,8 @@ func _bind_nodes() -> void:
 		upgrade_button = get_node_or_null("MarginContainer/VBoxContainer/ButtonBar/UpgradeButton") as Button
 	if not demolish_button:
 		demolish_button = get_node_or_null("MarginContainer/VBoxContainer/ButtonBar/DemolishButton") as Button
+	if not demolish_confirm_dialog:
+		demolish_confirm_dialog = get_node_or_null("DemolishConfirmDialog") as ConfirmationDialog
 	if not close_button:
 		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
 
@@ -84,7 +92,7 @@ func _update_display() -> void:
 		status_label.text = _format_building_status(current_instance)
 	_update_progress_bar(current_instance, null)
 
-	var config := BuildingDatabase.get_building_config(current_instance.config_id)
+	var config := _get_building_config(current_instance.config_id)
 	if not config:
 		return
 	if not name_label or not level_label or not status_label or not production_label:
@@ -92,6 +100,8 @@ func _update_display() -> void:
 
 	name_label.text = config.building_name
 	level_label.text = "等级: %d / %d" % [current_instance.level, config.max_level]
+	if management_summary_label:
+		management_summary_label.text = _format_management_summary(current_instance)
 
 	# 状态
 	status_label.text = _format_building_status(current_instance)
@@ -155,6 +165,16 @@ func _format_building_status(instance: BuildingInstance) -> String:
 	return "运行中"
 
 
+func _format_management_summary(instance: BuildingInstance) -> String:
+	var config := _get_building_config(instance.config_id)
+	var max_workers := config.max_workers if config else _get_configured_max_workers(instance.config_id)
+	var worker_text := "无" if max_workers <= 0 else "%d/%d" % [instance.current_workers, max_workers]
+	return "工人: %s | 效率: %d%%" % [
+		worker_text,
+		roundi(instance.efficiency * 100.0),
+	]
+
+
 func _get_resource_names_from_step(step: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
 	var output: Array = step.get("output", [])
@@ -174,6 +194,32 @@ func _get_resource_display_name(resource_id: String) -> String:
 	return resource_id
 
 
+func _get_building_config(config_id: String) -> BuildingData:
+	var config := BuildingDatabase.get_building_config(config_id)
+	if config:
+		return config
+
+	var resource_path := "res://resources/buildings/%s.tres" % config_id
+	if ResourceLoader.exists(resource_path):
+		var resource = load(resource_path)
+		if resource is BuildingData:
+			return resource
+	return null
+
+
+func _get_configured_max_workers(config_id: String) -> int:
+	var resource_path := "res://resources/buildings/%s.tres" % config_id
+	if not FileAccess.file_exists(resource_path):
+		return 0
+
+	var file_text := FileAccess.get_file_as_string(resource_path)
+	for line in file_text.split("\n"):
+		var stripped := line.strip_edges()
+		if stripped.begins_with("max_workers = "):
+			return stripped.trim_prefix("max_workers = ").to_int()
+	return 0
+
+
 ## 关闭
 func _on_close() -> void:
 	current_instance = null
@@ -189,7 +235,28 @@ func _on_upgrade() -> void:
 
 ## 拆除
 func _on_demolish() -> void:
+	_show_demolish_confirmation()
+
+
+func _show_demolish_confirmation() -> void:
 	if current_instance:
-		BuildingManager.demolish_building(current_instance.id)
-		current_instance = null
-		hide()
+		_bind_nodes()
+		if demolish_confirm_dialog:
+			var config := _get_building_config(current_instance.config_id)
+			var building_name := config.building_name if config else current_instance.config_id
+			demolish_confirm_dialog.dialog_text = "拆除 %s 将返还部分建造资源，是否继续？" % building_name
+			demolish_confirm_dialog.popup_centered()
+		else:
+			_confirm_demolish()
+
+
+func _confirm_demolish() -> void:
+	if not current_instance:
+		return
+
+	if demolish_confirm_dialog:
+		demolish_confirm_dialog.hide()
+
+	BuildingManager.demolish_building(current_instance.id)
+	current_instance = null
+	hide()

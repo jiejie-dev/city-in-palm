@@ -7,6 +7,7 @@ var _save_system: Node
 var _game_manager: Node
 var _settings_manager: Node
 var _event_system: Node
+var _building_manager: Node
 
 
 func _init() -> void:
@@ -20,10 +21,12 @@ func _run() -> void:
 	_game_manager = root.get_node_or_null("GameManager")
 	_settings_manager = root.get_node_or_null("SettingsManager")
 	_event_system = root.get_node_or_null("EventSystem")
+	_building_manager = root.get_node_or_null("BuildingManager")
 	_check(_save_system != null, "找到 SaveSystem")
 	_check(_game_manager != null, "找到 GameManager")
 	_check(_settings_manager != null, "找到 SettingsManager")
 	_check(_event_system != null, "找到 EventSystem")
+	_check(_building_manager != null, "找到 BuildingManager")
 	if _failed:
 		_finish(null)
 		return
@@ -36,6 +39,7 @@ func _run() -> void:
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
 	_check(_hud_placement_feedback_updates_hint(hud), "HUD 显示建造放置反馈")
+	_check(await _building_info_demolish_requires_confirmation(game_scene), "建筑信息面板拆除前需要确认")
 	_check(_hud_save_slots_panel_can_save(hud), "HUD 存档槽面板可以保存到手动槽")
 	_check(await _hud_system_menu_can_pause_and_resume(hud), "HUD 系统菜单可以暂停并继续游戏")
 	_check(_hud_settings_panel_can_update_settings(hud), "HUD 设置面板可以更新并应用本地设置")
@@ -117,6 +121,49 @@ func _hud_placement_feedback_updates_hint(hud: Node) -> bool:
 	var hid_after_stop := placement_hint.visible == false
 
 	return showed_reason and hid_after_stop
+
+
+func _building_info_demolish_requires_confirmation(game_scene: Node) -> bool:
+	if not game_scene or not _building_manager:
+		return false
+
+	var panel := game_scene.get_node_or_null("BuildingInfoPanel")
+	if not panel:
+		return false
+
+	var instance = _building_manager.call("start_building", "house", Vector2i(46, 46))
+	if not instance:
+		return false
+
+	panel.call("_on_building_selected", instance)
+	await process_frame
+
+	var demolish_button := panel.get_node_or_null("%DemolishButton") as Button
+	var confirm_dialog := panel.get_node_or_null("%DemolishConfirmDialog") as ConfirmationDialog
+	if not demolish_button or not confirm_dialog:
+		return false
+
+	var building_count_before: int = _building_manager.call("get_building_count")
+	demolish_button.pressed.emit()
+	await process_frame
+
+	var asked_for_confirmation: bool = confirm_dialog.visible
+	var still_exists_before_confirm: bool = _building_manager.call("get_building", instance.id) != null
+	var count_unchanged: bool = int(_building_manager.call("get_building_count")) == building_count_before
+
+	confirm_dialog.emit_signal("confirmed")
+	await process_frame
+
+	var removed_after_confirm: bool = _building_manager.call("get_building", instance.id) == null
+	var panel_hidden: bool = panel.visible == false
+
+	return (
+		asked_for_confirmation
+		and still_exists_before_confirm
+		and count_unchanged
+		and removed_after_confirm
+		and panel_hidden
+	)
 
 
 func _slot_list_mentions(slot_list: Node, text: String) -> bool:
