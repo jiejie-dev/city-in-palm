@@ -38,6 +38,7 @@ func _update_construction_visual() -> void:
 func _on_building_completed(data) -> void:
 	if data is BuildingInstance and data.id == instance.id:
 		is_under_construction = false
+		_restore_opaque_materials()
 		print("[BuildingObject] Construction completed: %s" % name)
 
 
@@ -51,6 +52,25 @@ func _exit_tree() -> void:
 	# 取消事件订阅
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_UPGRADED, _on_building_upgraded)
+
+
+## 建造完成后恢复建筑为不透明材质
+func _restore_opaque_materials() -> void:
+	var building_root := get_parent()
+	if building_root:
+		_set_node_opaque(building_root)
+
+
+func _set_node_opaque(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mesh := node as MeshInstance3D
+		if mesh.material_override is StandardMaterial3D:
+			var material := mesh.material_override as StandardMaterial3D
+			material.albedo_color.a = 1.0
+			material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+
+	for child in node.get_children():
+		_set_node_opaque(child)
 
 
 ## 点击建筑时调用
