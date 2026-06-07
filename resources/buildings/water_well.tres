@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "water_well"
+building_name = "水井"
+description = "稳定供给城市基础用水的小型设施"
+category = 4
+size = 0
+build_time = 6.0
+required_city_level = 1
+max_workers = 2
+maintenance_cost = 6.0
+build_cost = [{"amount": 20, "resource_id": "wood"}, {"amount": 20, "resource_id": "stone"}]
+output_resources = [{"amount_per_cycle": 12, "resource_id": "water"}]

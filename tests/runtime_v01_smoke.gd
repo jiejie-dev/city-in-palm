@@ -56,7 +56,7 @@ func _run() -> void:
 	var wood_after_production: int = _resource_manager.call("get_resource_amount", ResourceData.Ids.WOOD)
 	var food_after_production: int = _resource_manager.call("get_resource_amount", ResourceData.Ids.FOOD)
 	_check_eq(wood_after_production, wood_after_cost + 10, "伐木生产链产出木材")
-	_check_eq(food_after_production, food_before_production + 15, "农场生产链产出食物")
+	_check_eq(food_after_production, food_before_production + 15, "农场生产链产出粮食")
 
 	_check(_save_system.call("save_game", SAVE_ID), "可以保存游戏")
 
@@ -69,7 +69,7 @@ func _run() -> void:
 
 	_check_eq(_building_manager.call("get_building_count"), 3, "读档后恢复建筑数量")
 	_check_eq(_resource_manager.call("get_resource_amount", ResourceData.Ids.WOOD), wood_after_production, "读档后恢复木材数量")
-	_check_eq(_resource_manager.call("get_resource_amount", ResourceData.Ids.FOOD), food_after_production, "读档后恢复食物数量")
+	_check_eq(_resource_manager.call("get_resource_amount", ResourceData.Ids.FOOD), food_after_production, "读档后恢复粮食数量")
 
 	_check(_building_manager.call("demolish_building", saved_farm_id), "可以拆除建筑")
 	var can_rebuild_farm: bool = _building_manager.call("can_build", "farm", farm_position)

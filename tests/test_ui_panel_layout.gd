@@ -64,9 +64,9 @@ func test_hud_resource_bar_includes_all_v01_resources() -> void:
 	assert_true(hud_script.contains("ResourceData.Ids.GOLD"), "资源栏需要显示金币")
 	assert_true(hud_script.contains("ResourceData.Ids.WOOD"), "资源栏需要显示木材")
 	assert_true(hud_script.contains("ResourceData.Ids.STONE"), "资源栏需要显示石材")
-	assert_true(hud_script.contains("ResourceData.Ids.FOOD"), "资源栏需要显示食物")
+	assert_true(hud_script.contains("ResourceData.Ids.FOOD"), "资源栏需要显示粮食")
 	assert_true(hud_script.contains("ResourceData.Ids.WATER"), "资源栏需要显示水资源")
-	assert_true(hud_script.contains("ResourceData.Ids.ENERGY"), "资源栏需要显示能源")
+	assert_true(hud_script.contains("ResourceData.Ids.ENERGY"), "资源栏需要显示电力")
 	assert_true(hud_script.contains("\"水资源\""), "资源栏文案需要包含水资源")
 
 

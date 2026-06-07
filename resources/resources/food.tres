@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "food"
-display_name = "食物"
-description = "维持人口的基本需求"
+display_name = "粮食"
+description = "农场产出的基础口粮，维持人口并作为食品加工原料"
 type = 0
 base_price = 3.0
 min_price = 0.9

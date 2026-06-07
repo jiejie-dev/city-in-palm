@@ -89,9 +89,9 @@ func _hud_resource_bar_shows_v01_resources(hud: Node) -> bool:
 		_node_tree_contains_text(resource_bar, "金币")
 		and _node_tree_contains_text(resource_bar, "木材")
 		and _node_tree_contains_text(resource_bar, "石材")
-		and _node_tree_contains_text(resource_bar, "食物")
+		and _node_tree_contains_text(resource_bar, "粮食")
 		and _node_tree_contains_text(resource_bar, "水资源")
-		and _node_tree_contains_text(resource_bar, "能源")
+		and _node_tree_contains_text(resource_bar, "电力")
 	)
 
 
@@ -299,7 +299,7 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 		and chain.is_paused
 		and text.contains("暂停")
 		and text.contains("缺少：水资源还差 4")
-		and text.contains("+15 食物/8秒")
+		and text.contains("+15 粮食/8秒")
 	)
 	var shows_missing_inputs_in_hud: bool = (
 		production_list != null

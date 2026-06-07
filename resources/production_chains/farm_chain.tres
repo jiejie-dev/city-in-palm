@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "farm_chain"
 chain_name = "粮食生产"
-description = "种植作物产出食物"
+description = "种植作物产出粮食"
 steps = [{
 "step_name": "种植",
 "building_id": "farm",

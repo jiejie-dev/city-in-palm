@@ -182,7 +182,7 @@ func _update_resource_display() -> void:
 		ResourceManager.get_resource_amount(ResourceData.Ids.ENERGY)
 	]
 
-	var resource_names := ["金币", "木材", "石材", "食物", "水资源", "能源"]
+	var resource_names := ["金币", "木材", "石材", "粮食", "水资源", "电力"]
 
 	# 人口显示
 	var pop_hbox := HBoxContainer.new()

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "power_plant"
+building_name = "发电厂"
+description = "为建筑运营提供电力的基础设施"
+category = 4
+size = 1
+build_time = 15.0
+required_city_level = 1
+max_workers = 6
+maintenance_cost = 25.0
+build_cost = [{"amount": 60, "resource_id": "wood"}, {"amount": 50, "resource_id": "stone"}, {"amount": 10, "resource_id": "iron_ore"}]
+output_resources = [{"amount_per_cycle": 10, "resource_id": "energy"}]

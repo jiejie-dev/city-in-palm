@@ -226,6 +226,6 @@ func test_paused_production_label_shows_missing_input_details() -> void:
 	var text: String = panel.call("_format_paused_production_label", "农场", chain_config, chain)
 	assert_true(text.contains("暂停"), "暂停生产文案应保留暂停状态")
 	assert_true(text.contains("缺少：水资源还差 4"), "暂停生产文案应显示具体输入资源缺口，当前为：%s" % text)
-	assert_true(text.contains("+15 食物/8秒"), "暂停生产文案仍应显示恢复后产出，当前为：%s" % text)
+	assert_true(text.contains("+15 粮食/8秒"), "暂停生产文案仍应显示恢复后产出，当前为：%s" % text)
 
 	panel.free()

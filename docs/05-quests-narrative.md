@@ -98,7 +98,7 @@ var main_quests_act_1: Array[Dictionary] = [
 				"type": ObjectiveType.RESOURCE,
 				"target_id": "food",
 				"quantity": 100,
-				"description": "食物储量达到100"
+				"description": "粮食储量达到100"
 			}
 		],
 		"rewards": {

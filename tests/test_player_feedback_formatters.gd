@@ -84,11 +84,11 @@ func test_formats_paused_production_summary() -> void:
 		"output": [{"resource_id": "food", "amount_per_cycle": 15}],
 		"production_time": 8.0
 	}
-	var resource_names := {"food": "食物"}
+	var resource_names := {"food": "粮食"}
 
 	assert_eq(
 		formatter.format_production_line("农场", "粮食生产", 0.25, true, step, 1.0, resource_names),
-		"农场：粮食生产 暂停 - 资源不足 | +15 食物/8秒",
+		"农场：粮食生产 暂停 - 资源不足 | +15 粮食/8秒",
 		"暂停生产时应该直接说明资源不足"
 	)
 

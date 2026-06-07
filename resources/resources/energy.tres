@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = "energy"
-display_name = "能源"
-description = "驱动工业生产和城市设施的动力来源"
+display_name = "电力"
+description = "建筑运营所需的基础供给；Phase 1 暂以资源形式存储"
 type = 0
 base_price = 8.0
 min_price = 2.4

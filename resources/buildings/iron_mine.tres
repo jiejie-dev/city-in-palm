@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "iron_mine"
+building_name = "铁矿场"
+description = "开采铁矿石的基础采矿建筑"
+category = 2
+size = 0
+build_time = 12.0
+required_city_level = 1
+max_workers = 5
+maintenance_cost = 18.0
+build_cost = [{"amount": 45, "resource_id": "wood"}, {"amount": 35, "resource_id": "stone"}]
+output_resources = [{"amount_per_cycle": 6, "resource_id": "iron_ore"}]

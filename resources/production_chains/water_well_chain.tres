@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "water_well_chain"
+chain_name = "取水生产"
+description = "从地下水源产出基础用水"
+steps = [{
+"step_name": "取水",
+"building_id": "water_well",
+"input": [],
+"output": [{"amount_per_cycle": 12, "resource_id": "water"}],
+"production_time": 6.0,
+"base_efficiency": 1.0
+}]
