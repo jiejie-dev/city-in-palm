@@ -48,6 +48,43 @@ func test_reports_whether_grid_data_is_initialized() -> void:
 	grid_manager.free()
 
 
+func test_initialize_grid_uses_documented_initial_size() -> void:
+	var grid_manager_script: Script = ResourceLoader.load(
+		GRID_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var grid_manager: Node = grid_manager_script.new()
+
+	grid_manager.call("initialize_grid_with_size", 8, 8)
+	grid_manager.call("initialize_grid")
+
+	assert_eq(grid_manager.get("grid_width"), Constants.INITIAL_GRID_SIZE, "默认初始化应使用文档定义的初始地图宽度")
+	assert_eq(grid_manager.get("grid_height"), Constants.INITIAL_GRID_SIZE, "默认初始化应使用文档定义的初始地图高度")
+	assert_true(grid_manager.call("is_valid_position", Constants.INITIAL_GRID_SIZE - 1, Constants.INITIAL_GRID_SIZE - 1), "初始地图右下角应在边界内")
+	assert_false(grid_manager.call("is_valid_position", Constants.INITIAL_GRID_SIZE, Constants.INITIAL_GRID_SIZE), "初始地图边界外一格应无效")
+
+	grid_manager.free()
+
+
+func test_grid_size_is_clamped_to_documented_bounds() -> void:
+	var grid_manager_script: Script = ResourceLoader.load(
+		GRID_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var grid_manager: Node = grid_manager_script.new()
+
+	grid_manager.call("initialize_grid_with_size", 0, Constants.MAX_GRID_SIZE + 20)
+
+	assert_eq(grid_manager.get("grid_width"), 1, "网格宽度不能小于 1")
+	assert_eq(grid_manager.get("grid_height"), Constants.MAX_GRID_SIZE, "网格高度不能超过文档定义的最大地图大小")
+	assert_true(grid_manager.call("is_valid_position", 0, Constants.MAX_GRID_SIZE - 1), "夹紧后的最大高度边界内应有效")
+	assert_false(grid_manager.call("is_valid_position", 0, Constants.MAX_GRID_SIZE), "夹紧后的最大高度边界外应无效")
+
+	grid_manager.free()
+
+
 func test_building_placement_report_exposes_footprint_and_blocked_reason() -> void:
 	var grid_manager_script: Script = ResourceLoader.load(
 		GRID_MANAGER_PATH,

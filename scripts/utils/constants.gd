@@ -3,6 +3,7 @@ class_name Constants
 
 # 网格系统
 const CELL_SIZE: float = 10.0           ## 每个格子的尺寸(米)
+const MIN_GRID_SIZE: int = 1            ## 最小地图边长
 const INITIAL_GRID_SIZE: int = 100      ## 初始地图大小
 const MAX_GRID_SIZE: int = 500          ## 最大地图大小
 

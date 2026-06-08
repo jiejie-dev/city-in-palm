@@ -23,13 +23,14 @@ var _utility_source_positions_by_building: Dictionary = {}  # building_id -> [{p
 
 ## 初始化网格
 func initialize_grid() -> void:
-	initialize_grid_with_size(grid_width, grid_height)
+	initialize_grid_with_size(Constants.INITIAL_GRID_SIZE, Constants.INITIAL_GRID_SIZE)
 
 
 ## 初始化指定大小的网格
 func initialize_grid_with_size(width: int, height: int) -> void:
-	grid_width = width
-	grid_height = height
+	var clamped_size := _clamp_grid_size(width, height)
+	grid_width = clamped_size.x
+	grid_height = clamped_size.y
 	_building_positions.clear()
 	_building_sizes.clear()
 	_utility_sources_by_position.clear()
@@ -37,18 +38,25 @@ func initialize_grid_with_size(width: int, height: int) -> void:
 
 	# 初始化网格数组
 	_grid.clear()
-	_grid.resize(width)
+	_grid.resize(grid_width)
 
-	for x in range(width):
+	for x in range(grid_width):
 		_grid[x] = []
-		_grid[x].resize(height)
-		for y in range(height):
+		_grid[x].resize(grid_height)
+		for y in range(grid_height):
 			_grid[x][y] = TileDataScript.create(Vector2i(x, y), Constants.TileType.PLAIN)
 
 	# 生成地形
 	_generate_terrain()
 
-	print("[GridManager] Grid initialized: %dx%d" % [width, height])
+	print("[GridManager] Grid initialized: %dx%d" % [grid_width, grid_height])
+
+
+func _clamp_grid_size(width: int, height: int) -> Vector2i:
+	return Vector2i(
+		clampi(width, Constants.MIN_GRID_SIZE, Constants.MAX_GRID_SIZE),
+		clampi(height, Constants.MIN_GRID_SIZE, Constants.MAX_GRID_SIZE)
+	)
 
 
 ## 检查网格数据是否已初始化
