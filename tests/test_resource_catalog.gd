@@ -98,6 +98,21 @@ const PRODUCTION_BUILDING_IDS := [
 	"aircraft_factory",
 ]
 
+const BASIC_LOOP_BUILDING_IDS := [
+	"woodcutter",
+	"quarry",
+	"water_well",
+]
+const BASIC_LOOP_DIRT_ROAD_TILES := 10
+const BASIC_LOOP_MIN_SURPLUS := {
+	ResourceData.Ids.WOOD: 80,
+	ResourceData.Ids.STONE: 50,
+}
+const STARTING_RESOURCE_CONSTANT_NAMES := {
+	ResourceData.Ids.WOOD: "WOOD",
+	ResourceData.Ids.STONE: "STONE",
+}
+
 
 func suite_name() -> String:
 	return "resource_catalog"
@@ -183,6 +198,25 @@ func test_phase_one_food_and_energy_labels_are_specific() -> void:
 	assert_true(hud_script.contains("\"电力\""), "HUD 资源栏需要显示电力")
 
 
+func test_starting_resources_cover_basic_production_loop_with_surplus() -> void:
+	var building_configs := _load_configs("res://resources/buildings/")
+	var loop_costs := _calculate_basic_loop_costs(building_configs)
+	var starting_resources := _read_starting_resource_amounts()
+
+	for resource_id in BASIC_LOOP_MIN_SURPLUS:
+		var starting_amount: int = starting_resources.get(resource_id, 0)
+		var required_amount: int = loop_costs.get(resource_id, 0) + BASIC_LOOP_MIN_SURPLUS[resource_id]
+		assert_true(
+			starting_amount >= required_amount,
+			"初始%s需要覆盖基础闭环成本 %d 并保留至少 %d，当前为 %d" % [
+				_get_resource_display_name(resource_id),
+				loop_costs.get(resource_id, 0),
+				BASIC_LOOP_MIN_SURPLUS[resource_id],
+				starting_amount,
+			]
+		)
+
+
 func test_building_catalog_uses_city_service_categories_and_subcategories() -> void:
 	var constants_script := FileAccess.get_file_as_string("res://scripts/utils/constants.gd")
 	var building_data_script := FileAccess.get_file_as_string("res://scripts/building/building_data.gd")
@@ -252,6 +286,52 @@ func _collect_production_outputs() -> Dictionary:
 					var resource_id: String = item.get("resource_id", "")
 					if resource_id != "":
 						result[resource_id] = true
+
+	return result
+
+
+func _calculate_basic_loop_costs(building_configs: Dictionary) -> Dictionary:
+	var costs := {}
+	_add_build_costs(costs, building_configs.get("dirt_road"), BASIC_LOOP_DIRT_ROAD_TILES)
+	for building_id in BASIC_LOOP_BUILDING_IDS:
+		_add_build_costs(costs, building_configs.get(building_id), 1)
+	return costs
+
+
+func _add_build_costs(costs: Dictionary, config, multiplier: int) -> void:
+	assert_true(config is BuildingData, "基础闭环建筑配置需要存在")
+	if not config is BuildingData:
+		return
+
+	for item in (config as BuildingData).build_cost:
+		var resource_id: String = item.get("resource_id", "")
+		var amount: int = item.get("amount", 0) * multiplier
+		costs[resource_id] = costs.get(resource_id, 0) + amount
+
+
+func _get_resource_display_name(resource_id: String) -> String:
+	var resource: ResourceData = load("res://resources/resources/%s.tres" % resource_id)
+	if resource != null:
+		return resource.display_name
+	return resource_id
+
+
+func _read_starting_resource_amounts() -> Dictionary:
+	var result := {}
+	var resource_manager_script := FileAccess.get_file_as_string("res://scripts/economy/resource_manager.gd")
+
+	for resource_id in STARTING_RESOURCE_CONSTANT_NAMES:
+		var constant_name: String = STARTING_RESOURCE_CONSTANT_NAMES[resource_id]
+		var regex := RegEx.new()
+		var error := regex.compile(
+			"add_resource\\(ResourceData\\.Ids\\.%s,\\s*(\\d+)\\)" % constant_name
+		)
+		assert_eq(error, OK, "初始资源正则应能编译：%s" % resource_id)
+
+		var match_result := regex.search(resource_manager_script)
+		assert_true(match_result != null, "ResourceManager 需要配置初始资源：%s" % resource_id)
+		if match_result != null:
+			result[resource_id] = int(match_result.get_string(1))
 
 	return result
 

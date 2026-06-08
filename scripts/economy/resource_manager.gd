@@ -48,8 +48,9 @@ func _load_resource_configs() -> void:
 
 ## 添加初始资源
 func _add_starting_resources() -> void:
-	add_resource(ResourceData.Ids.WOOD, 100)
-	add_resource(ResourceData.Ids.STONE, 50)
+	# 覆盖 10 段土路、伐木场、采石场和水井后，仍保留一轮扩建余量。
+	add_resource(ResourceData.Ids.WOOD, 200)
+	add_resource(ResourceData.Ids.STONE, 120)
 	add_resource(ResourceData.Ids.FOOD, 200)
 	add_resource(ResourceData.Ids.WATER, 100)
 	add_resource(ResourceData.Ids.ENERGY, 50)
