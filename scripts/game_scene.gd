@@ -219,6 +219,33 @@ func _handle_shortcuts(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
 		SaveSystem.load_game("quicksave")
 
+	if event is InputEventKey and event.pressed and event.keycode == KEY_H:
+		_cycle_debug_overlay()
+
+
+func _cycle_debug_overlay() -> void:
+	if not grid_visualizer or not grid_visualizer.has_method("cycle_debug_overlay_mode"):
+		return
+	var mode: String = grid_visualizer.call("cycle_debug_overlay_mode")
+	if hud and hud.has_method("show_notification"):
+		hud.call("show_notification", "资源热力图：%s" % _format_debug_overlay_mode(mode), 2.0)
+
+
+func _format_debug_overlay_mode(mode: String) -> String:
+	match mode:
+		"terrain":
+			return "地形"
+		"forest":
+			return "森林"
+		"stone":
+			return "石材"
+		"groundwater":
+			return "地下水"
+		"iron_ore":
+			return "铁矿"
+		_:
+			return "关闭"
+
 
 func start_bulldozer_mode() -> void:
 	if build_panel:

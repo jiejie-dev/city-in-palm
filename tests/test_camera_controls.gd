@@ -73,3 +73,11 @@ func test_camera_controls_read_sensitivity_from_settings_manager() -> void:
 	assert_true(game_scene_script_text.contains("get_camera_drag_sensitivity"), "相机拖动灵敏度应来自设置")
 	assert_true(game_scene_script_text.contains("get_camera_zoom_speed"), "相机缩放速度应来自设置")
 	assert_true(game_scene_script_text.contains('get_node_or_null("SettingsManager")'), "相机应通过 SettingsManager 读取本地设置")
+
+
+func test_game_scene_exposes_debug_overlay_shortcut() -> void:
+	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+
+	assert_true(game_scene_script.contains("KEY_H"), "游戏场景需要使用 H 键切换调试热力图")
+	assert_true(game_scene_script.contains("_cycle_debug_overlay"), "游戏场景需要把快捷键委托给调试热力图切换函数")
+	assert_true(game_scene_script.contains("cycle_debug_overlay_mode"), "游戏场景需要调用 GridVisualizer 的循环模式接口")
