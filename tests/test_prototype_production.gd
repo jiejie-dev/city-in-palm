@@ -228,6 +228,13 @@ func test_environmental_outputs_only_block_after_threshold() -> void:
 
 
 func test_production_status_report_includes_map_efficiency_multiplier() -> void:
+	assert_true(
+		GridManager != null and GridManager.has_method("get_extraction_efficiency"),
+		"地图效率测试需要可用的 GridManager 采集倍率接口"
+	)
+	if GridManager == null or not GridManager.has_method("get_extraction_efficiency"):
+		return
+
 	var production_manager_script: Script = ResourceLoader.load(
 		PRODUCTION_MANAGER_PATH,
 		"",

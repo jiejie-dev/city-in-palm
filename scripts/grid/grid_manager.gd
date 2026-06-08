@@ -2,6 +2,7 @@ extends Node
 ## 网格管理器 - 管理整个游戏地图的网格系统
 
 const TileDataScript = preload("res://scripts/grid/tile_data.gd")
+const MapDefinitionScript = preload("res://scripts/map/map_definition.gd")
 const DEFAULT_MAP_PATH := "res://resources/maps/default_map.tres"
 const EXTRACTION_LAYER_BY_BUILDING_ID := {
 	"woodcutter": "forest",
@@ -23,7 +24,7 @@ var water_density: float = 0.12
 var seed_value: int = 0
 
 var current_map_id: String = "default_map"
-var current_map_definition: MapDefinition
+var current_map_definition: Resource
 var _resource_layers: Dictionary = {}  # layer_id -> Array[Array[float]]
 
 # 网格数据
@@ -124,7 +125,7 @@ func _ensure_map_definition() -> void:
 	if current_map_definition:
 		return
 	var loaded = load(DEFAULT_MAP_PATH)
-	if loaded is MapDefinition:
+	if loaded != null and loaded.get_script() == MapDefinitionScript:
 		current_map_definition = loaded
 		current_map_id = current_map_definition.id
 		if seed_value == 0:
@@ -132,7 +133,7 @@ func _ensure_map_definition() -> void:
 		return
 
 	push_warning("[GridManager] Default map definition missing, using built-in fallback")
-	current_map_definition = MapDefinition.new()
+	current_map_definition = MapDefinitionScript.new()
 	current_map_id = current_map_definition.id
 	if seed_value == 0:
 		seed_value = current_map_definition.default_seed
@@ -141,7 +142,7 @@ func _ensure_map_definition() -> void:
 func _apply_map_definition_profile() -> void:
 	if not current_map_definition:
 		return
-	var terrain_profile := current_map_definition.terrain_profile
+	var terrain_profile: Dictionary = current_map_definition.terrain_profile
 	forest_density = float(terrain_profile.get("forest_density", forest_density))
 	mountain_density = float(terrain_profile.get("mountain_density", mountain_density))
 	water_density = float(terrain_profile.get("water_density", water_density))

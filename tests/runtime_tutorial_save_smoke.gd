@@ -44,9 +44,12 @@ func _run() -> void:
 	root.add_child(game_scene)
 	current_scene = game_scene
 	await process_frame
+	await process_frame
 	_prepare_test_road_network()
 
 	var hud := game_scene.get_node_or_null("HUD")
+	if hud and hud.has_method("_update_resource_display"):
+		hud.call("_update_resource_display")
 	_check(hud != null, "游戏场景包含 HUD")
 	_check(_hud_resource_bar_shows_v01_resources(hud), "HUD 资源栏显示 v0.1 主要资源")
 	_check(await _hud_build_panel_highlights_current_objective(game_scene), "建造面板高亮并选中当前目标建筑")
@@ -86,7 +89,7 @@ func _run() -> void:
 func _hud_resource_bar_shows_v01_resources(hud: Node) -> bool:
 	if not hud:
 		return false
-	var resource_bar := hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/ResourceBar")
+	var resource_bar := hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityMetricsPill/MarginContainer/ResourceBar")
 	if not resource_bar:
 		return false
 	return (

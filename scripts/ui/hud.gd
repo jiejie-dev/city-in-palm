@@ -589,6 +589,7 @@ func _sync_build_panel_recommendation(build_panel: Node) -> void:
 func _on_category_tool_pressed(category: int) -> void:
 	var build_panel := get_node_or_null("../BuildPanel")
 	if build_panel and build_panel.has_method("open_category"):
+		_sync_build_panel_recommendation(build_panel)
 		build_panel.call("open_category", category)
 
 

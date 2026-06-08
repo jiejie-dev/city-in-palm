@@ -55,7 +55,7 @@ func open_category(category: int) -> void:
 	visible = true
 	selected_building = null
 	_current_category_filter = category
-	_populate_categories(false, category)
+	_populate_categories(recommended_building_id != "", category)
 	if category_tabs and category_tabs.get_child_count() > 0:
 		category_tabs.current_tab = 0
 
@@ -80,7 +80,7 @@ func _populate_categories(select_recommended: bool = true, category_filter: int 
 		child.queue_free()
 
 	if category_filter >= 0:
-		_populate_filtered_category(category_filter)
+		_populate_filtered_category(category_filter, select_recommended)
 		return
 
 	var recommended_building: BuildingData = null
@@ -127,10 +127,20 @@ func _populate_categories(select_recommended: bool = true, category_filter: int 
 		_select_recommended_building(recommended_building, recommended_tab_index)
 
 
-func _populate_filtered_category(category: int) -> void:
+func _populate_filtered_category(category: int, select_recommended: bool = false) -> void:
+	var recommended_building: BuildingData = null
+	var recommended_tab_index := -1
 	var subcategories := get_subcategories_for_category(category)
 	if subcategories.is_empty():
-		_add_category_building_tab("全部", BuildingDatabase.get_buildings_by_category(category))
+		var recommended := _add_category_building_tab(
+			"全部",
+			BuildingDatabase.get_buildings_by_category(category)
+		)
+		if recommended.has("building"):
+			recommended_building = recommended["building"]
+			recommended_tab_index = recommended["tab_index"]
+		if select_recommended and recommended_building:
+			_select_recommended_building(recommended_building, recommended_tab_index)
 		return
 
 	var added_tab := false
@@ -138,21 +148,33 @@ func _populate_filtered_category(category: int) -> void:
 		var buildings := BuildingDatabase.get_buildings_by_category_and_subcategory(category, subcategory)
 		if buildings.is_empty():
 			continue
-		_add_category_building_tab(subcategory, buildings)
+		var recommended := _add_category_building_tab(subcategory, buildings)
+		if recommended.has("building"):
+			recommended_building = recommended["building"]
+			recommended_tab_index = recommended["tab_index"]
 		added_tab = true
 
 	if not added_tab:
-		_add_category_building_tab("全部", BuildingDatabase.get_buildings_by_category(category))
+		var recommended := _add_category_building_tab(
+			"全部",
+			BuildingDatabase.get_buildings_by_category(category)
+		)
+		if recommended.has("building"):
+			recommended_building = recommended["building"]
+			recommended_tab_index = recommended["tab_index"]
+
+	if select_recommended and recommended_building:
+		_select_recommended_building(recommended_building, recommended_tab_index)
 
 
-func _add_category_building_tab(tab_name: String, buildings: Array) -> void:
+func _add_category_building_tab(tab_name: String, buildings: Array) -> Dictionary:
 	if not category_tabs:
-		return
+		return {}
 	var tab := VBoxContainer.new()
 	tab.name = tab_name
 	tab.add_theme_constant_override("separation", 8)
 	category_tabs.add_child(tab)
-	_add_building_buttons(tab, buildings, category_tabs.get_child_count() - 1)
+	return _add_building_buttons(tab, buildings, category_tabs.get_child_count() - 1)
 
 
 func _select_category_tab(category: int) -> void:
