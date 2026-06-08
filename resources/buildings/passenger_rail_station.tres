@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "passenger_rail_station"
+building_name = "客运火车站"
+description = "连接城市与区域人口流动的客运铁路设施"
+category = 1
+size = 2
+subcategory = "客运铁路"
+build_time = 34.0
+required_city_level = 5
+required_technologies = ["rail_transport"]
+max_workers = 18
+maintenance_cost = 65.0
+build_cost = [{"amount": 180, "resource_id": "steel"}, {"amount": 120, "resource_id": "concrete"}]
+input_resources = [{"amount_per_cycle": 8, "resource_id": "energy"}]

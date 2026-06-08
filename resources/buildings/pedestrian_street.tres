@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pedestrian_street"
+building_name = "步行街"
+description = "面向商业街区和慢行组织的特殊道路"
+category = 0
+size = 0
+subcategory = "特殊道路"
+build_time = 3.0
+required_city_level = 1
+required_technologies = ["traffic_engineering"]
+max_workers = 0
+maintenance_cost = 4.0
+build_cost = [{"amount": 4, "resource_id": "stone"}, {"amount": 2, "resource_id": "lumber"}]

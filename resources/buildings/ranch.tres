@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ranch"
+building_name = "牧场"
+description = "提供畜牧产出的低污染农业建筑"
+category = 5
+size = 1
+subcategory = "畜牧"
+build_time = 12.0
+required_city_level = 2
+max_workers = 6
+maintenance_cost = 12.0
+build_cost = [{"amount": 55, "resource_id": "wood"}, {"amount": 20, "resource_id": "stone"}]
+input_resources = [{"amount_per_cycle": 3, "resource_id": "water"}]
+output_resources = [{"amount_per_cycle": 8, "resource_id": "food"}]

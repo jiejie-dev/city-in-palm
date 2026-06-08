@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "story_site"
+building_name = "剧情建筑"
+description = "由剧情目标或特殊任务解锁的城市建筑"
+category = 13
+size = 1
+subcategory = "剧情建筑"
+build_time = 36.0
+required_city_level = 5
+max_workers = 6
+maintenance_cost = 44.0
+effect_radius = 7.0
+effect_type = "story"
+build_cost = [{"amount": 120, "resource_id": "wood"}, {"amount": 120, "resource_id": "stone"}, {"amount": 40, "resource_id": "gold"}]

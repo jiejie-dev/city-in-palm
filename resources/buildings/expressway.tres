@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "expressway"
+building_name = "快速路"
+description = "用于远距离交通的高容量道路，不直接服务普通建筑"
+category = 0
+size = 0
+subcategory = "快速路"
+build_time = 5.0
+required_city_level = 8
+max_workers = 0
+maintenance_cost = 8.0
+build_cost = [{"amount": 12, "resource_id": "concrete"}, {"amount": 4, "resource_id": "steel"}]

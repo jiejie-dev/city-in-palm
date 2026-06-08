@@ -58,17 +58,40 @@ const DOCUMENTED_BUILDING_IDS := [
 	"dirt_road",
 	"stone_road",
 	"asphalt_road",
+	"six_lane_road",
+	"expressway",
+	"pedestrian_street",
+	"bus_stop",
+	"passenger_rail_station",
+	"cargo_rail_terminal",
+	"harbor",
+	"airport",
+	"transport_hub",
 	"power_pole",
 	"underground_cable",
 	"water_pipe",
+	"water_purification_plant",
 	"wastewater_outlet",
 	"wastewater_treatment_plant",
 	"advanced_wastewater_treatment_plant",
 	"warehouse",
 	"logistics_center",
+	"freight_station",
+	"distribution_center",
 	"city_hall",
 	"research_lab",
 	"landmark",
+	"pollution_control_station",
+	"ranch",
+	"greenhouse",
+	"emergency_center",
+	"public_health_center",
+	"waste_management_center",
+	"administrative_service_center",
+	"plaza",
+	"cultural_center",
+	"monument",
+	"story_site",
 ]
 
 const PRODUCTION_BUILDING_IDS := [
@@ -111,6 +134,29 @@ const BASIC_LOOP_MIN_SURPLUS := {
 const STARTING_RESOURCE_CONSTANT_NAMES := {
 	ResourceData.Ids.WOOD: "WOOD",
 	ResourceData.Ids.STONE: "STONE",
+}
+const DOCUMENTED_CATEGORY_SUBCATEGORIES := {
+	Constants.BuildingCategory.ROAD: ["小型道路", "中型道路", "大型道路", "快速路", "特殊道路"],
+	Constants.BuildingCategory.TRANSPORTATION: ["公交", "客运铁路", "货运铁路", "港口", "机场", "枢纽"],
+	Constants.BuildingCategory.RESIDENTIAL: ["低密住宅", "中密住宅", "高密住宅", "高级住宅"],
+	Constants.BuildingCategory.COMMERCIAL: ["零售", "市场", "商场", "交易中心"],
+	Constants.BuildingCategory.INDUSTRIAL: ["资源采集", "加工制造", "高级制造", "污染控制"],
+	Constants.BuildingCategory.AGRICULTURE: ["农场", "畜牧", "渔业", "温室", "农业加工"],
+	Constants.BuildingCategory.HEALTHCARE: ["诊所", "医院", "急救中心", "公共卫生"],
+	Constants.BuildingCategory.EDUCATION: ["小学", "中学", "大学", "研究所"],
+	Constants.BuildingCategory.CIVIC: ["行政", "警察", "消防", "垃圾处理", "行政服务"],
+	Constants.BuildingCategory.WATER: ["取水", "净水", "排污", "污水处理", "独立管线"],
+	Constants.BuildingCategory.POWER: ["火力发电", "水力发电", "天然气发电", "风力发电", "太阳能发电", "地热发电", "核能发电", "输配电与储能"],
+	Constants.BuildingCategory.LOGISTICS: ["仓库", "物流中心", "货运站", "配送中心"],
+	Constants.BuildingCategory.PARKS: ["公园", "体育馆", "广场", "文化设施"],
+	Constants.BuildingCategory.SPECIAL: ["地标", "纪念建筑", "剧情建筑"],
+}
+const DOCUMENTED_ROAD_LEVELS := {
+	"小型道路": 1,
+	"中型道路": 3,
+	"大型道路": 6,
+	"快速路": 8,
+	"特殊道路": 1,
 }
 
 
@@ -221,6 +267,7 @@ func test_building_catalog_uses_city_service_categories_and_subcategories() -> v
 	var constants_script := FileAccess.get_file_as_string("res://scripts/utils/constants.gd")
 	var building_data_script := FileAccess.get_file_as_string("res://scripts/building/building_data.gd")
 	var building_configs := _load_configs("res://resources/buildings/")
+	var build_panel_script := FileAccess.get_file_as_string("res://scripts/ui/build_panel.gd")
 
 	for category_name in [
 		"ROAD",
@@ -241,6 +288,27 @@ func test_building_catalog_uses_city_service_categories_and_subcategories() -> v
 		assert_true(constants_script.contains(category_name), "Constants.BuildingCategory 需要包含新分类：%s" % category_name)
 
 	assert_true(building_data_script.contains("subcategory"), "BuildingData 需要支持二级分类字段")
+	for category in DOCUMENTED_CATEGORY_SUBCATEGORIES:
+		for subcategory in DOCUMENTED_CATEGORY_SUBCATEGORIES[category]:
+			if _build_panel_has_static_subcategories(category):
+				assert_true(
+					build_panel_script.contains("\"%s\"" % subcategory),
+					"建造面板需要包含文档二级分类：%s" % subcategory
+				)
+			assert_true(
+				_has_building_in_subcategory(building_configs, category, subcategory),
+				"文档二级分类需要至少一个建筑配置：%s" % subcategory
+			)
+
+	for road_subcategory in DOCUMENTED_ROAD_LEVELS:
+		assert_true(
+			_has_road_at_documented_level(building_configs, road_subcategory, DOCUMENTED_ROAD_LEVELS[road_subcategory]),
+			"道路等级需要按文档解锁：%s 城市等级%d" % [
+				road_subcategory,
+				DOCUMENTED_ROAD_LEVELS[road_subcategory],
+			]
+		)
+
 	_assert_building_category(building_configs, "dirt_road", 0, "小型道路")
 	_assert_building_category(building_configs, "farm", 5, "农场")
 	_assert_building_category(building_configs, "water_well", 9, "取水")
@@ -364,3 +432,39 @@ func _assert_building_category(
 	var config: BuildingData = building_configs[building_id]
 	assert_eq(int(config.category), expected_category, "建筑一级分类不正确：%s" % building_id)
 	assert_eq(String(config.get("subcategory")), expected_subcategory, "建筑二级分类不正确：%s" % building_id)
+
+
+func _has_building_in_subcategory(building_configs: Dictionary, category: int, subcategory: String) -> bool:
+	for config in building_configs.values():
+		if int(config.category) == category and String(config.get("subcategory")) == subcategory:
+			return true
+	return false
+
+
+func _build_panel_has_static_subcategories(category: int) -> bool:
+	return [
+		Constants.BuildingCategory.ROAD,
+		Constants.BuildingCategory.TRANSPORTATION,
+		Constants.BuildingCategory.INDUSTRIAL,
+		Constants.BuildingCategory.AGRICULTURE,
+		Constants.BuildingCategory.CIVIC,
+		Constants.BuildingCategory.WATER,
+		Constants.BuildingCategory.POWER,
+		Constants.BuildingCategory.LOGISTICS,
+		Constants.BuildingCategory.PARKS,
+	].has(category)
+
+
+func _has_road_at_documented_level(
+	building_configs: Dictionary,
+	subcategory: String,
+	required_city_level: int
+) -> bool:
+	for config in building_configs.values():
+		if (
+			int(config.category) == Constants.BuildingCategory.ROAD
+			and String(config.get("subcategory")) == subcategory
+			and int(config.required_city_level) == required_city_level
+		):
+			return true
+	return false

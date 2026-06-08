@@ -194,17 +194,17 @@ func get_subcategories_for_category(category: int) -> Array:
 		Constants.BuildingCategory.ROAD:
 			return ["小型道路", "中型道路", "大型道路", "快速路", "特殊道路"]
 		Constants.BuildingCategory.TRANSPORTATION:
-			return ["公共交通", "铁路", "港口", "航空", "综合枢纽"]
+			return ["公交", "客运铁路", "货运铁路", "港口", "机场", "枢纽"]
 		Constants.BuildingCategory.INDUSTRIAL:
 			return ["资源采集", "加工制造", "高级制造", "污染控制"]
 		Constants.BuildingCategory.AGRICULTURE:
 			return ["农场", "畜牧", "渔业", "温室", "农业加工"]
 		Constants.BuildingCategory.CIVIC:
-			return ["行政", "警察", "消防", "垃圾处理"]
+			return ["行政", "警察", "消防", "垃圾处理", "行政服务"]
 		Constants.BuildingCategory.LOGISTICS:
-			return ["仓储", "配送", "货运站", "资源中转"]
+			return ["仓库", "物流中心", "货运站", "配送中心"]
 		Constants.BuildingCategory.PARKS:
-			return ["公园", "广场", "体育", "文化娱乐"]
+			return ["公园", "体育馆", "广场", "文化设施"]
 		_:
 			return BuildingDatabase.get_subcategories_for_category(category)
 

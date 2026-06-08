@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "harbor"
+building_name = "港口"
+description = "处理水路客货运输和远程贸易"
+category = 1
+size = 3
+subcategory = "港口"
+build_time = 48.0
+required_city_level = 7
+required_technologies = ["port_engineering"]
+max_workers = 28
+maintenance_cost = 95.0
+storage_capacity = 2200
+build_cost = [{"amount": 240, "resource_id": "concrete"}, {"amount": 180, "resource_id": "steel"}]
+input_resources = [{"amount_per_cycle": 12, "resource_id": "energy"}, {"amount_per_cycle": 8, "resource_id": "water"}]

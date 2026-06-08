@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plaza"
+building_name = "城市广场"
+description = "提供开放空间和区域吸引力"
+category = 12
+size = 1
+subcategory = "广场"
+build_time = 14.0
+required_city_level = 2
+max_workers = 2
+maintenance_cost = 16.0
+effect_radius = 6.0
+effect_type = "attractiveness"
+build_cost = [{"amount": 60, "resource_id": "stone"}, {"amount": 30, "resource_id": "concrete"}]

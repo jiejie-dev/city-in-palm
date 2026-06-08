@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "emergency_center"
+building_name = "急救中心"
+description = "提升突发事件响应和灾害恢复速度"
+category = 6
+size = 1
+subcategory = "急救中心"
+build_time = 22.0
+required_city_level = 4
+max_workers = 10
+maintenance_cost = 40.0
+effect_radius = 8.0
+effect_type = "emergency_health"
+build_cost = [{"amount": 80, "resource_id": "concrete"}, {"amount": 45, "resource_id": "steel"}, {"amount": 20, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 4, "resource_id": "energy"}, {"amount_per_cycle": 3, "resource_id": "water"}]

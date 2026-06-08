@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "airport"
+building_name = "机场"
+description = "提供远距离航空客货运输能力"
+category = 1
+size = 3
+subcategory = "机场"
+build_time = 60.0
+required_city_level = 8
+required_technologies = ["aviation_transport"]
+max_workers = 36
+maintenance_cost = 140.0
+storage_capacity = 1600
+build_cost = [{"amount": 320, "resource_id": "concrete"}, {"amount": 240, "resource_id": "steel"}, {"amount": 80, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 18, "resource_id": "energy"}]

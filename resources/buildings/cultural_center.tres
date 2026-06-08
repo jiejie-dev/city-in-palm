@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cultural_center"
+building_name = "文化中心"
+description = "提供文化娱乐服务并提升城市吸引力"
+category = 12
+size = 1
+subcategory = "文化设施"
+build_time = 30.0
+required_city_level = 5
+max_workers = 12
+maintenance_cost = 48.0
+effect_radius = 8.0
+effect_type = "culture"
+build_cost = [{"amount": 120, "resource_id": "concrete"}, {"amount": 80, "resource_id": "glass"}, {"amount": 30, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 5, "resource_id": "energy"}]

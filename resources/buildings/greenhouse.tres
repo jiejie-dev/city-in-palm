@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "greenhouse"
+building_name = "温室"
+description = "在有限地块上稳定产出粮食的农业设施"
+category = 5
+size = 1
+subcategory = "温室"
+build_time = 18.0
+required_city_level = 4
+required_technologies = ["greenhouse_technology"]
+max_workers = 8
+maintenance_cost = 24.0
+build_cost = [{"amount": 70, "resource_id": "glass"}, {"amount": 45, "resource_id": "steel"}]
+input_resources = [{"amount_per_cycle": 5, "resource_id": "water"}, {"amount_per_cycle": 6, "resource_id": "energy"}]
+output_resources = [{"amount_per_cycle": 14, "resource_id": "food"}]

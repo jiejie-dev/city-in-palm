@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "public_health_center"
+building_name = "公共卫生中心"
+description = "提供公共卫生覆盖并降低疾病风险"
+category = 6
+size = 1
+subcategory = "公共卫生"
+build_time = 26.0
+required_city_level = 5
+required_technologies = ["public_health"]
+max_workers = 12
+maintenance_cost = 48.0
+effect_radius = 9.0
+effect_type = "public_health"
+build_cost = [{"amount": 100, "resource_id": "concrete"}, {"amount": 50, "resource_id": "glass"}, {"amount": 25, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 5, "resource_id": "energy"}, {"amount_per_cycle": 5, "resource_id": "water"}]

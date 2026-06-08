@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "transport_hub"
+building_name = "综合交通枢纽"
+description = "整合公交、铁路和区域交通换乘"
+category = 1
+size = 2
+subcategory = "枢纽"
+build_time = 44.0
+required_city_level = 8
+required_technologies = ["traffic_engineering"]
+max_workers = 30
+maintenance_cost = 110.0
+effect_radius = 10.0
+effect_type = "transport"
+build_cost = [{"amount": 260, "resource_id": "concrete"}, {"amount": 180, "resource_id": "steel"}, {"amount": 60, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 14, "resource_id": "energy"}]

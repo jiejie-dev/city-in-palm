@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "administrative_service_center"
+building_name = "行政服务中心"
+description = "提升城市行政服务覆盖和维护效率"
+category = 8
+size = 1
+subcategory = "行政服务"
+build_time = 28.0
+required_city_level = 4
+max_workers = 14
+maintenance_cost = 52.0
+effect_radius = 9.0
+effect_type = "administrative_service"
+build_cost = [{"amount": 120, "resource_id": "concrete"}, {"amount": 60, "resource_id": "glass"}, {"amount": 20, "resource_id": "electronics"}]
+input_resources = [{"amount_per_cycle": 5, "resource_id": "energy"}]
