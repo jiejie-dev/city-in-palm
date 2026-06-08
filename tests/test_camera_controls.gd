@@ -40,9 +40,54 @@ func test_wheel_up_event_zooms_camera_in() -> void:
 	event.button_index = MOUSE_BUTTON_WHEEL_UP
 	event.pressed = true
 
-	game_scene._unhandled_input(event)
+	game_scene._input(event)
 
 	assert_eq(camera.position.y, 65.0, "滚轮上滚应该直接拉近相机")
+
+
+func test_wheel_zoom_uses_input_before_ui_can_block_it() -> void:
+	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+
+	assert_true(game_scene_script.contains("func _input(event: InputEvent)"), "滚轮缩放应在 _input 中优先处理")
+	assert_true(game_scene_script.contains("func _try_handle_camera_zoom"), "滚轮缩放需要集中处理函数")
+	assert_true(game_scene_script.contains("InputEventMagnifyGesture"), "需要支持触控板捏合缩放")
+
+
+func test_magnify_factor_above_one_zooms_in() -> void:
+	camera.position = Vector3(500.0, 80.0, 470.0)
+
+	var event := InputEventMagnifyGesture.new()
+	event.factor = 1.03
+	event.position = Vector2(960.0, 540.0)
+
+	game_scene._input(event)
+
+	assert_true(camera.position.y < 80.0, "factor > 1 时应渐进拉近相机")
+
+
+func test_magnify_factor_below_one_zooms_out() -> void:
+	camera.position = Vector3(500.0, 80.0, 470.0)
+
+	var event := InputEventMagnifyGesture.new()
+	event.factor = 0.97
+	event.position = Vector2(960.0, 540.0)
+
+	game_scene._input(event)
+
+	assert_true(camera.position.y > 80.0, "factor < 1 时应渐进拉远相机")
+
+
+func test_magnify_large_jump_is_clamped_to_gradual_zoom() -> void:
+	camera.position = Vector3(500.0, 80.0, 470.0)
+
+	var event := InputEventMagnifyGesture.new()
+	event.factor = 2.0
+	event.position = Vector2(960.0, 540.0)
+
+	game_scene._input(event)
+
+	assert_true(camera.position.y > 10.0, "异常大的捏合因子不应一次性缩放到最近距离")
+	assert_true(camera.position.y < 80.0, "捏合放大仍应拉近，但幅度受单次上限约束")
 
 
 func test_left_drag_event_pans_camera_when_not_placing() -> void:

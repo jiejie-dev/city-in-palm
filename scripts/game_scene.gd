@@ -17,6 +17,7 @@ var min_height: float = 10.0
 var max_height: float = 200.0
 var camera_tilt: float = -45.0  ## 相机俯仰角（度）
 var _camera_drag_button: int = 0
+const MAGNIFY_MAX_DELTA := 0.04  ## 单次捏合事件最大缩放比例，避免 macOS 一次跳变
 
 
 func _ready() -> void:
@@ -43,6 +44,11 @@ func _process(delta: float) -> void:
 	if _is_bulldozer_mode() and building_placer and building_placer.is_placing:
 		bulldozer_tool.call("exit_mode")
 	_handle_camera_movement(delta)
+
+
+func _input(event: InputEvent) -> void:
+	if _try_handle_camera_zoom(event):
+		_mark_input_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -86,16 +92,6 @@ func _handle_camera_pointer_input(event: InputEvent) -> void:
 
 
 func _handle_camera_mouse_button(event: InputEventMouseButton) -> void:
-	if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-		_zoom_camera(-_get_camera_zoom_speed())
-		_mark_input_handled()
-		return
-
-	if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-		_zoom_camera(_get_camera_zoom_speed())
-		_mark_input_handled()
-		return
-
 	if not _is_camera_drag_button(event.button_index):
 		return
 
@@ -121,8 +117,100 @@ func _handle_camera_mouse_motion(event: InputEventMouseMotion) -> void:
 	_mark_input_handled()
 
 
-func _zoom_camera(height_delta: float) -> void:
-	camera.position.y = clampf(camera.position.y + height_delta, min_height, max_height)
+func _try_handle_camera_zoom(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_zoom_camera(-_get_scaled_zoom_delta(), event.position)
+			return true
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_zoom_camera(_get_scaled_zoom_delta(), event.position)
+			return true
+
+	if event is InputEventMagnifyGesture:
+		_zoom_camera_by_magnify_factor(event.factor, event.position)
+		return true
+
+	if InputMap.has_action("zoom_in") and event.is_action_pressed("zoom_in"):
+		_zoom_camera(-_get_scaled_zoom_delta(), _get_viewport_mouse_position())
+		return true
+
+	if InputMap.has_action("zoom_out") and event.is_action_pressed("zoom_out"):
+		_zoom_camera(_get_scaled_zoom_delta(), _get_viewport_mouse_position())
+		return true
+
+	return false
+
+
+func _get_scaled_zoom_delta() -> float:
+	return _get_camera_zoom_speed() * maxf(camera.position.y / 80.0, 0.35)
+
+
+func _get_viewport_mouse_position() -> Vector2:
+	if not is_inside_tree():
+		return Vector2.ZERO
+	return get_viewport().get_mouse_position()
+
+
+func _zoom_camera(height_delta: float, focal_screen_pos: Vector2 = Vector2.INF) -> void:
+	_apply_camera_height(camera.position.y + height_delta, focal_screen_pos)
+
+
+func _zoom_camera_by_magnify_factor(magnify_factor: float, focal_screen_pos: Vector2) -> void:
+	var adjusted_factor := _adjust_magnify_factor(magnify_factor)
+	if is_equal_approx(adjusted_factor, 1.0):
+		return
+	_apply_camera_height(camera.position.y / adjusted_factor, focal_screen_pos)
+
+
+func _adjust_magnify_factor(magnify_factor: float) -> float:
+	if magnify_factor <= 0.0:
+		return 1.0
+
+	var delta := magnify_factor - 1.0
+	if is_equal_approx(delta, 0.0):
+		return 1.0
+
+	delta = clampf(delta, -MAGNIFY_MAX_DELTA, MAGNIFY_MAX_DELTA)
+	delta *= _get_magnify_zoom_sensitivity()
+	return 1.0 + delta
+
+
+func _get_magnify_zoom_sensitivity() -> float:
+	return clampf(_get_camera_zoom_speed() / 15.0, 0.35, 2.0)
+
+
+func _apply_camera_height(new_height: float, focal_screen_pos: Vector2 = Vector2.INF) -> void:
+	var old_height := camera.position.y
+	new_height = clampf(new_height, min_height, max_height)
+	if is_equal_approx(old_height, new_height):
+		return
+
+	var focal_point := _screen_to_ground_point(focal_screen_pos)
+	camera.position.y = new_height
+
+	if focal_point != Vector3.INF:
+		var adjusted_point := _screen_to_ground_point(focal_screen_pos)
+		if adjusted_point != Vector3.INF:
+			camera.position.x += focal_point.x - adjusted_point.x
+			camera.position.z += focal_point.z - adjusted_point.z
+
+	_clamp_camera_to_grid()
+
+
+func _screen_to_ground_point(screen_pos: Vector2) -> Vector3:
+	if screen_pos == Vector2.INF or not is_inside_tree():
+		return Vector3.INF
+
+	var ray_origin := camera.project_ray_origin(screen_pos)
+	var ray_direction := camera.project_ray_normal(screen_pos)
+	if absf(ray_direction.y) < 0.0001:
+		return Vector3.INF
+
+	var intersection_t := -ray_origin.y / ray_direction.y
+	if intersection_t < 0.0:
+		return Vector3.INF
+
+	return ray_origin + ray_direction * intersection_t
 
 
 func _get_camera_drag_sensitivity() -> float:
