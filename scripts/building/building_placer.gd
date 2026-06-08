@@ -653,7 +653,14 @@ func _on_building_input_event(
 	if event is InputEventMouseButton:
 		var mouse_event := event as InputEventMouseButton
 		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			if _is_bulldozer_mode_active():
+				return
 			EventSystem.publish(GameEvents.BUILDING_SELECTED, instance)
+
+
+func _is_bulldozer_mode_active() -> bool:
+	var bulldozer_tool := get_node_or_null("../BulldozerTool")
+	return bulldozer_tool != null and bool(bulldozer_tool.get("is_bulldozer_mode"))
 
 
 func _set_collision_enabled(node: Node, enabled: bool) -> void:

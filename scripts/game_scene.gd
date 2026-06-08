@@ -5,6 +5,8 @@ extends Node3D
 @onready var directional_light: DirectionalLight3D = $DirectionalLight3D
 @onready var grid_visualizer: Node3D = $GridVisualizer
 @onready var building_placer: BuildingPlacer = $BuildingPlacer
+@onready var bulldozer_tool: Node = $BulldozerTool
+@onready var hud: CanvasLayer = $HUD
 @onready var build_panel: Control = $BuildPanel
 
 # 相机控制
@@ -22,6 +24,14 @@ func _ready() -> void:
 	if GameManager.current_state == Constants.GameState.MAIN_MENU:
 		GameManager.start_new_game("新城市")
 
+	var bulldozer_request_callback := Callable(self, "_on_bulldozer_requested")
+	if (
+		hud
+		and hud.has_signal("bulldozer_requested")
+		and not hud.is_connected("bulldozer_requested", bulldozer_request_callback)
+	):
+		hud.connect("bulldozer_requested", bulldozer_request_callback)
+
 	# 设置相机初始位置（网格中心上方）
 	var center_x: float = GridManager.grid_width * Constants.CELL_SIZE / 2.0
 	var center_z: float = GridManager.grid_height * Constants.CELL_SIZE / 2.0
@@ -30,10 +40,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _is_bulldozer_mode() and building_placer and building_placer.is_placing:
+		bulldozer_tool.call("exit_mode")
 	_handle_camera_movement(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_bulldozer_mode() and bulldozer_tool.has_method("handle_unhandled_input"):
+		if bool(bulldozer_tool.call("handle_unhandled_input", event)):
+			_mark_input_handled()
+			return
+
 	_handle_camera_pointer_input(event)
 	_handle_shortcuts(event)
 
@@ -194,11 +211,29 @@ func _handle_shortcuts(event: InputEvent) -> void:
 			GameManager.resume_game()
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_B:
-		if build_panel and not building_placer.is_placing:
-			build_panel.visible = not build_panel.visible
+		start_bulldozer_mode()
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F5:
 		SaveSystem.save_game("quicksave")
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
 		SaveSystem.load_game("quicksave")
+
+
+func start_bulldozer_mode() -> void:
+	if build_panel:
+		build_panel.visible = false
+	if building_placer and building_placer.is_placing:
+		building_placer.cancel_placement()
+	if bulldozer_tool and bulldozer_tool.has_method("enter_mode"):
+		bulldozer_tool.call("enter_mode")
+	if hud and hud.has_method("show_notification"):
+		hud.call("show_notification", "推土机模式：点击建筑/道路，或拖拽框选多个目标后确认拆除。右键或 Esc 退出。", 4.0)
+
+
+func _on_bulldozer_requested() -> void:
+	start_bulldozer_mode()
+
+
+func _is_bulldozer_mode() -> bool:
+	return bulldozer_tool != null and bool(bulldozer_tool.get("is_bulldozer_mode"))

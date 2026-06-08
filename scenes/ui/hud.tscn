@@ -187,6 +187,14 @@ custom_minimum_size = Vector2(82, 56)
 theme_override_font_sizes/font_size = 15
 text = "特殊"
 
+[node name="BulldozerToolButton" type="Button" parent="BottomBar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+tooltip_text = "推土机 (B)"
+theme_override_font_sizes/font_size = 15
+text = "推土机"
+
 [node name="MenuButton" type="Button" parent="BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2

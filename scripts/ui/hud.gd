@@ -1,6 +1,8 @@
 extends CanvasLayer
 ## 游戏内HUD界面
 
+signal bulldozer_requested
+
 const TutorialObjectivesScript = preload("res://scripts/ui/tutorial_objectives.gd")
 
 var resource_bar: HBoxContainer = null
@@ -18,6 +20,7 @@ var water_tool_button: Button = null
 var logistics_tool_button: Button = null
 var parks_tool_button: Button = null
 var special_tool_button: Button = null
+var bulldozer_tool_button: Button = null
 var menu_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
@@ -76,6 +79,8 @@ func _ready() -> void:
 		parks_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.PARKS))
 	if special_tool_button and not special_tool_button.pressed.is_connected(_on_category_tool_pressed):
 		special_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.SPECIAL))
+	if bulldozer_tool_button and not bulldozer_tool_button.pressed.is_connected(_on_bulldozer_pressed):
+		bulldozer_tool_button.pressed.connect(_on_bulldozer_pressed)
 	if menu_button and not menu_button.pressed.is_connected(open_system_menu):
 		menu_button.pressed.connect(open_system_menu)
 	if save_slots_panel and not save_slots_panel.slot_selected.is_connected(_on_save_slot_selected):
@@ -169,6 +174,8 @@ func _bind_nodes() -> void:
 		parks_tool_button = get_node_or_null("BottomBar/ParksToolButton") as Button
 	if not special_tool_button:
 		special_tool_button = get_node_or_null("BottomBar/SpecialToolButton") as Button
+	if not bulldozer_tool_button:
+		bulldozer_tool_button = get_node_or_null("BottomBar/BulldozerToolButton") as Button
 	if not menu_button:
 		menu_button = get_node_or_null("BottomBar/MenuButton") as Button
 	if not time_label:
@@ -583,6 +590,10 @@ func _on_category_tool_pressed(category: int) -> void:
 	var build_panel := get_node_or_null("../BuildPanel")
 	if build_panel and build_panel.has_method("open_category"):
 		build_panel.call("open_category", category)
+
+
+func _on_bulldozer_pressed() -> void:
+	bulldozer_requested.emit()
 
 
 ## 保存当前游戏
