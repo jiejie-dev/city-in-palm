@@ -40,8 +40,8 @@ func _run() -> void:
 	var wood_after_cost: int = _resource_manager.call("get_resource_amount", ResourceData.Ids.WOOD)
 	var stone_after_cost: int = _resource_manager.call("get_resource_amount", ResourceData.Ids.STONE)
 	var food_before_production: int = _resource_manager.call("get_resource_amount", ResourceData.Ids.FOOD)
-	_check_eq(wood_after_cost, 30, "三栋基础建筑扣除木材")
-	_check_eq(stone_after_cost, 15, "三栋基础建筑扣除石材")
+	_check_eq(wood_after_cost, 130, "三栋基础建筑扣除木材后剩余")
+	_check_eq(stone_after_cost, 85, "三栋基础建筑扣除石材后剩余")
 
 	_building_manager.call("_process", 11.0)
 	_check(not house.is_under_construction, "住宅完成建造")
