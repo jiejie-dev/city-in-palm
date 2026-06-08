@@ -118,3 +118,71 @@ func test_building_world_center_matches_footprint_center() -> void:
 	assert_eq(center, Vector3(40.0, 0.0, 50.0), "2x2 建筑中心应位于四个占地格的几何中心")
 
 	grid_manager.free()
+
+
+func test_building_footprint_must_touch_service_road() -> void:
+	if (
+		not GridManager.has_method("does_footprint_touch_service_road")
+		or not GridManager.has_method("set_road_tile")
+	):
+		skip("当前编辑器会话尚未重载 GridManager 新方法")
+		return
+
+	GridManager.initialize_grid_with_size(5, 5)
+
+	assert_false(
+		GridManager.call("does_footprint_touch_service_road", Vector2i(2, 2), Constants.BuildingSize.SMALL),
+		"没有相邻道路时建筑不应满足临路条件"
+	)
+
+	GridManager.call("set_road_tile", Vector2i(2, 1))
+
+	assert_true(
+		GridManager.call("does_footprint_touch_service_road", Vector2i(2, 2), Constants.BuildingSize.SMALL),
+		"建筑任意一边贴道路时应满足临路条件"
+	)
+
+	GridManager.initialize_grid()
+
+
+func test_utility_status_requires_sources_on_connected_road_network() -> void:
+	if (
+		not GridManager.has_method("set_road_tile")
+		or not GridManager.has_method("register_utility_source")
+		or not GridManager.has_method("get_utility_status_for_footprint")
+	):
+		skip("当前编辑器会话尚未重载 GridManager 新方法")
+		return
+
+	assert_true(GridManager.has_method("set_road_tile"), "网格管理器需要能设置道路地块")
+	assert_true(GridManager.has_method("register_utility_source"), "网格管理器需要登记市政服务源")
+	assert_true(GridManager.has_method("get_utility_status_for_footprint"), "网格管理器需要查询占地所在道路网络的市政状态")
+
+	GridManager.initialize_grid_with_size(6, 6)
+	GridManager.call("set_road_tile", Vector2i(1, 1))
+	GridManager.call("set_road_tile", Vector2i(2, 1))
+	GridManager.call("set_road_tile", Vector2i(3, 1))
+
+	var initial_status: Dictionary = GridManager.call(
+		"get_utility_status_for_footprint",
+		Vector2i(2, 2),
+		Constants.BuildingSize.SMALL
+	)
+	assert_false(initial_status.get("has_power", true), "未连接发电设施时道路网络不应供电")
+	assert_false(initial_status.get("has_water", true), "未连接水利设施时道路网络不应供水")
+	assert_false(initial_status.get("has_sewage", true), "未连接污水设施时道路网络不应处理污水")
+
+	GridManager.call("register_utility_source", Vector2i(1, 1), "power")
+	GridManager.call("register_utility_source", Vector2i(2, 1), "water")
+	GridManager.call("register_utility_source", Vector2i(3, 1), "sewage")
+
+	var connected_status: Dictionary = GridManager.call(
+		"get_utility_status_for_footprint",
+		Vector2i(2, 2),
+		Constants.BuildingSize.SMALL
+	)
+	assert_true(connected_status.get("has_power", false), "同一道路网络连接发电设施后应供电")
+	assert_true(connected_status.get("has_water", false), "同一道路网络连接水利设施后应供水")
+	assert_true(connected_status.get("has_sewage", false), "同一道路网络连接污水设施后应处理污水")
+
+	GridManager.initialize_grid()

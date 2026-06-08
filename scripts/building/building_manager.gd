@@ -3,6 +3,26 @@ extends Node
 
 const BuildingInstanceScript = preload("res://scripts/building/building_instance.gd")
 
+const ROAD_BUILDING_IDS := {
+	"dirt_road": true,
+	"stone_road": true,
+	"asphalt_road": true,
+}
+
+const POWER_SOURCE_BUILDING_IDS := {
+	"power_plant": true,
+}
+
+const WATER_SOURCE_BUILDING_IDS := {
+	"water_well": true,
+}
+
+const SEWAGE_SOURCE_BUILDING_IDS := {
+	"wastewater_outlet": true,
+	"wastewater_treatment_plant": true,
+	"advanced_wastewater_treatment_plant": true,
+}
+
 # 所有建筑实例
 var _buildings: Dictionary = {}  # building_id -> BuildingInstance
 
@@ -53,6 +73,11 @@ func get_build_placement_report(config_id: String, pos: Vector2i) -> Dictionary:
 	report["config_id"] = config_id
 	report["building_name"] = config.building_name
 
+	if bool(report.get("can_place", false)) and _requires_adjacent_service_road(config):
+		if not GridManager.does_footprint_touch_service_road(pos, config.size):
+			report["can_place"] = false
+			report["reason"] = "建筑必须建在道路两旁"
+
 	if bool(report.get("can_place", false)):
 		var missing_reason := _get_missing_build_cost_reason(config)
 		if missing_reason != "":
@@ -60,6 +85,14 @@ func get_build_placement_report(config_id: String, pos: Vector2i) -> Dictionary:
 			report["reason"] = missing_reason
 
 	return report
+
+
+func _requires_adjacent_service_road(config: BuildingData) -> bool:
+	return not _is_road_config(config)
+
+
+func _is_road_config(config: BuildingData) -> bool:
+	return ROAD_BUILDING_IDS.has(config.id)
 
 
 func find_recommended_build_position(
@@ -137,8 +170,11 @@ func start_building(config_id: String, pos: Vector2i) -> BuildingInstance:
 	# 创建建筑实例
 	var instance := BuildingInstanceScript.create(config_id, pos)
 
-	# 在网格上放置建筑
-	GridManager.place_building(instance.id, pos, config.size)
+	# 在网格上放置建筑。道路保留 ROAD 类型，普通建筑占用 BUILDING 类型。
+	if _is_road_config(config):
+		GridManager.place_road(instance.id, pos, config.size)
+	else:
+		GridManager.place_building(instance.id, pos, config.size)
 
 	# 添加到建筑列表
 	_buildings[instance.id] = instance
@@ -169,6 +205,8 @@ func _complete_construction(instance: BuildingInstance) -> void:
 
 	print("[BuildingManager] Construction completed: %s" % instance.config_id)
 
+	_register_utility_source(instance)
+
 	# 自动启动生产链
 	_try_start_production(instance)
 
@@ -183,6 +221,33 @@ func _try_start_production(instance: BuildingInstance) -> void:
 	if chain_configs.has(chain_id):
 		ProductionManager.create_production_chain(chain_id, instance.id)
 		print("[BuildingManager] Started production chain %s for building %s" % [chain_id, instance.id])
+
+
+func _register_utility_source(instance: BuildingInstance) -> void:
+	var utility_type := _get_utility_type_for_config_id(instance.config_id)
+	if utility_type == "":
+		return
+
+	var config := BuildingDatabase.get_building_config(instance.config_id)
+	if not config:
+		return
+
+	GridManager.register_utility_source_for_building(
+		instance.id,
+		instance.position,
+		config.size,
+		utility_type
+	)
+
+
+func _get_utility_type_for_config_id(config_id: String) -> String:
+	if POWER_SOURCE_BUILDING_IDS.has(config_id):
+		return "power"
+	if WATER_SOURCE_BUILDING_IDS.has(config_id):
+		return "water"
+	if SEWAGE_SOURCE_BUILDING_IDS.has(config_id):
+		return "sewage"
+	return ""
 
 
 ## 更新建造进度
@@ -400,10 +465,18 @@ func load_from_array(data: Array) -> void:
 		# 在网格上放置建筑
 		var config := BuildingDatabase.get_building_config(instance.config_id)
 		if config:
-			GridManager.restore_building_occupancy(instance.id, instance.position, config.size)
+			if _is_road_config(config):
+				GridManager.restore_road_occupancy(instance.id, instance.position, config.size)
+			else:
+				GridManager.restore_building_occupancy(instance.id, instance.position, config.size)
 
 		# 如果正在建造中，添加到建造队列
 		if instance.is_under_construction:
 			_construction_queue.append(instance.id)
+
+	# 所有道路恢复后再注册市政服务，避免加载顺序影响连通判定
+	for instance in _buildings.values():
+		if not instance.is_under_construction:
+			_register_utility_source(instance)
 
 	print("[BuildingManager] Loaded %d buildings" % _buildings.size())

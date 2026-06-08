@@ -75,6 +75,12 @@ func update_production(delta: float) -> void:
 		if not instance.is_active or instance.is_paused:
 			continue
 
+		if _is_utility_blocked(instance.building_id):
+			instance.is_active = false
+			instance.is_paused = true
+			_publish_chain_status_changed(instance)
+			continue
+
 		var config: ProductionChain = _chain_configs.get(instance.config_id)
 		if not config:
 			continue
@@ -109,8 +115,12 @@ func create_production_chain(chain_config_id: String, building_id: String) -> Pr
 		building.assign_default_workers_for_prototype(building.get_config())
 		instance.efficiency = building.calculate_total_efficiency()
 
-	# 检查是否有足够的输入资源
-	if _has_enough_input_resources(instance, config):
+	# 检查市政服务和输入资源
+	if _is_utility_blocked(instance.building_id):
+		instance.is_active = false
+		instance.is_paused = true
+		print("[ProductionManager] Production chain %s paused - missing utility service" % chain_config_id)
+	elif _has_enough_input_resources(instance, config):
 		instance.is_active = true
 		_consume_input_resources(instance, config)
 	else:
@@ -204,7 +214,11 @@ func _complete_chain(instance_id: String) -> void:
 		instance.progress = 0.0
 
 		# 检查是否可以继续生产
-		if _has_enough_input_resources(instance, config):
+		if _is_utility_blocked(instance.building_id):
+			instance.is_active = false
+			instance.is_paused = true
+			_publish_chain_status_changed(instance)
+		elif _has_enough_input_resources(instance, config):
 			_consume_input_resources(instance, config)
 			instance.is_active = true
 			instance.is_paused = false
@@ -264,17 +278,22 @@ func build_chain_status_report(
 	var config: ProductionChain = _chain_configs.get(instance.config_id)
 	var step := instance.get_current_step(config) if config else {}
 	var missing_inputs := get_missing_inputs_for_step(step, current_amounts)
+	var utility_status := _get_utility_status_for_building(instance.building_id)
+	var utility_blocked := _is_utility_status_blocked(utility_status)
 
 	return {
 		"building_id": instance.building_id,
 		"chain_id": instance.config_id,
 		"chain_name": config.chain_name if config else instance.config_id,
-		"status": "paused" if instance.is_paused else "active",
-		"is_paused": instance.is_paused,
+		"status": "paused" if instance.is_paused or utility_blocked else "active",
+		"is_paused": instance.is_paused or utility_blocked,
 		"progress": instance.progress,
 		"efficiency": instance.efficiency,
 		"step": step,
 		"missing_inputs": missing_inputs,
+		"utility_status": utility_status,
+		"utility_blocked": utility_blocked,
+		"blocked_reasons": utility_status.get("blocked_reasons", []),
 	}
 
 
@@ -336,7 +355,7 @@ func resume_production_chain(building_id: String, chain_config_id: String) -> vo
 	if _active_chains.has(instance_id):
 		var instance: ProductionChainInstance = _active_chains[instance_id]
 		var config: ProductionChain = _chain_configs.get(instance.config_id)
-		if config and _has_enough_input_resources(instance, config):
+		if config and not _is_utility_blocked(instance.building_id) and _has_enough_input_resources(instance, config):
 			instance.is_paused = false
 			instance.is_active = true
 			_publish_chain_status_changed(instance)
@@ -347,7 +366,7 @@ func try_resume_all_paused_chains() -> void:
 	for instance in _active_chains.values():
 		if instance.is_paused:
 			var config: ProductionChain = _chain_configs.get(instance.config_id)
-			if config and _has_enough_input_resources(instance, config):
+			if config and not _is_utility_blocked(instance.building_id) and _has_enough_input_resources(instance, config):
 				instance.is_paused = false
 				instance.is_active = true
 				_consume_input_resources(instance, config)
@@ -388,3 +407,27 @@ func _on_resource_changed(_data = null) -> void:
 
 func _publish_chain_status_changed(instance: ProductionChainInstance) -> void:
 	EventSystem.publish(GameEvents.PRODUCTION_STATUS_CHANGED, build_chain_status_report(instance))
+
+
+func _get_utility_status_for_building(building_id: String) -> Dictionary:
+	if not GridManager.has_method("get_utility_status_for_building"):
+		return {
+			"has_road": true,
+			"has_power": true,
+			"has_water": true,
+			"has_sewage": true,
+			"blocked_reasons": [],
+		}
+	return GridManager.get_utility_status_for_building(building_id)
+
+
+func _is_utility_blocked(building_id: String) -> bool:
+	return _is_utility_status_blocked(_get_utility_status_for_building(building_id))
+
+
+func _is_utility_status_blocked(utility_status: Dictionary) -> bool:
+	return (
+		not bool(utility_status.get("has_power", false))
+		or not bool(utility_status.get("has_water", false))
+		or not bool(utility_status.get("has_sewage", false))
+	)

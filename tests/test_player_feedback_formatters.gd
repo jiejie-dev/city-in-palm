@@ -141,6 +141,26 @@ func test_formats_production_status_notification() -> void:
 	)
 
 
+func test_formats_utility_blocked_reasons() -> void:
+	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
+	if not ResourceLoader.exists(FORMATTER_PATH):
+		return
+
+	var formatter = _create_formatter()
+	assert_true(formatter.has_method("format_production_blocked_reasons"), "需要格式化市政服务阻塞原因")
+	if not formatter.has_method("format_production_blocked_reasons"):
+		return
+
+	assert_eq(
+		formatter.format_production_blocked_reasons([
+			"道路网络未连接发电设施",
+			"道路网络未连接污水处理设施",
+		]),
+		"缺少市政服务：道路网络未连接发电设施，道路网络未连接污水处理设施",
+		"市政阻塞原因应直接说明缺少哪类服务"
+	)
+
+
 func test_formats_building_completed_notification() -> void:
 	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
 	if not ResourceLoader.exists(FORMATTER_PATH):

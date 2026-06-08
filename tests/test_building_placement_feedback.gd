@@ -70,6 +70,8 @@ func test_building_manager_finds_recommended_build_position_near_center() -> voi
 	ResourceManager.initialize()
 	GridManager.initialize_grid_with_size(12, 12)
 	BuildingManager.reset()
+	if GridManager.has_method("set_road_tile"):
+		GridManager.call("set_road_tile", Vector2i(6, 5))
 
 	var report: Dictionary = BuildingManager.call(
 		"find_recommended_build_position",
@@ -98,6 +100,8 @@ func test_building_placer_shows_recommended_footprint_when_placement_starts() ->
 	ResourceManager.initialize()
 	GridManager.initialize_grid_with_size(12, 12)
 	BuildingManager.reset()
+	if GridManager.has_method("set_road_tile"):
+		GridManager.call("set_road_tile", Vector2i(6, 5))
 
 	placer.call("start_placement", "house")
 	var feedback: Dictionary = placer.call("get_current_placement_feedback")
@@ -123,6 +127,8 @@ func test_building_manager_reports_missing_resource_rejection() -> void:
 	ResourceManager.initialize()
 	GridManager.initialize_grid_with_size(12, 12)
 	BuildingManager.reset()
+	if GridManager.has_method("set_road_tile"):
+		GridManager.call("set_road_tile", Vector2i(6, 5))
 
 	ResourceManager.remove_resource(ResourceData.Ids.WOOD, ResourceManager.get_resource_amount(ResourceData.Ids.WOOD))
 	ResourceManager.remove_resource(ResourceData.Ids.STONE, ResourceManager.get_resource_amount(ResourceData.Ids.STONE))
@@ -137,6 +143,78 @@ func test_building_manager_reports_missing_resource_rejection() -> void:
 	assert_true(reason.contains("木材"), "资源不足原因应使用资源显示名")
 
 	ResourceManager.initialize()
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+
+
+func test_regular_building_requires_adjacent_service_road() -> void:
+	if not GridManager.has_method("set_road_tile"):
+		skip("当前编辑器会话尚未重载 GridManager 新方法")
+		return
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(8, 8)
+	BuildingManager.reset()
+
+	var blocked: Dictionary = BuildingManager.call("get_build_placement_report", "house", Vector2i(4, 4))
+	assert_false(blocked.get("can_place", true), "住宅没有贴道路时应不可建造")
+	assert_eq(blocked.get("reason", ""), "建筑必须建在道路两旁", "未临路原因应面向玩家")
+
+	GridManager.call("set_road_tile", Vector2i(4, 3))
+
+	var allowed: Dictionary = BuildingManager.call("get_build_placement_report", "house", Vector2i(4, 4))
+	assert_true(allowed.get("can_place", false), "住宅贴道路后应允许建造")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+
+
+func test_road_building_places_road_tile() -> void:
+	if not GridManager.has_method("place_road"):
+		skip("当前编辑器会话尚未重载 GridManager 新方法")
+		return
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(8, 8)
+	BuildingManager.reset()
+
+	var road := BuildingManager.start_building("dirt_road", Vector2i(4, 4))
+	assert_true(road != null, "道路建筑应可被建造")
+	if road == null:
+		return
+
+	var tile := GridManager.get_tile_at(Vector2i(4, 4))
+	assert_true(tile != null, "道路地块应存在")
+	assert_eq(tile.type, Constants.TileType.ROAD, "道路建筑应把地块设置为 ROAD 类型")
+	assert_eq(tile.building_id, road.id, "道路地块应保留道路建筑实例归属")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+
+
+func test_utility_building_registers_service_on_adjacent_road_when_completed() -> void:
+	if not GridManager.has_method("register_utility_source_for_building"):
+		skip("当前编辑器会话尚未重载 GridManager 新方法")
+		return
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(8, 8)
+	BuildingManager.reset()
+	GridManager.call("set_road_tile", Vector2i(4, 3))
+
+	var well := BuildingManager.start_building("water_well", Vector2i(4, 4))
+	assert_true(well != null, "水井贴道路时应可建造")
+	if well == null:
+		return
+
+	BuildingManager.call("_complete_construction", well)
+	var status: Dictionary = GridManager.call(
+		"get_utility_status_for_footprint",
+		Vector2i(4, 4),
+		Constants.BuildingSize.SMALL
+	)
+	assert_true(status.get("has_water", false), "水井建成后应为相邻道路网络提供供水")
+
 	GridManager.initialize_grid()
 	BuildingManager.reset()
 

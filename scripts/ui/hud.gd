@@ -290,9 +290,17 @@ func _add_production_chain_row(chain: ProductionChainInstance) -> void:
 	var building_name := _get_building_name(chain.building_id)
 	var step := chain.get_current_step(chain_config)
 	var resource_names := _get_resource_names_from_step(step)
+	var status_report := ProductionManager.build_chain_status_report(chain)
 	var label := Label.new()
-	if chain.is_paused:
-		label.text = _format_paused_production_label(building_name, chain_config, chain, step, resource_names)
+	if bool(status_report.get("is_paused", chain.is_paused)):
+		label.text = _format_paused_production_label(
+			building_name,
+			chain_config,
+			chain,
+			step,
+			resource_names,
+			status_report
+		)
 	else:
 		label.text = _feedback_formatter.format_production_line(
 			building_name,
@@ -305,7 +313,7 @@ func _add_production_chain_row(chain: ProductionChainInstance) -> void:
 		)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", 13)
-	if chain.is_paused:
+	if bool(status_report.get("is_paused", chain.is_paused)):
 		label.modulate = Color(1.0, 0.45, 0.35)
 	production_list.add_child(label)
 
@@ -342,14 +350,19 @@ func _format_paused_production_label(
 	chain_config: ProductionChain,
 	chain: ProductionChainInstance,
 	step: Dictionary,
-	resource_names: Dictionary
+	resource_names: Dictionary,
+	status_report: Dictionary = {}
 ) -> String:
+	var utility_text := _feedback_formatter.format_production_blocked_reasons(
+		status_report.get("blocked_reasons", [])
+	)
 	var missing_text := _feedback_formatter.format_missing_production_inputs(
 		step,
 		_get_current_amounts_from_step(step),
 		resource_names
 	)
-	var status := "暂停 - 资源不足" if missing_text == "" else "暂停 - %s" % missing_text
+	var reason_text := utility_text if utility_text != "" else missing_text
+	var status := "暂停 - 资源不足" if reason_text == "" else "暂停 - %s" % reason_text
 	var output_summary := _feedback_formatter.format_step_output(step, chain.efficiency, resource_names)
 	if output_summary == "":
 		return "%s：%s %s" % [building_name, chain_config.chain_name, status]
@@ -420,11 +433,13 @@ func _on_production_status_changed(data) -> void:
 	var step: Dictionary = data.get("step", {})
 	var reason := ""
 	if status == "paused":
-		reason = _feedback_formatter.format_missing_production_inputs(
-			step,
-			_get_current_amounts_from_step(step),
-			_get_resource_names_from_step(step)
-		)
+		reason = _feedback_formatter.format_production_blocked_reasons(data.get("blocked_reasons", []))
+		if reason == "":
+			reason = _feedback_formatter.format_missing_production_inputs(
+				step,
+				_get_current_amounts_from_step(step),
+				_get_resource_names_from_step(step)
+			)
 	var notification_text := _feedback_formatter.format_production_status_notification(
 		building_name,
 		status,

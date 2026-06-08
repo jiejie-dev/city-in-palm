@@ -41,6 +41,60 @@ class TileProperties:
 	var movement_cost: float = 1.0    # 移动消耗
 ```
 
+### 道路与市政网络
+
+道路是城市的基础生命线，不只是交通地块。除道路、管线、电力设施、水利设施、污水设施和少数特殊设施外，所有建筑必须至少有一条边与道路相邻，才能被放置和运营。道路默认内置净水管道与污水管道，不再要求玩家单独铺设普通水管；独立管线仅作为后期跨地形、地下化或高容量升级使用。
+
+#### 道路等级
+
+道路等级主要按车道数量和通行能力划分，参考《都市：天际线 2》的城市道路层级：
+
+| 等级 | 示例 | 车道 | 主要用途 | 解锁 |
+|------|------|------|----------|------|
+| 小型道路 | 土路、双向二车道 | 1-2 | 初期街区、低密住宅 | 初始 |
+| 中型道路 | 四车道道路 | 4 | 商业街、工业区主路 | 城市等级3 |
+| 大型道路 | 六车道道路、带中央隔离道路 | 6 | 高流量主干道、区间连接 | 城市等级6 |
+| 快速路 | 高速/快速路 | 4-8 | 远距离交通，不直接服务普通建筑 | 城市等级8 |
+| 特殊道路 | 步行街、服务道路、单行道 | 1-4 | 专门化交通组织 | 科技解锁 |
+
+#### 道路连接规则
+
+1. **建筑临路**
+   - 建筑占地范围的任意一条边必须与可服务道路相邻。
+   - 快速路默认不提供临街服务，必须通过匝道或服务道路连接。
+   - 资源采集建筑仍需满足地形要求，但也必须连接道路网络后才能运营。
+
+2. **网络连通**
+   - 道路形成连续网络，系统按连通分量计算服务范围。
+   - 每个道路网络至少连接一个发电设施，才能向该网络内建筑供电。
+   - 每个道路网络至少连接一个取水/净水设施，才能向该网络内建筑供水。
+   - 每个道路网络至少连接一个污水排放或污水处理设施，才能处理该网络内建筑产生的污水。
+
+3. **容量约束**
+   - 道路等级决定交通容量、管线基础容量和可承载服务建筑密度。
+   - 当用电、用水或污水负荷超过网络容量时，建筑效率下降，并在严重超载时暂停生产。
+   - 高等级道路提供更高管线容量，但维护成本和建造成本更高。
+
+#### 市政网络状态
+
+```gdscript
+class_name UtilityNetworkState
+extends RefCounted
+
+var road_component_id: int = -1
+var has_power_source: bool = false
+var has_water_source: bool = false
+var has_sewage_sink: bool = false
+var power_capacity: float = 0.0
+var power_demand: float = 0.0
+var water_capacity: float = 0.0
+var water_demand: float = 0.0
+var sewage_capacity: float = 0.0
+var sewage_load: float = 0.0
+```
+
+---
+
 ### 网格坐标系统
 
 ```gdscript
@@ -152,7 +206,12 @@ var level: int = 1
    - 水域需要特殊建筑（码头等）
    - 山地需要额外建造成本
 
-3. **相邻效果**
+3. **道路限制**
+   - 普通建筑必须贴道路建造，至少一条边与道路相邻
+   - 道路、水电污设施和少数特殊建筑可作为网络节点，不受普通临路限制
+   - 如果建筑所在道路网络缺少供电、供水或污水处理能力，建筑可建造但不能正常运营
+
+4. **相邻效果**
    - 某些建筑有相邻加成/惩罚
    - 工业区远离住宅区有负面影响
    - 公共服务建筑有覆盖范围
@@ -213,10 +272,11 @@ enum ResourceType {
 | 石材 | 采石场 | 建筑材料、加工原料 |
 | 铁矿 | 铁矿场 | 金属加工原料 |
 | 粮食 | 农场（渔场后续拆分） | 人口维持、食品加工原料 |
-| 水 | 水井/水厂 | 人口维持、工业用水 |
-| 电力 | 发电厂 | 建筑运营 |
+| 水 | 水井/抽水站/净水厂，通过道路管网输送 | 人口维持、工业用水 |
+| 电力 | 发电设施，通过道路网络供给 | 建筑运营 |
 
 > Phase 1 保留代码 ID `food` 和 `energy`，但玩家可见名称分别收窄为“粮食”和“电力”。后续如果渔场、畜牧或燃料系统上线，可再拆分为作物/鱼获/肉类，以及燃料库存与电力供给能力。
+> 水、电力和污水处理在设计上属于“网络容量服务”，可在资源面板显示为供需数值，但生产判定应优先检查道路网络连通与容量，而不是只检查普通库存。
 
 #### 加工资源 (Processed)
 | 资源 | 加工来源 | 用途 |
@@ -294,6 +354,7 @@ class ProductionStep:
 3. **科技加成**: 相关科技提升生产效率
 4. **相邻加成**: 某些建筑组合有加成效果
 5. **地形加成**: 特定地形提升特定生产
+6. **市政服务**: 所在道路网络必须具备供电、供水和污水处理能力；缺少任一必要服务时生产建筑暂停生产
 
 ### 生产链示例
 
@@ -382,4 +443,28 @@ func add_resources(resources: Dictionary) -> void:
 func can_store_resources(resources: Dictionary) -> bool:
 	push_error("can_store_resources() 需要由具体系统实现")
 	return false
+```
+
+### 道路网络 ↔ 生产链系统
+
+```gdscript
+class_name UtilityProductionSystem
+extends RefCounted
+
+func get_utility_status(building_id: StringName) -> Dictionary:
+	push_error("get_utility_status() 需要由具体系统实现")
+	return {
+		"has_power": false,
+		"has_water": false,
+		"has_sewage": false,
+		"blocked_reasons": []
+	}
+
+func can_building_operate(building_id: StringName) -> bool:
+	var status := get_utility_status(building_id)
+	return (
+		bool(status.get("has_power", false))
+		and bool(status.get("has_water", false))
+		and bool(status.get("has_sewage", false))
+	)
 ```

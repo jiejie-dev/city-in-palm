@@ -90,3 +90,40 @@ func test_production_manager_reports_missing_inputs_for_paused_chain() -> void:
 	assert_eq(report.get("missing_inputs", {}).get("water", {}).get("missing", 0), 3, "状态报告应包含输入缺口")
 
 	manager.free()
+
+
+func test_production_status_report_includes_missing_utility_reasons() -> void:
+	if not GridManager.has_method("set_road_tile"):
+		skip("当前编辑器会话尚未重载 GridManager 新方法")
+		return
+
+	GridManager.initialize_grid_with_size(6, 6)
+	GridManager.call("set_road_tile", Vector2i(2, 1))
+	GridManager.call("place_building", "building_utility_test", Vector2i(2, 2), Constants.BuildingSize.SMALL)
+
+	var production_manager_script: Script = ResourceLoader.load(
+		PRODUCTION_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var manager = production_manager_script.new()
+	var chain_config := ProductionChain.new()
+	chain_config.id = "utility_chain"
+	chain_config.chain_name = "市政依赖生产"
+	chain_config.steps = [{
+		"input": [],
+		"output": [{"resource_id": "wood", "amount_per_cycle": 1}],
+		"production_time": 1.0
+	}]
+	manager.set("_chain_configs", {"utility_chain": chain_config})
+
+	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("utility_chain", "building_utility_test")
+	var report: Dictionary = manager.call("build_chain_status_report", chain)
+
+	assert_true(report.get("utility_blocked", false), "缺少市政服务时报告应标记 utility_blocked")
+	assert_true(report.get("blocked_reasons", []).has("道路网络未连接发电设施"), "报告应包含缺电原因")
+	assert_true(report.get("blocked_reasons", []).has("道路网络未连接水利设施"), "报告应包含缺水原因")
+	assert_true(report.get("blocked_reasons", []).has("道路网络未连接污水处理设施"), "报告应包含缺污水处理原因")
+
+	manager.free()
+	GridManager.initialize_grid()

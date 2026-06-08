@@ -77,6 +77,19 @@ func format_missing_production_inputs(
 	return "缺少：%s" % "，".join(missing_parts)
 
 
+func format_production_blocked_reasons(blocked_reasons: Array) -> String:
+	var visible_reasons: Array[String] = []
+	for reason in blocked_reasons:
+		var reason_text := str(reason)
+		if reason_text != "" and not visible_reasons.has(reason_text):
+			visible_reasons.append(reason_text)
+
+	if visible_reasons.is_empty():
+		return ""
+
+	return "缺少市政服务：%s" % "，".join(visible_reasons)
+
+
 func format_production_status_notification(
 	building_name: String,
 	status: String,

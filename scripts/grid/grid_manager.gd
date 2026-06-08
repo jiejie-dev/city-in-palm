@@ -16,6 +16,9 @@ var seed_value: int = 0
 # 网格数据
 var _grid: Array = []  # 二维数组 [x][y]
 var _building_positions: Dictionary = {}  # building_id -> Vector2i
+var _building_sizes: Dictionary = {}  # building_id -> Constants.BuildingSize
+var _utility_sources_by_position: Dictionary = {}  # Vector2i -> {"power": 1, "water": 1, "sewage": 1}
+var _utility_source_positions_by_building: Dictionary = {}  # building_id -> [{pos, utility_type}]
 
 
 ## 初始化网格
@@ -27,6 +30,10 @@ func initialize_grid() -> void:
 func initialize_grid_with_size(width: int, height: int) -> void:
 	grid_width = width
 	grid_height = height
+	_building_positions.clear()
+	_building_sizes.clear()
+	_utility_sources_by_position.clear()
+	_utility_source_positions_by_building.clear()
 
 	# 初始化网格数组
 	_grid.clear()
@@ -193,6 +200,199 @@ func get_building_footprint(pos: Vector2i, size: Constants.BuildingSize) -> Arra
 	return tiles
 
 
+## 将指定地块设为道路
+func set_road_tile(pos: Vector2i) -> bool:
+	if not is_valid_grid_position(pos):
+		return false
+
+	_grid[pos.x][pos.y] = TileDataScript.create(pos, Constants.TileType.ROAD)
+	_utility_sources_by_position.erase(pos)
+	return true
+
+
+## 判断指定地块是否为可服务道路
+func is_service_road_tile(pos: Vector2i) -> bool:
+	var tile := get_tile_at(pos)
+	return tile != null and tile.type == Constants.TileType.ROAD
+
+
+## 判断建筑占地是否贴着可服务道路
+func does_footprint_touch_service_road(pos: Vector2i, size: Constants.BuildingSize) -> bool:
+	return not _get_adjacent_service_roads_for_footprint(pos, size).is_empty()
+
+
+## 登记道路网络上的市政服务源
+func register_utility_source(pos: Vector2i, utility_type: String) -> bool:
+	if not is_service_road_tile(pos):
+		return false
+
+	var normalized_type := utility_type.to_lower()
+	if not ["power", "water", "sewage"].has(normalized_type):
+		return false
+
+	_add_utility_source(pos, normalized_type)
+	return true
+
+
+## 将建筑占地相邻的服务道路登记为市政服务源
+func register_utility_source_for_building(
+	building_id: String,
+	pos: Vector2i,
+	size: Constants.BuildingSize,
+	utility_type: String
+) -> bool:
+	var normalized_type := utility_type.to_lower()
+	if not ["power", "water", "sewage"].has(normalized_type):
+		return false
+
+	var roads := _get_adjacent_service_roads_for_footprint(pos, size)
+	if roads.is_empty():
+		return false
+
+	var registered_sources: Array = []
+	for road_pos in roads:
+		_add_utility_source(road_pos, normalized_type)
+		registered_sources.append({
+			"pos": road_pos,
+			"utility_type": normalized_type,
+		})
+
+	_utility_source_positions_by_building[building_id] = registered_sources
+	return true
+
+
+## 移除指定建筑登记过的市政服务源
+func unregister_utility_sources_for_building(building_id: String) -> void:
+	var registered_sources: Array = _utility_source_positions_by_building.get(building_id, [])
+	for source in registered_sources:
+		var pos: Vector2i = source.get("pos", Vector2i(-1, -1))
+		var utility_type: String = source.get("utility_type", "")
+		if not _utility_sources_by_position.has(pos):
+			continue
+
+		var sources: Dictionary = _utility_sources_by_position.get(pos, {})
+		var count := int(sources.get(utility_type, 0)) - 1
+		if count > 0:
+			sources[utility_type] = count
+		else:
+			sources.erase(utility_type)
+
+		if sources.is_empty():
+			_utility_sources_by_position.erase(pos)
+		else:
+			_utility_sources_by_position[pos] = sources
+
+	_utility_source_positions_by_building.erase(building_id)
+
+
+func _add_utility_source(pos: Vector2i, utility_type: String) -> void:
+	var sources: Dictionary = _utility_sources_by_position.get(pos, {})
+	sources[utility_type] = int(sources.get(utility_type, 0)) + 1
+	_utility_sources_by_position[pos] = sources
+
+
+## 查询建筑占地相邻道路网络的市政服务状态
+func get_utility_status_for_footprint(pos: Vector2i, size: Constants.BuildingSize) -> Dictionary:
+	var road_positions := _get_connected_service_roads_for_footprint(pos, size)
+	var status := {
+		"has_road": not road_positions.is_empty(),
+		"has_power": false,
+		"has_water": false,
+		"has_sewage": false,
+		"blocked_reasons": [],
+	}
+
+	if road_positions.is_empty():
+		var blocked_reasons: Array = status.get("blocked_reasons", [])
+		blocked_reasons.append("建筑未连接道路")
+		status["blocked_reasons"] = blocked_reasons
+		_append_missing_utility_reasons(status)
+		return status
+
+	for road_pos in road_positions:
+		var sources: Dictionary = _utility_sources_by_position.get(road_pos, {})
+		if bool(sources.get("power", false)):
+			status["has_power"] = true
+		if bool(sources.get("water", false)):
+			status["has_water"] = true
+		if bool(sources.get("sewage", false)):
+			status["has_sewage"] = true
+
+	_append_missing_utility_reasons(status)
+	return status
+
+
+## 查询已放置建筑所在道路网络的市政服务状态
+func get_utility_status_for_building(building_id: String) -> Dictionary:
+	var pos: Variant = get_building_position(building_id)
+	if pos == null:
+		return {
+			"has_road": false,
+			"has_power": false,
+			"has_water": false,
+			"has_sewage": false,
+			"blocked_reasons": ["建筑未连接道路", "道路网络未连接发电设施", "道路网络未连接水利设施", "道路网络未连接污水处理设施"],
+		}
+
+	var size = _building_sizes.get(building_id, Constants.BuildingSize.SMALL)
+	return get_utility_status_for_footprint(pos, size)
+
+
+func _append_missing_utility_reasons(status: Dictionary) -> void:
+	var blocked_reasons: Array = status.get("blocked_reasons", [])
+	if not bool(status.get("has_power", false)):
+		blocked_reasons.append("道路网络未连接发电设施")
+	if not bool(status.get("has_water", false)):
+		blocked_reasons.append("道路网络未连接水利设施")
+	if not bool(status.get("has_sewage", false)):
+		blocked_reasons.append("道路网络未连接污水处理设施")
+	status["blocked_reasons"] = blocked_reasons
+
+
+func _get_adjacent_service_roads_for_footprint(pos: Vector2i, size: Constants.BuildingSize) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	var footprint := get_building_footprint(pos, size)
+	var footprint_lookup := {}
+	for tile_pos in footprint:
+		footprint_lookup[tile_pos] = true
+
+	for tile_pos in footprint:
+		for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var neighbor: Vector2i = tile_pos + direction
+			if footprint_lookup.has(neighbor):
+				continue
+			if is_service_road_tile(neighbor) and not result.has(neighbor):
+				result.append(neighbor)
+
+	return result
+
+
+func _get_connected_service_roads_for_footprint(pos: Vector2i, size: Constants.BuildingSize) -> Array[Vector2i]:
+	var starts := _get_adjacent_service_roads_for_footprint(pos, size)
+	if starts.is_empty():
+		return []
+
+	var visited := {}
+	var queue: Array[Vector2i] = []
+	for road_pos in starts:
+		visited[road_pos] = true
+		queue.append(road_pos)
+
+	var index := 0
+	while index < queue.size():
+		var current: Vector2i = queue[index]
+		index += 1
+
+		for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var neighbor: Vector2i = current + direction
+			if visited.has(neighbor) or not is_service_road_tile(neighbor):
+				continue
+			visited[neighbor] = true
+			queue.append(neighbor)
+
+	return queue
+
+
 ## 获取建筑放置报告，供预览高亮和玩家提示使用
 func get_building_placement_report(pos: Vector2i, size: Constants.BuildingSize) -> Dictionary:
 	var footprint := get_building_footprint(pos, size)
@@ -274,8 +474,27 @@ func place_building(building_id: String, pos: Vector2i, size: Constants.Building
 			get_tile(x, y).place_building(building_id)
 
 	_building_positions[building_id] = pos
+	_building_sizes[building_id] = size
 
 	print("[GridManager] Building %s placed at %s" % [building_id, pos])
+	return true
+
+
+## 放置道路，保留道路类型并记录占用归属
+func place_road(building_id: String, pos: Vector2i, size: Constants.BuildingSize) -> bool:
+	if not can_place_building(pos, size):
+		return false
+
+	for tile_pos in get_building_footprint(pos, size):
+		set_road_tile(tile_pos)
+		var tile := get_tile_at(tile_pos)
+		if tile:
+			tile.building_id = building_id
+
+	_building_positions[building_id] = pos
+	_building_sizes[building_id] = size
+
+	print("[GridManager] Road %s placed at %s" % [building_id, pos])
 	return true
 
 
@@ -295,7 +514,9 @@ func remove_building(building_id: String) -> bool:
 		push_warning("[GridManager] Building not found: %s" % building_id)
 		return false
 
+	unregister_utility_sources_for_building(building_id)
 	_building_positions.erase(building_id)
+	_building_sizes.erase(building_id)
 
 	print("[GridManager] Building %s removed from %s" % [building_id, pos])
 	return true
@@ -316,6 +537,30 @@ func restore_building_occupancy(building_id: String, pos: Vector2i, size: Consta
 			get_tile(x, y).place_building(building_id)
 
 	_building_positions[building_id] = pos
+	_building_sizes[building_id] = size
+	return true
+
+
+## 从存档恢复道路占用格，保留 ROAD 地块类型
+func restore_road_occupancy(building_id: String, pos: Vector2i, size: Constants.BuildingSize) -> bool:
+	var size_value: int = size + 1
+	for x in range(pos.x, pos.x + size_value):
+		for y in range(pos.y, pos.y + size_value):
+			var tile := get_tile(x, y)
+			if tile == null:
+				push_warning("[GridManager] Cannot restore road %s outside grid at %s" % [building_id, Vector2i(x, y)])
+				return false
+
+	for x in range(pos.x, pos.x + size_value):
+		for y in range(pos.y, pos.y + size_value):
+			var tile_pos := Vector2i(x, y)
+			set_road_tile(tile_pos)
+			var tile := get_tile_at(tile_pos)
+			if tile:
+				tile.building_id = building_id
+
+	_building_positions[building_id] = pos
+	_building_sizes[building_id] = size
 	return true
 
 
