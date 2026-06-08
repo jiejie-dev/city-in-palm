@@ -63,7 +63,7 @@ func test_default_map_definition_resource_exists() -> void:
 
 - [ ] **Step 2: 运行红灯测试**
 
-Run: `godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager --test default_map_definition_resource_exists`
+Run: `"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager --test default_map_definition_resource_exists`
 
 Expected: FAIL，提示 `scripts/map/map_definition.gd` 或 `resources/maps/default_map.tres` 不存在。
 
@@ -119,7 +119,7 @@ underground_resource_profile = {"groundwater": {"base": 0.45, "water_bonus": 0.3
 
 - [ ] **Step 5: 运行测试确认通过**
 
-Run: `godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager --test default_map_definition_resource_exists`
+Run: `"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager --test default_map_definition_resource_exists`
 
 Expected: PASS。
 
@@ -187,7 +187,7 @@ func _get_layer_signature(grid_manager: Node, layer_id: String) -> String:
 
 - [ ] **Step 2: 运行红灯测试**
 
-Run: `godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager --test resource_layers_are_seeded_and_queryable`
+Run: `"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager --test resource_layers_are_seeded_and_queryable`
 
 Expected: FAIL，提示缺少 `get_resource_layer_value`。
 
@@ -439,8 +439,8 @@ func _load_resource_layers(data: Dictionary) -> void:
 Run:
 
 ```bash
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager --test resource_layers_are_seeded_and_queryable
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager --test resource_layers_round_trip_through_grid_save_data
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager --test resource_layers_are_seeded_and_queryable
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager --test resource_layers_round_trip_through_grid_save_data
 ```
 
 Expected: 两个测试 PASS。
@@ -491,7 +491,7 @@ func test_extraction_efficiency_uses_building_resource_layer() -> void:
 
 - [ ] **Step 2: 运行红灯测试**
 
-Run: `godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager --test extraction_efficiency_uses_building_resource_layer`
+Run: `"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager --test extraction_efficiency_uses_building_resource_layer`
 
 Expected: FAIL，提示缺少 `set_resource_layer_value_for_test` 或 `get_extraction_efficiency`。
 
@@ -636,8 +636,8 @@ func _get_map_efficiency_multiplier(instance: ProductionChainInstance, config: P
 Run:
 
 ```bash
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager --test extraction_efficiency_uses_building_resource_layer
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite prototype_production --test production_status_report_includes_map_efficiency_multiplier
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager --test extraction_efficiency_uses_building_resource_layer
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite prototype_production --test production_status_report_includes_map_efficiency_multiplier
 ```
 
 Expected: 两个测试 PASS。
@@ -699,8 +699,8 @@ func test_debug_tile_color_changes_by_resource_strength() -> void:
 Run:
 
 ```bash
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_visualizer --test grid_visualizer_supports_resource_debug_overlay_modes
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_visualizer --test debug_tile_color_changes_by_resource_strength
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_visualizer --test grid_visualizer_supports_resource_debug_overlay_modes
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_visualizer --test debug_tile_color_changes_by_resource_strength
 ```
 
 Expected: 两个测试 FAIL，提示缺少热力图相关方法。
@@ -778,8 +778,8 @@ func get_debug_tile_color(mode: String, value: float) -> Color:
 Run:
 
 ```bash
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_visualizer --test grid_visualizer_supports_resource_debug_overlay_modes
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_visualizer --test debug_tile_color_changes_by_resource_strength
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_visualizer --test grid_visualizer_supports_resource_debug_overlay_modes
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_visualizer --test debug_tile_color_changes_by_resource_strength
 ```
 
 Expected: 两个测试 PASS。
@@ -814,7 +814,7 @@ func test_game_scene_exposes_debug_overlay_shortcut() -> void:
 
 - [ ] **Step 2: 运行红灯测试**
 
-Run: `godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite camera_controls --test game_scene_exposes_debug_overlay_shortcut`
+Run: `"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite camera_controls --test game_scene_exposes_debug_overlay_shortcut`
 
 Expected: FAIL，提示缺少 `KEY_H` 或 `_cycle_debug_overlay`。
 
@@ -856,7 +856,7 @@ func _format_debug_overlay_mode(mode: String) -> String:
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite camera_controls --test game_scene_exposes_debug_overlay_shortcut`
+Run: `"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite camera_controls --test game_scene_exposes_debug_overlay_shortcut`
 
 Expected: PASS。
 
@@ -879,10 +879,10 @@ git commit -m "feat: wire resource heatmap shortcut"
 Run:
 
 ```bash
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_manager
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite prototype_production
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite grid_visualizer
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://addons/mcp_server/mcp_test_runner.gd --suite camera_controls
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_manager
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite prototype_production
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite grid_visualizer
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://addons/godot_ai/testing/test_runner.gd --suite camera_controls
 ```
 
 Expected: 四个 suite PASS。
@@ -892,8 +892,8 @@ Expected: 四个 suite PASS。
 Run:
 
 ```bash
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://tests/runtime_v01_smoke.gd
-godot --headless --path /Users/j/repos/games/city-in-palm --script res://tests/runtime_tutorial_save_smoke.gd
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://tests/runtime_v01_smoke.gd
+"/Applications/Godot.app/Contents/MacOS/Godot" --headless --path /Users/j/repos/games/city-in-palm/.worktrees/phase2-mvp-map-production --script res://tests/runtime_tutorial_save_smoke.gd
 ```
 
 Expected: 两个 smoke 测试完成且不报错。
