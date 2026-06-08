@@ -24,6 +24,7 @@ Thumbs.db
 
 # User data
 user://
+.superpowers/
 # START AI Agent Symlinks
 .agents/skills/*.bak
 .claude/commands
