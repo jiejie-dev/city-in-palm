@@ -16,6 +16,53 @@
 
 当前实现中，网格边长会被限制在 1 到 500 之间。新游戏始终使用 100×100 初始地图；读取存档或调试接口传入超出范围的尺寸时，系统会自动夹紧到合法范围，避免意外创建过大的网格。
 
+### 地图系统
+
+地图系统应在 Phase 2 前半引入底层架构，先服务生产链、资源采集、水利和电力系统，不急于在玩家侧开放完整的多地图选择界面。当前 Phase 1 的地形生成只解决“单张可复现随机地形”，后续地图系统需要把地表地形、河流走向、山体分布、地下水和矿产分布统一纳入地图定义。
+
+#### 地图定义
+
+```gdscript
+class_name MapDefinition
+extends Resource
+
+@export var id: StringName
+@export var display_name: String
+@export_multiline var description: String
+@export var size: Vector2i = Vector2i(100, 100)
+@export var default_seed: int = 0
+@export var terrain_profile: Dictionary = {}
+@export var surface_water_profile: Dictionary = {}
+@export var underground_resource_profile: Dictionary = {}
+@export var difficulty_tags: Array[StringName] = []
+@export var recommended_playstyles: Array[StringName] = []
+```
+
+地图定义负责描述“这是一张什么地图”，而存档负责记录“玩家在这张地图上改动了什么”。新游戏应保存 `map_id`、`seed`、地图尺寸和必要的地块覆盖数据；读取存档时先按地图定义和 seed 重建基础地形，再叠加道路、建筑、污染、已开采资源等玩家改动。
+
+#### 地图分层
+
+1. **地表层**
+   - 描述平原、森林、农田、山地、水域、河流等可见地貌。
+   - 直接影响建筑可建造性、建筑尺寸上限、道路绕行成本和地形加成。
+   - 河流应作为连续地貌生成，优先用于取水、排污、渔业、水电和景观价值，而不是简单的随机水域斑块。
+
+2. **地下资源层**
+   - 描述地下水、铁矿、煤矿、铜矿、硅、稀有金属、地热等不可直接从地表枚举表达的资源。
+   - 资源采集建筑通过资源层判断可建造区域、储量、采集效率和枯竭状态。
+   - 地下资源不应被普通道路或住宅直接覆盖规则破坏，但采矿、钻井、地热等建筑会消耗或标记对应资源。
+
+3. **派生玩法层**
+   - 由地表层和地下资源层推导出适合建造提示、资源热力图、难度标签和推荐发展方向。
+   - 例如“河网密集”“矿产丰富”“平原稀少”“地下水贫乏”等标签，用于后期地图选择界面和新手引导。
+
+#### 引入原则
+
+- Phase 2 前半先引入 `MapDefinition`、地图 seed、地表/地下资源层和存档格式，为生产链与资源建筑提供稳定接口。
+- Phase 2 中后段让地图影响生产效率和资源采集，例如矿场依赖矿脉，水井依赖地下水，水电站依赖河流落差。
+- Phase 4/5 再开放玩家可见的地图选择、地图预览、难度标签和推荐玩法，避免在经济系统尚未稳定时过早制作大量地图内容。
+- Phase 6 将新地图作为持续运营内容，配合新生产链、剧情任务、活动和挑战规则持续扩展。
+
 ### 地块类型
 
 ```gdscript
