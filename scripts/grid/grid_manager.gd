@@ -3,6 +3,14 @@ extends Node
 
 const TileDataScript = preload("res://scripts/grid/tile_data.gd")
 const DEFAULT_MAP_PATH := "res://resources/maps/default_map.tres"
+const EXTRACTION_LAYER_BY_BUILDING_ID := {
+	"woodcutter": "forest",
+	"quarry": "stone",
+	"water_well": "groundwater",
+	"iron_mine": "iron_ore",
+}
+const MIN_EXTRACTION_EFFICIENCY := 0.25
+const MAX_EXTRACTION_EFFICIENCY := 1.5
 
 # 网格设置
 var grid_width: int = Constants.INITIAL_GRID_SIZE
@@ -225,6 +233,30 @@ func _set_resource_layer_value(pos: Vector2i, layer_id: String, value: float) ->
 	if not _resource_layers.has(layer_id):
 		_resource_layers[layer_id] = _create_empty_resource_layer()
 	_resource_layers[layer_id][pos.x][pos.y] = clampf(value, 0.0, 1.0)
+
+
+func get_extraction_efficiency(
+	pos: Vector2i,
+	size: Constants.BuildingSize,
+	building_config: BuildingData
+) -> float:
+	if building_config == null:
+		return 1.0
+	var layer_id: String = EXTRACTION_LAYER_BY_BUILDING_ID.get(building_config.id, "")
+	if layer_id == "":
+		return 1.0
+	if not _resource_layers.has(layer_id):
+		return 1.0
+	var layer_value := get_average_resource_layer_value(pos, size, layer_id)
+	return clampf(
+		MIN_EXTRACTION_EFFICIENCY + layer_value * (MAX_EXTRACTION_EFFICIENCY - MIN_EXTRACTION_EFFICIENCY),
+		MIN_EXTRACTION_EFFICIENCY,
+		MAX_EXTRACTION_EFFICIENCY
+	)
+
+
+func set_resource_layer_value_for_test(pos: Vector2i, layer_id: String, value: float) -> void:
+	_set_resource_layer_value(pos, layer_id, value)
 
 
 func _serialize_resource_layers() -> Dictionary:

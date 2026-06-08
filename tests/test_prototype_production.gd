@@ -225,3 +225,35 @@ func test_environmental_outputs_only_block_after_threshold() -> void:
 	assert_true(above_threshold.get("blocked_reasons", []).has("污水或垃圾堆积超过处理阈值"), "超过阈值应给出环境负荷原因")
 
 	manager.free()
+
+
+func test_production_status_report_includes_map_efficiency_multiplier() -> void:
+	var production_manager_script: Script = ResourceLoader.load(
+		PRODUCTION_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var manager = production_manager_script.new()
+	var chain_config := ProductionChain.new()
+	chain_config.id = "woodcutter_chain"
+	chain_config.chain_name = "地图效率生产"
+	chain_config.steps = [{
+		"building_id": "woodcutter",
+		"input": [],
+		"output": [{"resource_id": "wood", "amount_per_cycle": 10}],
+		"production_time": 1.0
+	}]
+	manager.set("_chain_configs", {"woodcutter_chain": chain_config})
+
+	GridManager.initialize_grid_with_size(8, 8)
+	GridManager.call("restore_building_occupancy", "map_efficiency_building", Vector2i(2, 2), Constants.BuildingSize.SMALL)
+	GridManager.call("set_resource_layer_value_for_test", Vector2i(2, 2), "forest", 1.0)
+
+	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("woodcutter_chain", "map_efficiency_building")
+	var report: Dictionary = manager.call("build_chain_status_report", chain)
+
+	assert_true(report.has("map_efficiency_multiplier"), "生产状态报告需要暴露地图效率倍率")
+	assert_gt(float(report.get("map_efficiency_multiplier", 0.0)), 1.0, "高资源层应提高生产状态报告中的地图倍率")
+
+	GridManager.remove_building("map_efficiency_building")
+	manager.free()

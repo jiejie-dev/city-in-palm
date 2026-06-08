@@ -113,7 +113,7 @@ func update_production(delta: float) -> void:
 			instance.is_paused = true
 			_publish_chain_status_changed(instance)
 			continue
-		instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
+		instance.efficiency = _calculate_instance_efficiency(instance, config, service_effect)
 
 		# 更新当前步骤的进度
 		_update_step_progress(instance, config, delta)
@@ -152,7 +152,7 @@ func create_production_chain(chain_config_id: String, building_id: String) -> Pr
 		instance.is_paused = true
 		print("[ProductionManager] Production chain %s paused - service rule blocked" % chain_config_id)
 	elif _has_enough_input_resources(instance, config):
-		instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
+		instance.efficiency = _calculate_instance_efficiency(instance, config, service_effect)
 		instance.is_active = true
 		_consume_input_resources(instance, config)
 	else:
@@ -253,7 +253,7 @@ func _complete_chain(instance_id: String) -> void:
 			instance.is_paused = true
 			_publish_chain_status_changed(instance)
 		elif _has_enough_input_resources(instance, config):
-			instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
+			instance.efficiency = _calculate_instance_efficiency(instance, config, service_effect)
 			_consume_input_resources(instance, config)
 			instance.is_active = true
 			instance.is_paused = false
@@ -330,6 +330,7 @@ func build_chain_status_report(
 		"utility_status": utility_status,
 		"utility_blocked": utility_blocked,
 		"service_efficiency_multiplier": service_effect.get("efficiency_multiplier", 1.0),
+		"map_efficiency_multiplier": _get_map_efficiency_multiplier(instance, config),
 		"blocked_reasons": service_effect.get("blocked_reasons", []),
 	}
 
@@ -416,7 +417,7 @@ func resume_production_chain(building_id: String, chain_config_id: String) -> vo
 		var config: ProductionChain = _chain_configs.get(instance.config_id)
 		var service_effect := _get_service_effect_for_chain(instance, config)
 		if config and not bool(service_effect.get("is_blocked", false)) and _has_enough_input_resources(instance, config):
-			instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
+			instance.efficiency = _calculate_instance_efficiency(instance, config, service_effect)
 			instance.is_paused = false
 			instance.is_active = true
 			_publish_chain_status_changed(instance)
@@ -429,7 +430,7 @@ func try_resume_all_paused_chains() -> void:
 			var config: ProductionChain = _chain_configs.get(instance.config_id)
 			var service_effect := _get_service_effect_for_chain(instance, config)
 			if config and not bool(service_effect.get("is_blocked", false)) and _has_enough_input_resources(instance, config):
-				instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
+				instance.efficiency = _calculate_instance_efficiency(instance, config, service_effect)
 				instance.is_paused = false
 				instance.is_active = true
 				_consume_input_resources(instance, config)
@@ -594,6 +595,35 @@ func _get_base_building_efficiency(instance: ProductionChainInstance) -> float:
 	if building:
 		return building.calculate_total_efficiency()
 	return 1.0
+
+
+func _calculate_instance_efficiency(
+	instance: ProductionChainInstance,
+	config: ProductionChain,
+	service_effect: Dictionary
+) -> float:
+	return (
+		_get_base_building_efficiency(instance)
+		* float(service_effect.get("efficiency_multiplier", 1.0))
+		* _get_map_efficiency_multiplier(instance, config)
+	)
+
+
+func _get_map_efficiency_multiplier(instance: ProductionChainInstance, config: ProductionChain) -> float:
+	if not GridManager.has_method("get_extraction_efficiency"):
+		return 1.0
+	var building_config := _get_building_config_for_chain(instance, config)
+	if building_config == null:
+		return 1.0
+	var pos: Variant = GridManager.get_building_position(instance.building_id)
+	if pos == null:
+		return 1.0
+	return float(GridManager.call(
+		"get_extraction_efficiency",
+		pos,
+		building_config.size,
+		building_config
+	))
 
 
 func _is_basic_extraction_building(building_config: BuildingData) -> bool:

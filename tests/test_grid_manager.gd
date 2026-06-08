@@ -338,6 +338,28 @@ func _is_water_tile(grid_manager: Node, pos: Vector2i) -> bool:
 	return tile != null and tile.type == Constants.TileType.WATER
 
 
+func test_extraction_efficiency_uses_building_resource_layer() -> void:
+	var grid_manager: Node = _create_grid_manager()
+	grid_manager.call("initialize_grid_with_size", 8, 8)
+
+	var woodcutter: BuildingData = load("res://resources/buildings/woodcutter.tres")
+	var water_well: BuildingData = load("res://resources/buildings/water_well.tres")
+
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(2, 2), "forest", 1.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(4, 4), "forest", 0.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(3, 3), "groundwater", 1.0)
+
+	var rich_forest_multiplier: float = grid_manager.call("get_extraction_efficiency", Vector2i(2, 2), Constants.BuildingSize.SMALL, woodcutter)
+	var poor_forest_multiplier: float = grid_manager.call("get_extraction_efficiency", Vector2i(4, 4), Constants.BuildingSize.SMALL, woodcutter)
+	var water_multiplier: float = grid_manager.call("get_extraction_efficiency", Vector2i(3, 3), Constants.BuildingSize.SMALL, water_well)
+
+	assert_gt(rich_forest_multiplier, poor_forest_multiplier, "森林资源越高，伐木场效率倍率应越高")
+	assert_gt(water_multiplier, 1.0, "高地下水区域应提高水井效率")
+	assert_gt(poor_forest_multiplier, 0.24, "低资源区也应保留可诊断的最低倍率")
+
+	grid_manager.free()
+
+
 func test_resource_layers_are_seeded_and_queryable() -> void:
 	var first_grid_manager: Node = _create_grid_manager()
 	var second_grid_manager: Node = _create_grid_manager()
