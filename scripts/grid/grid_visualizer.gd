@@ -7,6 +7,10 @@ extends Node3D
 @export var grid_line_width: float = 0.08
 @export var grid_line_height: float = 0.05
 
+const DEBUG_OVERLAY_MODES := ["none", "terrain", "forest", "stone", "groundwater", "iron_ore"]
+
+@export var debug_overlay_mode: String = "none"
+
 # 地形颜色
 var terrain_colors: Dictionary = {
 	Constants.TileType.PLAIN: Color(0.4, 0.6, 0.3),      # 绿色平原
@@ -101,7 +105,7 @@ func _create_terrain_collision() -> void:
 
 ## 添加地块到网格
 func _add_tile_to_mesh(surface_tool: SurfaceTool, x: int, y: int, tile: GridTileData) -> void:
-	var color: Color = terrain_colors.get(tile.type, Color.WHITE)
+	var color: Color = _get_tile_color(x, y, tile)
 	var pos := Vector3(x * cell_size, 0, y * cell_size)
 
 	# 添加一个四边形（两个三角形）
@@ -223,6 +227,44 @@ func _clear_grid_visualization() -> void:
 	if _grid_lines_instance:
 		_grid_lines_instance.queue_free()
 		_grid_lines_instance = null
+
+
+func set_debug_overlay_mode(mode: String) -> void:
+	debug_overlay_mode = mode if DEBUG_OVERLAY_MODES.has(mode) else "none"
+	refresh()
+
+
+func cycle_debug_overlay_mode() -> String:
+	var current_index := DEBUG_OVERLAY_MODES.find(debug_overlay_mode)
+	if current_index < 0:
+		current_index = 0
+	var next_index := (current_index + 1) % DEBUG_OVERLAY_MODES.size()
+	set_debug_overlay_mode(DEBUG_OVERLAY_MODES[next_index])
+	return debug_overlay_mode
+
+
+func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
+	if debug_overlay_mode == "none" or debug_overlay_mode == "terrain":
+		return terrain_colors.get(tile.type, Color.WHITE)
+	var value := 0.0
+	if GridManager.has_method("get_resource_layer_value"):
+		value = float(GridManager.call("get_resource_layer_value", Vector2i(x, y), debug_overlay_mode))
+	return get_debug_tile_color(debug_overlay_mode, value)
+
+
+func get_debug_tile_color(mode: String, value: float) -> Color:
+	var intensity := clampf(value, 0.0, 1.0)
+	match mode:
+		"forest":
+			return Color(0.08, 0.18 + intensity * 0.65, 0.08, 1.0)
+		"stone":
+			return Color(0.25 + intensity * 0.55, 0.25 + intensity * 0.5, 0.25 + intensity * 0.45, 1.0)
+		"groundwater":
+			return Color(0.05, 0.2 + intensity * 0.35, 0.45 + intensity * 0.5, 1.0)
+		"iron_ore":
+			return Color(0.25 + intensity * 0.65, 0.12 + intensity * 0.2, 0.05 + intensity * 0.08, 1.0)
+		_:
+			return Color(0.4, 0.4, 0.4, 1.0)
 
 
 ## 刷新网格可视化

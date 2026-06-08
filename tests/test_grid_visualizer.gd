@@ -29,3 +29,32 @@ func test_grid_lines_use_stable_mesh_strips_instead_of_gpu_lines() -> void:
 		visualizer_script.contains("Mesh.PRIMITIVE_LINES"),
 		"网格线不应继续使用易闪烁的 GPU 线段"
 	)
+
+
+func test_grid_visualizer_supports_resource_debug_overlay_modes() -> void:
+	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
+
+	assert_true(visualizer_script.contains("debug_overlay_mode"), "GridVisualizer 需要记录调试热力图模式")
+	assert_true(visualizer_script.contains("set_debug_overlay_mode"), "GridVisualizer 需要提供模式切换接口")
+	assert_true(visualizer_script.contains("cycle_debug_overlay_mode"), "GridVisualizer 需要提供快捷键循环接口")
+	assert_true(visualizer_script.contains("get_debug_tile_color"), "GridVisualizer 需要集中计算调试颜色")
+	assert_true(visualizer_script.contains("\"forest\""), "热力图需要支持森林资源层")
+	assert_true(visualizer_script.contains("\"groundwater\""), "热力图需要支持地下水资源层")
+	assert_true(visualizer_script.contains("\"iron_ore\""), "热力图需要支持铁矿资源层")
+
+
+func test_debug_tile_color_changes_by_resource_strength() -> void:
+	var visualizer_script: Script = ResourceLoader.load(
+		"res://scripts/grid/grid_visualizer.gd",
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var visualizer = visualizer_script.new()
+
+	assert_true(visualizer.has_method("get_debug_tile_color"), "GridVisualizer 需要暴露调试颜色计算便于测试")
+	var low_color: Color = visualizer.call("get_debug_tile_color", "forest", 0.0)
+	var high_color: Color = visualizer.call("get_debug_tile_color", "forest", 1.0)
+
+	assert_ne(low_color, high_color, "不同资源强度应产生不同热力图颜色")
+
+	visualizer.free()
