@@ -10,7 +10,7 @@ var grid_height: int = Constants.INITIAL_GRID_SIZE
 # 地形生成设置
 var forest_density: float = 0.2
 var mountain_density: float = 0.1
-var water_density: float = 0.05
+var water_density: float = 0.12
 var seed_value: int = 0
 
 # 网格数据
@@ -81,23 +81,32 @@ func _generate_terrain() -> void:
 	if seed_value == 0:
 		seed_value = randi()
 
-	# 使用柏林噪声生成地形
-	var offset_x: float = randf_range(0.0, 9999.0)
-	var offset_y: float = randf_range(0.0, 9999.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+
+	# 使用 seed 驱动的分层高度场，保证同一 seed 可复现。
+	var offset_x: float = rng.randf_range(0.0, 9999.0)
+	var offset_y: float = rng.randf_range(0.0, 9999.0)
+	var height_scores := {}
 
 	for x in range(grid_width):
 		for y in range(grid_height):
 			var noise_value: float = _get_noise(x, y, offset_x, offset_y)
 			var tile_type: Constants.TileType = _determine_tile_type(noise_value, x, y)
 			_grid[x][y] = TileDataScript.create(Vector2i(x, y), tile_type)
+			height_scores[Vector2i(x, y)] = noise_value
 
 	# 确保中心区域是平原（玩家起始位置）
 	_ensure_start_position()
+	_ensure_minimum_water_coverage(height_scores)
 
 
 ## 获取噪声值
 func _get_noise(x: int, y: int, offset_x: float, offset_y: float) -> float:
-	return sin((x + offset_x) * 0.1) * cos((y + offset_y) * 0.1) * 0.5 + 0.5
+	var broad := sin((x + offset_x) * 0.055) * cos((y + offset_y) * 0.055) * 0.5 + 0.5
+	var regional := sin((x + offset_y) * 0.027 + cos((y + offset_x) * 0.031)) * 0.5 + 0.5
+	var detail := sin((x + offset_x) * 0.14) * cos((y + offset_y) * 0.13) * 0.5 + 0.5
+	return clampf(broad * 0.62 + regional * 0.28 + detail * 0.1, 0.0, 1.0)
 
 
 ## 根据噪声值确定地形类型
@@ -132,6 +141,53 @@ func _ensure_start_position() -> void:
 		for y in range(center_y - clear_radius, center_y + clear_radius + 1):
 			if is_valid_position(x, y):
 				_grid[x][y] = TileDataScript.create(Vector2i(x, y), Constants.TileType.PLAIN)
+
+
+func _ensure_minimum_water_coverage(height_scores: Dictionary) -> void:
+	if grid_width < 20 or grid_height < 20:
+		return
+
+	var target_water_tiles := int(ceil(float(grid_width * grid_height) * water_density))
+	var current_water_tiles := _count_tile_type(Constants.TileType.WATER)
+	if current_water_tiles >= target_water_tiles:
+		return
+
+	var candidates: Array = []
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var pos := Vector2i(x, y)
+			if _is_start_area_position(pos):
+				continue
+			var tile := get_tile_at(pos)
+			if tile == null or tile.type == Constants.TileType.WATER:
+				continue
+			candidates.append({
+				"position": pos,
+				"height": float(height_scores.get(pos, 1.0)),
+			})
+
+	candidates.sort_custom(func(a, b): return a["height"] < b["height"])
+
+	var needed_tiles := target_water_tiles - current_water_tiles
+	for index in range(mini(needed_tiles, candidates.size())):
+		var pos: Vector2i = candidates[index]["position"]
+		_grid[pos.x][pos.y] = TileDataScript.create(pos, Constants.TileType.WATER)
+
+
+func _count_tile_type(tile_type: Constants.TileType) -> int:
+	var count := 0
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var tile := get_tile(x, y)
+			if tile != null and tile.type == tile_type:
+				count += 1
+	return count
+
+
+func _is_start_area_position(pos: Vector2i) -> bool:
+	var center := Vector2i(grid_width / 2, grid_height / 2)
+	var clear_radius := 5
+	return abs(pos.x - center.x) <= clear_radius and abs(pos.y - center.y) <= clear_radius
 
 
 ## 检查位置是否有效
@@ -479,7 +535,7 @@ func _get_tile_block_reason(tile: GridTileData) -> String:
 
 	match tile.type:
 		Constants.TileType.WATER:
-			return "地形不可建造"
+			return "水域不可建造"
 		Constants.TileType.ROAD:
 			return "道路不可建造"
 		Constants.TileType.BUILDING:

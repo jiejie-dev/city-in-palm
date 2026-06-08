@@ -231,6 +231,40 @@ func test_road_path_builds_only_missing_tiles_and_allows_existing_roads() -> voi
 	BuildingManager.reset()
 
 
+func test_road_path_reports_specific_blocked_terrain_reason() -> void:
+	assert_true(BuildingManager.has_method("get_road_path_placement_report"), "建筑管理器需要提供道路路径放置报告")
+	if not BuildingManager.has_method("get_road_path_placement_report"):
+		return
+
+	var tile_data_script: Script = ResourceLoader.load(
+		"res://scripts/grid/tile_data.gd",
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(8, 8)
+	BuildingManager.reset()
+
+	var grid: Array = GridManager.get("_grid")
+	grid[3][2] = tile_data_script.call("create", Vector2i(3, 2), Constants.TileType.WATER)
+	GridManager.set("_grid", grid)
+
+	var report: Dictionary = BuildingManager.call(
+		"get_road_path_placement_report",
+		"dirt_road",
+		Vector2i(2, 2),
+		Vector2i(4, 2)
+	)
+
+	assert_false(report.get("can_place", true), "道路路径经过水域时应不可建造")
+	assert_true(report.get("blocked_tiles", []).has(Vector2i(3, 2)), "水域格应进入道路阻挡格")
+	assert_eq(report.get("reason", ""), "水域不可建造", "道路阻挡原因应说明具体地形")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+
+
 func test_utility_building_registers_service_on_adjacent_road_when_completed() -> void:
 	if not GridManager.has_method("register_utility_source_for_building"):
 		skip("当前编辑器会话尚未重载 GridManager 新方法")

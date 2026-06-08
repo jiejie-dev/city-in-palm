@@ -85,6 +85,31 @@ func test_grid_size_is_clamped_to_documented_bounds() -> void:
 	grid_manager.free()
 
 
+func test_terrain_generation_is_seeded_and_creates_meaningful_water_bodies() -> void:
+	var first_grid_manager: Node = _create_grid_manager()
+	var second_grid_manager: Node = _create_grid_manager()
+
+	first_grid_manager.set("seed_value", 24680)
+	second_grid_manager.set("seed_value", 24680)
+
+	first_grid_manager.call("initialize_grid_with_size", 100, 100)
+	second_grid_manager.call("initialize_grid_with_size", 100, 100)
+
+	var water_tiles := _count_tiles(first_grid_manager, Constants.TileType.WATER)
+	var largest_water_body := _get_largest_water_body_size(first_grid_manager)
+
+	assert_eq(
+		_get_terrain_signature(first_grid_manager),
+		_get_terrain_signature(second_grid_manager),
+		"同一个 seed 应生成完全一致的地形"
+	)
+	assert_gt(water_tiles, 700, "100×100 地图应生成成规模水域，而不是只有零散几个单元格")
+	assert_gt(largest_water_body, 100, "水域应形成可读的连续湖泊或河湾")
+
+	first_grid_manager.free()
+	second_grid_manager.free()
+
+
 func test_building_placement_report_exposes_footprint_and_blocked_reason() -> void:
 	var grid_manager_script: Script = ResourceLoader.load(
 		GRID_MANAGER_PATH,
@@ -124,7 +149,7 @@ func test_building_placement_report_exposes_footprint_and_blocked_reason() -> vo
 	assert_true(tiles.has(Vector2i(1, 1)), "占地应包含起始格")
 	assert_true(tiles.has(Vector2i(2, 2)), "占地应包含右下角格")
 	assert_true(blocked_tiles.has(Vector2i(2, 1)), "不可建造格应进入 blocked_tiles")
-	assert_eq(report.get("reason", ""), "地形不可建造", "不可建造原因应面向玩家")
+	assert_eq(report.get("reason", ""), "水域不可建造", "不可建造原因应说明具体地形")
 
 	grid_manager.free()
 
@@ -244,3 +269,69 @@ func test_orthogonal_road_path_uses_horizontal_then_vertical_turn() -> void:
 		[Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(5, 3), Vector2i(5, 4)],
 		"斜向终点应先水平延展，再竖直转弯"
 	)
+
+
+func _create_grid_manager() -> Node:
+	var grid_manager_script: Script = ResourceLoader.load(
+		GRID_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	return grid_manager_script.new()
+
+
+func _count_tiles(grid_manager: Node, tile_type: int) -> int:
+	var count := 0
+	for x in range(grid_manager.get("grid_width")):
+		for y in range(grid_manager.get("grid_height")):
+			var tile = grid_manager.call("get_tile", x, y)
+			if tile != null and tile.type == tile_type:
+				count += 1
+	return count
+
+
+func _get_terrain_signature(grid_manager: Node) -> String:
+	var parts: Array[String] = []
+	for x in range(grid_manager.get("grid_width")):
+		for y in range(grid_manager.get("grid_height")):
+			var tile = grid_manager.call("get_tile", x, y)
+			parts.append(str(tile.type if tile != null else -1))
+	return ",".join(parts)
+
+
+func _get_largest_water_body_size(grid_manager: Node) -> int:
+	var visited := {}
+	var largest := 0
+
+	for x in range(grid_manager.get("grid_width")):
+		for y in range(grid_manager.get("grid_height")):
+			var pos := Vector2i(x, y)
+			if visited.has(pos) or not _is_water_tile(grid_manager, pos):
+				continue
+			largest = maxi(largest, _measure_water_body(grid_manager, pos, visited))
+
+	return largest
+
+
+func _measure_water_body(grid_manager: Node, start: Vector2i, visited: Dictionary) -> int:
+	var queue: Array[Vector2i] = [start]
+	visited[start] = true
+	var index := 0
+
+	while index < queue.size():
+		var current: Vector2i = queue[index]
+		index += 1
+
+		for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var neighbor: Vector2i = current + direction
+			if visited.has(neighbor) or not _is_water_tile(grid_manager, neighbor):
+				continue
+			visited[neighbor] = true
+			queue.append(neighbor)
+
+	return queue.size()
+
+
+func _is_water_tile(grid_manager: Node, pos: Vector2i) -> bool:
+	var tile = grid_manager.call("get_tile_at", pos)
+	return tile != null and tile.type == Constants.TileType.WATER

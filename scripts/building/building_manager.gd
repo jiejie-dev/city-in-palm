@@ -533,7 +533,7 @@ func _get_road_tile_block_reason(tile: GridTileData) -> String:
 
 	match tile.type:
 		Constants.TileType.WATER:
-			return "地形不可建造"
+			return "水域不可建造"
 		Constants.TileType.BUILDING:
 			return "已有建筑占用"
 		_:
