@@ -16,6 +16,7 @@ const DebugHeatmapLegendPanelScript = preload("res://scripts/ui/debug_heatmap_le
 var camera_speed: float = 50.0
 var camera_zoom_speed: float = 15.0
 var camera_drag_sensitivity: float = 0.25
+var camera_rotate_speed: float = 90.0
 var min_height: float = 10.0
 var max_height: float = 200.0
 var camera_tilt: float = -45.0  ## 相机俯仰角（度）
@@ -77,26 +78,154 @@ func _unhandled_input(event: InputEvent) -> void:
 	_handle_shortcuts(event)
 
 
-## 处理相机移动（直接修改位置，WASD 对应屏幕方向）
+## 处理相机移动（WASD / 方向键相对当前视角平移，Q/E 旋转视角）
 func _handle_camera_movement(delta: float) -> void:
-	var move := Vector3.ZERO
+	_handle_camera_rotation(delta)
 
-	# WASD / 方向键（W=屏幕上方=Z负方向，S=下方=Z正方向，A=左=X负，D=右=X正）
+	var screen_move := Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		move.z -= 1
+		screen_move.y -= 1
 	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		move.z += 1
+		screen_move.y += 1
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		move.x -= 1
+		screen_move.x -= 1
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		move.x += 1
+		screen_move.x += 1
 
-	if move != Vector3.ZERO:
-		move = move.normalized()
-		camera.position.x += move.x * camera_speed * delta
-		camera.position.z += move.z * camera_speed * delta
+	if screen_move != Vector2.ZERO:
+		screen_move = screen_move.normalized()
+		var world_delta := _screen_move_to_world_delta(screen_move)
+		camera.position.x += world_delta.x * camera_speed * delta
+		camera.position.z += world_delta.y * camera_speed * delta
 
 	_clamp_camera_to_grid()
+
+
+func _handle_camera_rotation(delta: float) -> void:
+	var rotate_input := 0.0
+	if Input.is_key_pressed(KEY_Q):
+		rotate_input -= 1.0
+	if Input.is_key_pressed(KEY_E):
+		rotate_input += 1.0
+	if is_zero_approx(rotate_input):
+		return
+
+	_rotate_camera_yaw(rotate_input * _get_camera_rotate_speed() * delta)
+	_clamp_camera_to_grid()
+
+
+func _get_viewport_center_screen_position() -> Vector2:
+	if not is_inside_tree():
+		return Vector2.ZERO
+	return get_viewport().get_visible_rect().size * 0.5
+
+
+func _get_viewport_center_ground_point() -> Vector3:
+	return _screen_to_ground_point(_get_viewport_center_screen_position())
+
+
+func _get_camera_orbit_pivot() -> Vector3:
+	if is_inside_tree():
+		var center_ground := _get_viewport_center_ground_point()
+		if center_ground != Vector3.INF:
+			return center_ground
+
+	if not camera:
+		return Vector3.ZERO
+
+	var ground_offset := _get_center_ground_offset()
+	return Vector3(
+		camera.position.x + ground_offset.x,
+		0.0,
+		camera.position.z + ground_offset.y
+	)
+
+
+func _rotate_camera_yaw(degrees: float) -> void:
+	_rotate_camera_yaw_around_pivot(degrees, _get_camera_orbit_pivot())
+
+
+func _rotate_camera_yaw_around_pivot(degrees: float, pivot: Vector3) -> void:
+	if not camera or is_zero_approx(degrees):
+		return
+
+	var orbit_center := Vector3(pivot.x, camera.position.y, pivot.z)
+	var offset_xz := Vector2(
+		camera.position.x - orbit_center.x,
+		camera.position.z - orbit_center.z
+	)
+	if offset_xz.length_squared() < 0.0001:
+		return
+
+	offset_xz = offset_xz.rotated(deg_to_rad(degrees))
+	camera.position.x = orbit_center.x + offset_xz.x
+	camera.position.z = orbit_center.z + offset_xz.y
+	_orient_camera_to_look_at_pivot(pivot)
+	_snap_viewport_center_to_ground_point(pivot)
+
+
+func _orient_camera_to_look_at_pivot(pivot: Vector3) -> void:
+	var target := Vector3(pivot.x, 0.0, pivot.z)
+	var eye := camera.position
+	var flat_direction := Vector2(target.x - eye.x, target.z - eye.z)
+	if flat_direction.length_squared() < 0.0001:
+		return
+	var yaw_degrees := rad_to_deg(atan2(-flat_direction.x, -flat_direction.y))
+	camera.rotation_degrees = Vector3(camera_tilt, yaw_degrees, 0.0)
+
+
+func _snap_viewport_center_to_ground_point(target: Vector3) -> void:
+	if not camera or not is_inside_tree() or target == Vector3.INF:
+		return
+
+	for _attempt in range(4):
+		var current := _get_viewport_center_ground_point()
+		if current == Vector3.INF:
+			return
+		var error := Vector2(target.x - current.x, target.z - current.z)
+		if error.length_squared() < 0.25:
+			return
+		camera.position.x += error.x
+		camera.position.z += error.y
+
+
+func _get_camera_rotate_speed() -> float:
+	return camera_rotate_speed
+
+
+func _get_camera_planar_forward() -> Vector2:
+	if not camera:
+		return Vector2(0.0, -1.0)
+	var forward := -camera.global_transform.basis.z
+	var planar := Vector2(forward.x, forward.z)
+	if planar.length_squared() < 0.0001:
+		return Vector2(0.0, -1.0)
+	return planar.normalized()
+
+
+func _get_camera_planar_right() -> Vector2:
+	if not camera:
+		return Vector2(1.0, 0.0)
+	var right := camera.global_transform.basis.x
+	var planar := Vector2(right.x, right.z)
+	if planar.length_squared() < 0.0001:
+		return Vector2(1.0, 0.0)
+	return planar.normalized()
+
+
+func _screen_move_to_world_delta(screen_move: Vector2) -> Vector2:
+	if screen_move == Vector2.ZERO:
+		return Vector2.ZERO
+	var forward := _get_camera_planar_forward()
+	var right := _get_camera_planar_right()
+	return forward * -screen_move.y + right * screen_move.x
+
+
+func _get_yaw_axis_span() -> float:
+	if not camera:
+		return 1.0
+	var yaw := deg_to_rad(camera.rotation_degrees.y)
+	return absf(sin(yaw)) + absf(cos(yaw))
 
 
 ## 处理鼠标/触控板相机输入
@@ -127,8 +256,10 @@ func _handle_camera_mouse_motion(event: InputEventMouseMotion) -> void:
 
 	var height_scale: float = maxf(camera.position.y / 80.0, 0.5)
 	var drag_sensitivity := _get_camera_drag_sensitivity()
-	camera.position.x -= event.relative.x * drag_sensitivity * height_scale
-	camera.position.z -= event.relative.y * drag_sensitivity * height_scale
+	var drag_screen := Vector2(-event.relative.x, -event.relative.y)
+	var world_delta := _screen_move_to_world_delta(drag_screen) * drag_sensitivity * height_scale
+	camera.position.x += world_delta.x
+	camera.position.z += world_delta.y
 	_clamp_camera_to_grid()
 	_mark_input_handled()
 
@@ -371,7 +502,7 @@ func _get_center_ground_offset() -> Vector2:
 func _get_camera_pan_limits() -> Dictionary:
 	var map_width := _get_map_world_width()
 	var map_height := _get_map_world_height()
-	var visible_half := _get_visible_ground_half_extent()
+	var visible_half := _get_visible_ground_half_extent() * _get_yaw_axis_span()
 	var bottom_pad := _get_bottom_ui_world_padding()
 	var ground_offset := _get_center_ground_offset()
 

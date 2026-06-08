@@ -22,9 +22,13 @@ func setup() -> void:
 
 	game_scene.camera = camera
 	game_scene.building_placer = building_placer
+	Engine.get_main_loop().root.add_child(camera)
+	camera.rotation_degrees = Vector3(-45.0, 0.0, 0.0)
 
 
 func teardown() -> void:
+	if camera and camera.is_inside_tree():
+		camera.get_parent().remove_child(camera)
 	if game_scene:
 		game_scene.free()
 	if camera:
@@ -88,6 +92,43 @@ func test_magnify_large_jump_is_clamped_to_gradual_zoom() -> void:
 
 	assert_true(camera.position.y > 10.0, "异常大的捏合因子不应一次性缩放到最近距离")
 	assert_true(camera.position.y < 80.0, "捏合放大仍应拉近，但幅度受单次上限约束")
+
+
+func test_q_and_e_keys_rotate_camera_yaw() -> void:
+	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+
+	assert_true(game_scene_script.contains("KEY_Q"), "应支持 Q 键旋转视角")
+	assert_true(game_scene_script.contains("KEY_E"), "应支持 E 键旋转视角")
+	assert_true(game_scene_script.contains("_rotate_camera_yaw"), "旋转逻辑应集中处理")
+	assert_true(game_scene_script.contains("_get_camera_orbit_pivot"), "应绕屏幕中心地面点旋转")
+	assert_true(game_scene_script.contains("_snap_viewport_center_to_ground_point"), "旋转后应校正屏幕中心落点")
+
+	camera.position = Vector3(300.0, 80.0, 500.0)
+	camera.rotation_degrees = Vector3(-45.0, 0.0, 0.0)
+	var pivot := Vector3(300.0, 0.0, 420.0)
+	var before_forward: Vector2 = game_scene.call("_get_camera_planar_forward")
+	game_scene.call("_rotate_camera_yaw_around_pivot", 30.0, pivot)
+	var after_forward: Vector2 = game_scene.call("_get_camera_planar_forward")
+	assert_true(
+		before_forward.dot(after_forward) < 0.95,
+		"顺时针旋转应改变屏幕前进方向"
+	)
+	assert_true(
+		Vector2(camera.position.x, camera.position.z).distance_to(Vector2(260.0, 489.28)) < 5.0,
+		"相机应绕支点在水平面内公转"
+	)
+
+
+func test_screen_move_follows_camera_yaw() -> void:
+	camera.rotation_degrees = Vector3(-45.0, 0.0, 0.0)
+	var north_move: Vector2 = game_scene.call("_screen_move_to_world_delta", Vector2(0.0, -1.0))
+	assert_true(absf(north_move.x) < 0.1, "默认朝向下 W 应主要沿 Z 轴移动")
+	assert_true(north_move.y < -0.9, "默认朝向下 W 应向北移动")
+
+	camera.rotation_degrees = Vector3(-45.0, 90.0, 0.0)
+	var turned_move: Vector2 = game_scene.call("_screen_move_to_world_delta", Vector2(0.0, -1.0))
+	assert_true(absf(turned_move.y) < 0.1, "旋转 90° 后 W 不应仍沿 Z 轴")
+	assert_true(absf(turned_move.x) > 0.9, "旋转 90° 后 W 应沿 X 轴移动")
 
 
 func test_left_drag_event_pans_camera_when_not_placing() -> void:
