@@ -264,3 +264,46 @@ func test_production_status_report_includes_map_efficiency_multiplier() -> void:
 
 	GridManager.remove_building("map_efficiency_building")
 	manager.free()
+
+
+func test_hydro_status_report_includes_river_proximity_strength() -> void:
+	assert_true(
+		GridManager != null and GridManager.has_method("get_river_proximity_strength"),
+		"水电生产状态报告需要河流邻近度接口"
+	)
+	if GridManager == null or not GridManager.has_method("get_river_proximity_strength"):
+		return
+
+	var production_manager_script: Script = ResourceLoader.load(
+		PRODUCTION_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var manager = production_manager_script.new()
+	var chain_config := ProductionChain.new()
+	chain_config.id = "small_hydroelectric_plant_chain"
+	chain_config.chain_name = "河流水电"
+	chain_config.steps = [{
+		"building_id": "small_hydroelectric_plant",
+		"input": [],
+		"output": [{"resource_id": "energy", "amount_per_cycle": 24}],
+		"production_time": 9.0
+	}]
+	manager.set("_chain_configs", {"small_hydroelectric_plant_chain": chain_config})
+
+	GridManager.initialize_grid_with_size(8, 8)
+	GridManager.call("set_river_tile_for_test", Vector2i(3, 4))
+	GridManager.call("restore_building_occupancy", "river_hydro_building", Vector2i(3, 3), Constants.BuildingSize.MEDIUM)
+
+	var chain: ProductionChainInstance = ProductionChainInstanceScript.create(
+		"small_hydroelectric_plant_chain",
+		"river_hydro_building"
+	)
+	var report: Dictionary = manager.call("build_chain_status_report", chain)
+
+	assert_true(report.has("river_proximity_strength"), "水电状态报告需要暴露河流邻近强度")
+	assert_gt(float(report.get("river_proximity_strength", 0.0)), 0.0, "临河水电应报告有效河流邻近强度")
+	assert_gt(float(report.get("map_efficiency_multiplier", 0.0)), 1.0, "临河水电地图倍率应高于 1.0")
+
+	GridManager.remove_building("river_hydro_building")
+	manager.free()

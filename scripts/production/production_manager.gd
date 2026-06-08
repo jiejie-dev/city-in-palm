@@ -331,6 +331,7 @@ func build_chain_status_report(
 		"utility_blocked": utility_blocked,
 		"service_efficiency_multiplier": service_effect.get("efficiency_multiplier", 1.0),
 		"map_efficiency_multiplier": _get_map_efficiency_multiplier(instance, config),
+		"river_proximity_strength": _get_river_proximity_strength(instance, config),
 		"blocked_reasons": service_effect.get("blocked_reasons", []),
 	}
 
@@ -607,6 +608,18 @@ func _calculate_instance_efficiency(
 		* float(service_effect.get("efficiency_multiplier", 1.0))
 		* _get_map_efficiency_multiplier(instance, config)
 	)
+
+
+func _get_river_proximity_strength(instance: ProductionChainInstance, config: ProductionChain) -> float:
+	if not GridManager.has_method("get_river_proximity_strength"):
+		return 0.0
+	var building_config := _get_building_config_for_chain(instance, config)
+	if building_config == null or building_config.id != "small_hydroelectric_plant":
+		return 0.0
+	var pos: Variant = GridManager.get_building_position(instance.building_id)
+	if pos == null:
+		return 0.0
+	return float(GridManager.call("get_river_proximity_strength", pos, building_config.size))
 
 
 func _get_map_efficiency_multiplier(instance: ProductionChainInstance, config: ProductionChain) -> float:

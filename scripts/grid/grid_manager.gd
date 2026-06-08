@@ -12,6 +12,18 @@ const EXTRACTION_LAYER_BY_BUILDING_ID := {
 }
 const MIN_EXTRACTION_EFFICIENCY := 0.25
 const MAX_EXTRACTION_EFFICIENCY := 1.5
+const RIVER_ACCESS_MAX_DISTANCE_BY_BUILDING_ID := {
+	"small_hydroelectric_plant": 1,
+	"wastewater_outlet": 1,
+}
+const RIVER_POWERED_BUILDING_IDS := {
+	"small_hydroelectric_plant": true,
+}
+const RIVER_GROUNDWATER_BONUS_BY_DISTANCE := {
+	0: 0.28,
+	1: 0.20,
+	2: 0.10,
+}
 
 # 网格设置
 var grid_width: int = Constants.INITIAL_GRID_SIZE
@@ -289,7 +301,72 @@ func _calculate_stone_value(tile: GridTileData, height: float, noise_value: floa
 
 func _calculate_groundwater_value(tile: GridTileData, height: float, noise_value: float) -> float:
 	var water_bonus := 0.35 if tile and tile.type == Constants.TileType.WATER else 0.0
-	return clampf(0.45 + water_bonus + (1.0 - height) * 0.15 + noise_value * 0.05, 0.0, 1.0)
+	var river_bonus := _get_river_groundwater_bonus(tile.position if tile else Vector2i.ZERO)
+	return clampf(
+		0.45 + water_bonus + river_bonus + (1.0 - height) * 0.15 + noise_value * 0.05,
+		0.0,
+		1.0
+	)
+
+
+func _get_river_groundwater_bonus(pos: Vector2i) -> float:
+	var distance := get_nearest_river_distance(pos, 2)
+	if distance < 0:
+		return 0.0
+	return float(RIVER_GROUNDWATER_BONUS_BY_DISTANCE.get(distance, 0.0))
+
+
+func get_nearest_river_distance(pos: Vector2i, max_search: int = 2) -> int:
+	if not is_valid_grid_position(pos):
+		return -1
+	var tile := get_tile_at(pos)
+	if tile != null and tile.is_river:
+		return 0
+
+	for distance in range(1, max_search + 1):
+		for dx in range(-distance, distance + 1):
+			for dy in range(-distance, distance + 1):
+				if maxi(abs(dx), abs(dy)) != distance:
+					continue
+				var check := pos + Vector2i(dx, dy)
+				var check_tile := get_tile_at(check)
+				if check_tile != null and check_tile.is_river:
+					return distance
+	return -1
+
+
+func has_river_within_distance(pos: Vector2i, max_distance: int) -> bool:
+	return get_nearest_river_distance(pos, max_distance) >= 0
+
+
+func building_requires_river_access(building_id: String) -> bool:
+	return RIVER_ACCESS_MAX_DISTANCE_BY_BUILDING_ID.has(building_id)
+
+
+func get_river_access_max_distance(building_id: String) -> int:
+	return int(RIVER_ACCESS_MAX_DISTANCE_BY_BUILDING_ID.get(building_id, 0))
+
+
+func footprint_has_river_access(
+	pos: Vector2i,
+	size: Constants.BuildingSize,
+	max_distance: int = 1
+) -> bool:
+	for tile_pos in get_building_footprint(pos, size):
+		if get_nearest_river_distance(tile_pos, max_distance) >= 0:
+			return true
+	return false
+
+
+func get_river_proximity_strength(pos: Vector2i, size: Constants.BuildingSize) -> float:
+	var best := 0.0
+	for tile_pos in get_building_footprint(pos, size):
+		var distance := get_nearest_river_distance(tile_pos, 2)
+		if distance < 0:
+			continue
+		var strength := 1.0 - float(distance) * 0.35
+		best = maxf(best, strength)
+	return clampf(best, 0.0, 1.0)
 
 
 func _calculate_iron_ore_value(tile: GridTileData, height: float, noise_value: float) -> float:
@@ -338,6 +415,8 @@ func get_extraction_efficiency(
 ) -> float:
 	if building_config == null:
 		return 1.0
+	if RIVER_POWERED_BUILDING_IDS.has(building_config.id):
+		return _get_river_power_efficiency(pos, size)
 	var layer_id: String = EXTRACTION_LAYER_BY_BUILDING_ID.get(building_config.id, "")
 	if layer_id == "":
 		return 1.0
@@ -353,6 +432,19 @@ func get_extraction_efficiency(
 
 func set_resource_layer_value_for_test(pos: Vector2i, layer_id: String, value: float) -> void:
 	_set_resource_layer_value(pos, layer_id, value)
+
+
+func set_river_tile_for_test(pos: Vector2i) -> void:
+	_mark_river_tile(pos)
+
+
+func _get_river_power_efficiency(pos: Vector2i, size: Constants.BuildingSize) -> float:
+	var strength := get_river_proximity_strength(pos, size)
+	return clampf(
+		MIN_EXTRACTION_EFFICIENCY + strength * (MAX_EXTRACTION_EFFICIENCY - MIN_EXTRACTION_EFFICIENCY),
+		MIN_EXTRACTION_EFFICIENCY,
+		MAX_EXTRACTION_EFFICIENCY
+	)
 
 
 func _serialize_resource_layers() -> Dictionary:

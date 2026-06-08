@@ -338,6 +338,60 @@ func _is_water_tile(grid_manager: Node, pos: Vector2i) -> bool:
 	return tile != null and tile.type == Constants.TileType.WATER
 
 
+func test_groundwater_is_higher_near_rivers() -> void:
+	var grid_manager: Node = _create_grid_manager()
+	grid_manager.set("seed_value", 24680)
+	grid_manager.call("initialize_grid_with_size", 48, 48)
+
+	var near_total := 0.0
+	var near_count := 0
+	var far_total := 0.0
+	var far_count := 0
+
+	for x in range(grid_manager.get("grid_width")):
+		for y in range(grid_manager.get("grid_height")):
+			var pos := Vector2i(x, y)
+			var tile = grid_manager.call("get_tile_at", pos)
+			if tile == null or tile.is_river:
+				continue
+			var groundwater: float = grid_manager.call("get_resource_layer_value", pos, "groundwater")
+			if grid_manager.call("has_river_within_distance", pos, 1):
+				near_total += groundwater
+				near_count += 1
+			elif not grid_manager.call("has_river_within_distance", pos, 3):
+				far_total += groundwater
+				far_count += 1
+
+	assert_gt(near_count, 0, "测试地图应存在邻河陆地格")
+	assert_gt(far_count, 0, "测试地图应存在远离河流的陆地格")
+	assert_gt(near_total / float(near_count), far_total / float(far_count), "邻河区域地下水资源应更高")
+
+
+func test_hydro_efficiency_scales_with_river_proximity() -> void:
+	var grid_manager: Node = _create_grid_manager()
+	grid_manager.call("initialize_grid_with_size", 8, 8)
+	var hydro: BuildingData = load("res://resources/buildings/small_hydroelectric_plant.tres")
+
+	grid_manager.call("set_river_tile_for_test", Vector2i(3, 4))
+	var near_river: float = grid_manager.call(
+		"get_extraction_efficiency",
+		Vector2i(3, 3),
+		Constants.BuildingSize.MEDIUM,
+		hydro
+	)
+	var far_from_river: float = grid_manager.call(
+		"get_extraction_efficiency",
+		Vector2i(0, 0),
+		Constants.BuildingSize.MEDIUM,
+		hydro
+	)
+
+	assert_gt(near_river, far_from_river, "临河水电站效率应高于远离河流的位置")
+	assert_gt(near_river, 1.0, "临河水电站应获得高于基准的河流发电倍率")
+
+	grid_manager.free()
+
+
 func test_rivers_are_seeded_and_create_continuous_water_paths() -> void:
 	var first_grid_manager: Node = _create_grid_manager()
 	var second_grid_manager: Node = _create_grid_manager()

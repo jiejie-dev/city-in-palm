@@ -85,6 +85,13 @@ func get_build_placement_report(config_id: String, pos: Vector2i) -> Dictionary:
 			report["can_place"] = false
 			report["reason"] = "建筑必须建在道路两旁"
 
+	if bool(report.get("can_place", false)) and GridManager.has_method("building_requires_river_access"):
+		if GridManager.building_requires_river_access(config.id):
+			var max_distance := GridManager.get_river_access_max_distance(config.id)
+			if not GridManager.footprint_has_river_access(pos, config.size, max_distance):
+				report["can_place"] = false
+				report["reason"] = "建筑需要邻近河流"
+
 	if bool(report.get("can_place", false)):
 		var missing_reason := _get_missing_build_cost_reason(config)
 		if missing_reason != "":

@@ -147,6 +147,37 @@ func test_building_manager_reports_missing_resource_rejection() -> void:
 	BuildingManager.reset()
 
 
+func test_river_dependent_buildings_require_nearby_river() -> void:
+	if not GridManager.has_method("set_river_tile_for_test"):
+		skip("当前编辑器会话尚未重载 GridManager 河流辅助方法")
+		return
+
+	ResourceManager.initialize()
+	ResourceManager.add_resource(ResourceData.Ids.STONE, 500)
+	ResourceManager.add_resource("steel", 500)
+	GridManager.initialize_grid_with_size(8, 8)
+	BuildingManager.reset()
+
+	var blocked: Dictionary = BuildingManager.call(
+		"get_build_placement_report",
+		"small_hydroelectric_plant",
+		Vector2i(2, 2)
+	)
+	assert_false(blocked.get("can_place", true), "水电站远离河流时不应允许建造")
+	assert_eq(blocked.get("reason", ""), "建筑需要邻近河流", "缺少河流时应给出明确原因")
+
+	GridManager.call("set_river_tile_for_test", Vector2i(2, 4))
+	var allowed: Dictionary = BuildingManager.call(
+		"get_build_placement_report",
+		"small_hydroelectric_plant",
+		Vector2i(2, 2)
+	)
+	assert_true(allowed.get("can_place", false), "水电站临河时应允许建造")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+
+
 func test_regular_building_requires_adjacent_service_road() -> void:
 	if not GridManager.has_method("set_road_tile"):
 		skip("当前编辑器会话尚未重载 GridManager 新方法")
