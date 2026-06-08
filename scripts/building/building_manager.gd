@@ -11,6 +11,13 @@ const ROAD_BUILDING_IDS := {
 
 const POWER_SOURCE_BUILDING_IDS := {
 	"power_plant": true,
+	"small_coal_power_plant": true,
+	"gas_power_plant": true,
+	"onshore_wind_turbine": true,
+	"solar_power_station": true,
+	"small_hydroelectric_plant": true,
+	"geothermal_power_station": true,
+	"nuclear_power_plant": true,
 }
 
 const WATER_SOURCE_BUILDING_IDS := {
@@ -88,7 +95,11 @@ func get_build_placement_report(config_id: String, pos: Vector2i) -> Dictionary:
 
 
 func _requires_adjacent_service_road(config: BuildingData) -> bool:
-	return not _is_road_config(config)
+	return not (
+		_is_road_config(config)
+		or config.category == Constants.BuildingCategory.POWER
+		or config.category == Constants.BuildingCategory.WATER
+	)
 
 
 func is_road_config_id(config_id: String) -> bool:

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "nuclear_power_plant"
+building_name = "核电站"
+description = "超高容量发电设施，建造成本高且需要高安全等级"
+category = 10
+subcategory = "核能发电"
+size = 3
+build_time = 45.0
+required_city_level = 10
+required_technologies = ["nuclear_engineering"]
+max_workers = 20
+maintenance_cost = 120.0
+build_cost = [{"amount": 300, "resource_id": "concrete"}, {"amount": 200, "resource_id": "steel"}, {"amount": 80, "resource_id": "electronics"}]
+output_resources = [{"amount_per_cycle": 100, "resource_id": "energy"}]

@@ -107,6 +107,9 @@ func test_build_panel_accepts_tutorial_recommendation() -> void:
 		"",
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
+	assert_true(panel_script != null, "建造面板脚本必须能成功加载")
+	if panel_script == null:
+		return
 	var panel = panel_script.new()
 	var house := BuildingData.new()
 	var farm := BuildingData.new()
@@ -130,6 +133,30 @@ func test_build_panel_accepts_tutorial_recommendation() -> void:
 	assert_eq(panel.call("_format_building_button_text", farm), "农场", "非推荐建筑不应被额外标记")
 
 	panel.free()
+
+
+func test_build_panel_exposes_city_service_categories_and_subcategories() -> void:
+	var panel_script_text := FileAccess.get_file_as_string(BUILD_PANEL_SCRIPT_PATH)
+	var panel_script: Script = ResourceLoader.load(
+		BUILD_PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	assert_true(panel_script != null, "建造面板脚本必须能成功加载")
+	assert_true(panel_script_text.contains("func get_category_definitions()"), "建造面板需要暴露一级分类定义，供 UI 与测试共享")
+	assert_true(panel_script_text.contains("func get_subcategories_for_category"), "建造面板需要按一级分类提供二级标签")
+	assert_true(panel_script_text.contains("func _format_unlock_requirement"), "建造面板需要集中格式化锁定条件")
+	assert_true(panel_script_text.contains("Constants.BuildingCategory.ROAD"), "建造面板需要包含道路分类")
+	assert_true(panel_script_text.contains("Constants.BuildingCategory.POWER"), "建造面板需要包含电力分类")
+	assert_true(panel_script_text.find('"道路"') < panel_script_text.find('"交通"'), "道路分类应排在交通前")
+	assert_true(panel_script_text.find('"交通"') < panel_script_text.find('"住宅"'), "交通分类应排在住宅前")
+	assert_true(panel_script_text.find('"住宅"') < panel_script_text.find('"商业"'), "住宅分类应排在商业前")
+	assert_true(panel_script_text.find('"工业"') < panel_script_text.find('"农业"'), "工业分类应排在农业前")
+	assert_true(panel_script_text.find('"市政"') < panel_script_text.find('"水利"'), "市政分类应排在水利前")
+	assert_true(panel_script_text.find('"水利"') < panel_script_text.find('"电力"'), "水利分类应排在电力前")
+	assert_true(panel_script_text.contains('return ["火力发电", "水力发电", "天然气发电", "风力发电", "太阳能发电", "地热发电", "核能发电", "输配电与储能"]'), "电力分类需要按能源类型拆分二级标签")
+	assert_true(panel_script_text.contains('"需要%s" % " + ".join(requirements)'), "未解锁建筑应展示城市等级和科技要求")
+	assert_true(panel_script_text.contains('"nuclear_engineering": "核能工程"'), "核能工程科技需要中文解锁文案")
 
 
 func test_hud_notifications_use_owned_timer_nodes() -> void:

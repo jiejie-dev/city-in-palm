@@ -8,6 +8,7 @@ var _game_manager: Node
 var _settings_manager: Node
 var _event_system: Node
 var _building_manager: Node
+var _grid_manager: Node
 var _resource_manager: Node
 var _production_manager: Node
 
@@ -24,6 +25,7 @@ func _run() -> void:
 	_settings_manager = root.get_node_or_null("SettingsManager")
 	_event_system = root.get_node_or_null("EventSystem")
 	_building_manager = root.get_node_or_null("BuildingManager")
+	_grid_manager = root.get_node_or_null("GridManager")
 	_resource_manager = root.get_node_or_null("ResourceManager")
 	_production_manager = root.get_node_or_null("ProductionManager")
 	_check(_save_system != null, "找到 SaveSystem")
@@ -31,6 +33,7 @@ func _run() -> void:
 	_check(_settings_manager != null, "找到 SettingsManager")
 	_check(_event_system != null, "找到 EventSystem")
 	_check(_building_manager != null, "找到 BuildingManager")
+	_check(_grid_manager != null, "找到 GridManager")
 	_check(_resource_manager != null, "找到 ResourceManager")
 	_check(_production_manager != null, "找到 ProductionManager")
 	if _failed:
@@ -41,6 +44,7 @@ func _run() -> void:
 	root.add_child(game_scene)
 	current_scene = game_scene
 	await process_frame
+	_prepare_test_road_network()
 
 	var hud := game_scene.get_node_or_null("HUD")
 	_check(hud != null, "游戏场景包含 HUD")
@@ -93,6 +97,20 @@ func _hud_resource_bar_shows_v01_resources(hud: Node) -> bool:
 		and _node_tree_contains_text(resource_bar, "水资源")
 		and _node_tree_contains_text(resource_bar, "电力")
 	)
+
+
+func _prepare_test_road_network() -> void:
+	if not _grid_manager:
+		return
+
+	for x in range(45, 51):
+		_grid_manager.call("set_road_tile", Vector2i(x, 45))
+	for y in range(45, 50):
+		_grid_manager.call("set_road_tile", Vector2i(50, y))
+
+	_grid_manager.call("register_utility_source", Vector2i(45, 45), "power")
+	_grid_manager.call("register_utility_source", Vector2i(47, 45), "water")
+	_grid_manager.call("register_utility_source", Vector2i(49, 45), "sewage")
 
 
 func _hud_build_panel_highlights_current_objective(game_scene: Node) -> bool:

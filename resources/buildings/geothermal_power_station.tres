@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "geothermal_power_station"
+building_name = "地热发电站"
+description = "受地形限制的稳定清洁发电设施"
+category = 10
+subcategory = "地热发电"
+size = 1
+build_time = 22.0
+required_city_level = 7
+required_technologies = ["geothermal_survey"]
+max_workers = 4
+maintenance_cost = 28.0
+build_cost = [{"amount": 120, "resource_id": "concrete"}, {"amount": 60, "resource_id": "steel"}]
+output_resources = [{"amount_per_cycle": 30, "resource_id": "energy"}]

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "geothermal_power_station_chain"
+chain_name = "地热发电"
+description = "地热发电生产链"
+steps = [{"step_name": "地热发电","building_id": "geothermal_power_station","input": [],"output": [{"amount_per_cycle": 30,"resource_id": "energy"}],"production_time": 9.0,"base_efficiency": 1.0}]

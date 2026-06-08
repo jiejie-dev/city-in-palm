@@ -707,16 +707,32 @@ func _create_procedural_building(config: BuildingData) -> Node3D:
 ## 获取建筑颜色
 func _get_building_color(config: BuildingData) -> Color:
 	match config.category:
+		Constants.BuildingCategory.ROAD:
+			return Color(0.35, 0.35, 0.4)   # 深灰
+		Constants.BuildingCategory.TRANSPORTATION:
+			return Color(0.25, 0.35, 0.5)   # 交通蓝灰
 		Constants.BuildingCategory.RESIDENTIAL:
 			return Color(0.85, 0.75, 0.55)  # 暖黄色
 		Constants.BuildingCategory.COMMERCIAL:
 			return Color(0.4, 0.55, 0.8)    # 蓝色
 		Constants.BuildingCategory.INDUSTRIAL:
 			return Color(0.5, 0.5, 0.5)     # 灰色
-		Constants.BuildingCategory.SERVICE:
+		Constants.BuildingCategory.AGRICULTURE:
+			return Color(0.45, 0.65, 0.35)  # 农业绿
+		Constants.BuildingCategory.HEALTHCARE:
 			return Color(0.85, 0.85, 0.85)  # 白色
-		Constants.BuildingCategory.INFRASTRUCTURE:
-			return Color(0.35, 0.35, 0.4)   # 深灰
+		Constants.BuildingCategory.EDUCATION:
+			return Color(0.65, 0.45, 0.3)   # 砖红
+		Constants.BuildingCategory.CIVIC:
+			return Color(0.55, 0.55, 0.65)  # 市政灰蓝
+		Constants.BuildingCategory.WATER:
+			return Color(0.25, 0.55, 0.85)  # 水蓝
+		Constants.BuildingCategory.POWER:
+			return Color(0.9, 0.75, 0.25)   # 能源黄
+		Constants.BuildingCategory.LOGISTICS:
+			return Color(0.45, 0.35, 0.25)  # 仓储棕
+		Constants.BuildingCategory.PARKS:
+			return Color(0.25, 0.65, 0.35)  # 公园绿
 		Constants.BuildingCategory.SPECIAL:
 			return Color(0.9, 0.8, 0.3)     # 金色
 		_:
@@ -726,16 +742,32 @@ func _get_building_color(config: BuildingData) -> Color:
 ## 获取建筑高度
 func _get_building_height(config: BuildingData) -> float:
 	match config.category:
+		Constants.BuildingCategory.ROAD:
+			return Constants.CELL_SIZE * 0.15
+		Constants.BuildingCategory.TRANSPORTATION:
+			return Constants.CELL_SIZE * 0.8
 		Constants.BuildingCategory.RESIDENTIAL:
 			return Constants.CELL_SIZE * 0.8
 		Constants.BuildingCategory.COMMERCIAL:
 			return Constants.CELL_SIZE * 1.2
 		Constants.BuildingCategory.INDUSTRIAL:
 			return Constants.CELL_SIZE * 0.6
-		Constants.BuildingCategory.SERVICE:
+		Constants.BuildingCategory.AGRICULTURE:
+			return Constants.CELL_SIZE * 0.45
+		Constants.BuildingCategory.HEALTHCARE:
 			return Constants.CELL_SIZE * 1.0
-		Constants.BuildingCategory.INFRASTRUCTURE:
+		Constants.BuildingCategory.EDUCATION:
+			return Constants.CELL_SIZE * 1.0
+		Constants.BuildingCategory.CIVIC:
+			return Constants.CELL_SIZE * 1.1
+		Constants.BuildingCategory.WATER:
 			return Constants.CELL_SIZE * 0.5
+		Constants.BuildingCategory.POWER:
+			return Constants.CELL_SIZE * 0.7
+		Constants.BuildingCategory.LOGISTICS:
+			return Constants.CELL_SIZE * 0.75
+		Constants.BuildingCategory.PARKS:
+			return Constants.CELL_SIZE * 0.35
 		Constants.BuildingCategory.SPECIAL:
 			return Constants.CELL_SIZE * 1.5
 		_:

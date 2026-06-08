@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "solar_power_station_chain"
+chain_name = "太阳能发电"
+description = "太阳能发电生产链"
+steps = [{"step_name": "太阳能发电","building_id": "solar_power_station","input": [],"output": [{"amount_per_cycle": 18,"resource_id": "energy"}],"production_time": 10.0,"base_efficiency": 1.0}]

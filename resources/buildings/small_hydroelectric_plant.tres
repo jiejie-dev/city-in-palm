@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "small_hydroelectric_plant"
+building_name = "小型水电站"
+description = "依赖河流落差的清洁稳定发电设施"
+category = 10
+subcategory = "水力发电"
+size = 1
+build_time = 20.0
+required_city_level = 5
+required_technologies = ["hydraulic_engineering"]
+max_workers = 4
+maintenance_cost = 22.0
+build_cost = [{"amount": 100, "resource_id": "stone"}, {"amount": 50, "resource_id": "steel"}]
+output_resources = [{"amount_per_cycle": 24, "resource_id": "energy"}]

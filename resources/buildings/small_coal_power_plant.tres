@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "small_coal_power_plant"
+building_name = "小型燃煤发电厂"
+description = "初期稳定发电设施，污染高但建设门槛低"
+category = 10
+subcategory = "火力发电"
+size = 1
+build_time = 15.0
+required_city_level = 2
+max_workers = 6
+maintenance_cost = 25.0
+build_cost = [{"amount": 60, "resource_id": "wood"}, {"amount": 50, "resource_id": "stone"}, {"amount": 10, "resource_id": "iron_ore"}]
+input_resources = [{"amount_per_cycle": 2, "resource_id": "coal"}]
+output_resources = [{"amount_per_cycle": 20, "resource_id": "energy"}]

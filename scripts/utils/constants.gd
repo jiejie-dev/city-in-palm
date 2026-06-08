@@ -56,12 +56,20 @@ enum TileType {
 
 ## 建筑分类枚举
 enum BuildingCategory {
+	ROAD,           ## 道路
+	TRANSPORTATION, ## 交通
 	RESIDENTIAL,    ## 住宅
 	COMMERCIAL,     ## 商业
 	INDUSTRIAL,     ## 工业
-	SERVICE,        ## 公共服务
-	INFRASTRUCTURE, ## 基础设施
-	SPECIAL         ## 特殊建筑
+	AGRICULTURE,    ## 农业
+	HEALTHCARE,     ## 医疗
+	EDUCATION,      ## 教育
+	CIVIC,          ## 市政
+	WATER,          ## 水利
+	POWER,          ## 电力
+	LOGISTICS,      ## 物流
+	PARKS,          ## 公园与娱乐
+	SPECIAL         ## 特殊与地标
 }
 
 

@@ -23,6 +23,7 @@ func _run() -> void:
 		return
 
 	_prepare_fresh_game()
+	_prepare_test_road_network()
 
 	var house = _building_manager.call("start_building", "house", Vector2i(50, 50))
 	var woodcutter = _building_manager.call("start_building", "woodcutter", Vector2i(52, 50))
@@ -84,6 +85,22 @@ func _prepare_fresh_game() -> void:
 	_save_system.call("delete_save", SAVE_ID)
 	_game_manager.set("auto_save_enabled", false)
 	_game_manager.call("start_new_game", "v0.1 smoke")
+
+
+func _prepare_test_road_network() -> void:
+	var road_positions := [
+		Vector2i(50, 49),
+		Vector2i(51, 49),
+		Vector2i(52, 49),
+		Vector2i(53, 49),
+		Vector2i(54, 49),
+	]
+	for pos in road_positions:
+		_grid_manager.call("set_road_tile", pos)
+
+	_grid_manager.call("register_utility_source", Vector2i(50, 49), "power")
+	_grid_manager.call("register_utility_source", Vector2i(52, 49), "water")
+	_grid_manager.call("register_utility_source", Vector2i(54, 49), "sewage")
 
 
 func _find_autoloads() -> void:

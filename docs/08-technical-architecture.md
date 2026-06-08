@@ -769,6 +769,7 @@ extends Resource
 @export var building_name: String = ""
 @export var description: String = ""
 @export var category: BuildingCategory = BuildingCategory.RESIDENTIAL
+@export var subcategory: StringName = &""
 @export var size: BuildingSize = BuildingSize.SMALL
 @export var icon: Texture2D
 @export var prefab: PackedScene
@@ -786,11 +787,19 @@ extends Resource
 @export var output_resources: Array[Dictionary] = []
 
 enum BuildingCategory {
+	ROAD,
+	TRANSPORTATION,
 	RESIDENTIAL,
 	COMMERCIAL,
 	INDUSTRIAL,
-	SERVICE,
-	INFRASTRUCTURE,
+	AGRICULTURE,
+	HEALTHCARE,
+	EDUCATION,
+	CIVIC,
+	WATER,
+	POWER,
+	LOGISTICS,
+	PARKS,
 	SPECIAL
 }
 
@@ -815,12 +824,14 @@ script = ExtResource("1")
 id = "woodcutter"
 building_name = "伐木场"
 description = "砍伐木材的基础建筑"
-category = 2
+category = 4
 size = 0
 build_time = 5.0
 max_workers = 4
 output_resources = [{"resource_id": "wood", "amount": 10}]
 ```
+
+后续实现新的建造对话框分类时，需要同步迁移 `Constants.BuildingCategory`、`BuildingData.category` 对应的 `.tres` 数值，以及建造面板的分类按钮。文档中的分类设计先作为目标结构，当前代码仍可能保留旧的六分类枚举。
 
 ---
 

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "small_coal_power_plant_chain"
+chain_name = "小型燃煤发电"
+description = "小型燃煤发电生产链"
+steps = [{"step_name": "小型燃煤发电","building_id": "small_coal_power_plant","input": [{"amount_per_cycle": 2,"resource_id": "coal"}],"output": [{"amount_per_cycle": 20,"resource_id": "energy"}],"production_time": 8.0,"base_efficiency": 1.0}]

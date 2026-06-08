@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "solar_power_station"
+building_name = "太阳能电站"
+description = "清洁发电设施，白天效率高，适合低污染城市路线"
+category = 10
+subcategory = "太阳能发电"
+size = 1
+build_time = 16.0
+required_city_level = 5
+max_workers = 2
+maintenance_cost = 16.0
+build_cost = [{"amount": 80, "resource_id": "glass"}, {"amount": 30, "resource_id": "electronics"}]
+output_resources = [{"amount_per_cycle": 18, "resource_id": "energy"}]

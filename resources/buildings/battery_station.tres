@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "battery_station"
+building_name = "蓄电池站"
+description = "平滑可再生能源波动，提升电力网络稳定性"
+category = 10
+subcategory = "输配电与储能"
+size = 1
+build_time = 18.0
+required_city_level = 6
+required_technologies = ["grid_storage"]
+max_workers = 2
+maintenance_cost = 18.0
+build_cost = [{"amount": 80, "resource_id": "steel"}, {"amount": 60, "resource_id": "electronics"}]

@@ -28,6 +28,14 @@ const DOCUMENTED_BUILDING_IDS := [
 	"fishery",
 	"water_well",
 	"power_plant",
+	"small_coal_power_plant",
+	"gas_power_plant",
+	"onshore_wind_turbine",
+	"solar_power_station",
+	"small_hydroelectric_plant",
+	"geothermal_power_station",
+	"nuclear_power_plant",
+	"battery_station",
 	"lumber_mill",
 	"steel_mill",
 	"textile_mill",
@@ -71,6 +79,13 @@ const PRODUCTION_BUILDING_IDS := [
 	"fishery",
 	"water_well",
 	"power_plant",
+	"small_coal_power_plant",
+	"gas_power_plant",
+	"onshore_wind_turbine",
+	"solar_power_station",
+	"small_hydroelectric_plant",
+	"geothermal_power_station",
+	"nuclear_power_plant",
 	"lumber_mill",
 	"steel_mill",
 	"textile_mill",
@@ -168,6 +183,41 @@ func test_phase_one_food_and_energy_labels_are_specific() -> void:
 	assert_true(hud_script.contains("\"电力\""), "HUD 资源栏需要显示电力")
 
 
+func test_building_catalog_uses_city_service_categories_and_subcategories() -> void:
+	var constants_script := FileAccess.get_file_as_string("res://scripts/utils/constants.gd")
+	var building_data_script := FileAccess.get_file_as_string("res://scripts/building/building_data.gd")
+	var building_configs := _load_configs("res://resources/buildings/")
+
+	for category_name in [
+		"ROAD",
+		"TRANSPORTATION",
+		"RESIDENTIAL",
+		"COMMERCIAL",
+		"INDUSTRIAL",
+		"AGRICULTURE",
+		"HEALTHCARE",
+		"EDUCATION",
+		"CIVIC",
+		"WATER",
+		"POWER",
+		"LOGISTICS",
+		"PARKS",
+		"SPECIAL",
+	]:
+		assert_true(constants_script.contains(category_name), "Constants.BuildingCategory 需要包含新分类：%s" % category_name)
+
+	assert_true(building_data_script.contains("subcategory"), "BuildingData 需要支持二级分类字段")
+	_assert_building_category(building_configs, "dirt_road", 0, "小型道路")
+	_assert_building_category(building_configs, "farm", 5, "农场")
+	_assert_building_category(building_configs, "water_well", 9, "取水")
+	_assert_building_category(building_configs, "small_coal_power_plant", 10, "火力发电")
+	_assert_building_category(building_configs, "gas_power_plant", 10, "天然气发电")
+	_assert_building_category(building_configs, "onshore_wind_turbine", 10, "风力发电")
+	_assert_building_category(building_configs, "nuclear_power_plant", 10, "核能发电")
+	_assert_building_category(building_configs, "city_hall", 8, "行政")
+	_assert_building_category(building_configs, "park", 12, "公园")
+
+
 func _load_configs(dir_path: String) -> Dictionary:
 	var result := {}
 	var dir := DirAccess.open(dir_path)
@@ -219,3 +269,18 @@ func _assert_resource_list_has_configs(
 			resource_configs.has(resource_id),
 			"%s 引用的资源需要存在配置：%s -> %s" % [list_name, owner_id, resource_id]
 		)
+
+
+func _assert_building_category(
+	building_configs: Dictionary,
+	building_id: String,
+	expected_category: int,
+	expected_subcategory: String
+) -> void:
+	assert_true(building_configs.has(building_id), "建筑配置需要存在：%s" % building_id)
+	if not building_configs.has(building_id):
+		return
+
+	var config: BuildingData = building_configs[building_id]
+	assert_eq(int(config.category), expected_category, "建筑一级分类不正确：%s" % building_id)
+	assert_eq(String(config.get("subcategory")), expected_subcategory, "建筑二级分类不正确：%s" % building_id)

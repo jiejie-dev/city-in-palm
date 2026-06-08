@@ -57,6 +57,31 @@ static func get_buildings_by_category(category: Constants.BuildingCategory) -> A
 	for building in instance._buildings.values():
 		if building.category == category:
 			result.append(building)
+	return _sort_buildings_for_panel(result)
+
+
+## 获取指定分类和二级分类的所有建筑
+static func get_buildings_by_category_and_subcategory(
+	category: Constants.BuildingCategory,
+	subcategory: String
+) -> Array:
+	var buildings := get_buildings_by_category(category)
+	if subcategory == "":
+		return buildings
+
+	var result: Array = []
+	for building in buildings:
+		if building.subcategory == subcategory:
+			result.append(building)
+	return result
+
+
+## 获取分类下已配置的二级分类，按建筑解锁顺序稳定显示
+static func get_subcategories_for_category(category: Constants.BuildingCategory) -> Array:
+	var result: Array = []
+	for building in get_buildings_by_category(category):
+		if building.subcategory != "" and not result.has(building.subcategory):
+			result.append(building.subcategory)
 	return result
 
 
@@ -83,6 +108,18 @@ static func _is_building_available(config: BuildingData, city_level: int, resear
 			return false
 
 	return true
+
+
+static func _sort_buildings_for_panel(buildings: Array) -> Array:
+	var sorted := buildings.duplicate()
+	sorted.sort_custom(func(a: BuildingData, b: BuildingData) -> bool:
+		if a.required_city_level != b.required_city_level:
+			return a.required_city_level < b.required_city_level
+		if a.subcategory != b.subcategory:
+			return a.subcategory < b.subcategory
+		return a.building_name < b.building_name
+	)
+	return sorted
 
 
 ## 获取单例实例

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "onshore_wind_turbine"
+building_name = "陆上风力发电机"
+description = "清洁发电设施，发电量受风况影响"
+category = 10
+subcategory = "风力发电"
+size = 0
+build_time = 10.0
+required_city_level = 3
+required_technologies = ["wind_power"]
+max_workers = 1
+maintenance_cost = 10.0
+build_cost = [{"amount": 50, "resource_id": "wood"}, {"amount": 20, "resource_id": "steel"}]
+output_resources = [{"amount_per_cycle": 10, "resource_id": "energy"}]

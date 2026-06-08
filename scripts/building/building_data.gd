@@ -6,6 +6,7 @@ extends Resource
 @export var building_name: String = ""
 @export var description: String = ""
 @export var category: Constants.BuildingCategory = Constants.BuildingCategory.RESIDENTIAL
+@export var subcategory: String = ""
 @export var size: Constants.BuildingSize = Constants.BuildingSize.SMALL
 @export var icon: Texture2D
 @export var prefab: PackedScene
