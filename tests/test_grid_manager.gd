@@ -338,6 +338,57 @@ func _is_water_tile(grid_manager: Node, pos: Vector2i) -> bool:
 	return tile != null and tile.type == Constants.TileType.WATER
 
 
+func test_resource_layers_are_seeded_and_queryable() -> void:
+	var first_grid_manager: Node = _create_grid_manager()
+	var second_grid_manager: Node = _create_grid_manager()
+
+	first_grid_manager.set("seed_value", 13579)
+	second_grid_manager.set("seed_value", 13579)
+	first_grid_manager.call("initialize_grid_with_size", 32, 32)
+	second_grid_manager.call("initialize_grid_with_size", 32, 32)
+
+	assert_true(first_grid_manager.has_method("get_resource_layer_value"), "GridManager 需要提供资源层查询")
+	assert_eq(
+		_get_layer_signature(first_grid_manager, "forest"),
+		_get_layer_signature(second_grid_manager, "forest"),
+		"同一 seed 的森林资源层应完全一致"
+	)
+	assert_eq(
+		_get_layer_signature(first_grid_manager, "groundwater"),
+		_get_layer_signature(second_grid_manager, "groundwater"),
+		"同一 seed 的地下水资源层应完全一致"
+	)
+	assert_ne(
+		_get_layer_signature(first_grid_manager, "forest"),
+		_get_layer_signature(first_grid_manager, "groundwater"),
+		"不同资源层应有不同分布"
+	)
+
+	first_grid_manager.free()
+	second_grid_manager.free()
+
+
+func test_resource_layers_round_trip_through_grid_save_data() -> void:
+	var grid_manager: Node = _create_grid_manager()
+	grid_manager.set("seed_value", 97531)
+	grid_manager.call("initialize_grid_with_size", 24, 24)
+
+	var before: float = grid_manager.call("get_resource_layer_value", Vector2i(7, 8), "iron_ore")
+	var save_data: Dictionary = grid_manager.call("get_grid_save_data")
+
+	assert_eq(save_data.get("map_id", ""), "default_map", "网格存档需要记录地图 id")
+	assert_true(save_data.has("resource_layers"), "网格存档需要记录资源层")
+
+	var restored: Node = _create_grid_manager()
+	restored.call("load_from_dict", save_data)
+	var after: float = restored.call("get_resource_layer_value", Vector2i(7, 8), "iron_ore")
+
+	assert_eq(after, before, "读档后资源层强度应保持一致")
+
+	grid_manager.free()
+	restored.free()
+
+
 func test_default_map_definition_resource_exists() -> void:
 	var map_definition_script: Script = ResourceLoader.load(
 		MAP_DEFINITION_PATH,
@@ -355,3 +406,12 @@ func test_default_map_definition_resource_exists() -> void:
 	assert_true(default_map.surface_resource_profile.has("stone"), "默认地图需要声明石材资源层")
 	assert_true(default_map.underground_resource_profile.has("groundwater"), "默认地图需要声明地下水资源层")
 	assert_true(default_map.underground_resource_profile.has("iron_ore"), "默认地图需要声明铁矿资源层")
+
+
+func _get_layer_signature(grid_manager: Node, layer_id: String) -> String:
+	var parts: Array[String] = []
+	for x in range(grid_manager.get("grid_width")):
+		for y in range(grid_manager.get("grid_height")):
+			var value: float = grid_manager.call("get_resource_layer_value", Vector2i(x, y), layer_id)
+			parts.append("%.2f" % value)
+	return ",".join(parts)

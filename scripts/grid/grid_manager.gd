@@ -2,6 +2,7 @@ extends Node
 ## 网格管理器 - 管理整个游戏地图的网格系统
 
 const TileDataScript = preload("res://scripts/grid/tile_data.gd")
+const DEFAULT_MAP_PATH := "res://resources/maps/default_map.tres"
 
 # 网格设置
 var grid_width: int = Constants.INITIAL_GRID_SIZE
@@ -12,6 +13,10 @@ var forest_density: float = 0.2
 var mountain_density: float = 0.1
 var water_density: float = 0.12
 var seed_value: int = 0
+
+var current_map_id: String = "default_map"
+var current_map_definition: MapDefinition
+var _resource_layers: Dictionary = {}  # layer_id -> Array[Array[float]]
 
 # 网格数据
 var _grid: Array = []  # 二维数组 [x][y]
@@ -28,13 +33,18 @@ func initialize_grid() -> void:
 
 ## 初始化指定大小的网格
 func initialize_grid_with_size(width: int, height: int) -> void:
+	_ensure_map_definition()
+	_apply_map_definition_profile()
 	var clamped_size := _clamp_grid_size(width, height)
+	if current_map_definition and width == Constants.INITIAL_GRID_SIZE and height == Constants.INITIAL_GRID_SIZE:
+		clamped_size = _clamp_grid_size(current_map_definition.size.x, current_map_definition.size.y)
 	grid_width = clamped_size.x
 	grid_height = clamped_size.y
 	_building_positions.clear()
 	_building_sizes.clear()
 	_utility_sources_by_position.clear()
 	_utility_source_positions_by_building.clear()
+	_resource_layers.clear()
 
 	# 初始化网格数组
 	_grid.clear()
@@ -99,6 +109,146 @@ func _generate_terrain() -> void:
 	# 确保中心区域是平原（玩家起始位置）
 	_ensure_start_position()
 	_ensure_minimum_water_coverage(height_scores)
+	_generate_resource_layers(height_scores, offset_x, offset_y)
+
+
+func _ensure_map_definition() -> void:
+	if current_map_definition:
+		return
+	var loaded = load(DEFAULT_MAP_PATH)
+	if loaded is MapDefinition:
+		current_map_definition = loaded
+		current_map_id = current_map_definition.id
+		if seed_value == 0:
+			seed_value = current_map_definition.default_seed
+		return
+
+	push_warning("[GridManager] Default map definition missing, using built-in fallback")
+	current_map_definition = MapDefinition.new()
+	current_map_id = current_map_definition.id
+	if seed_value == 0:
+		seed_value = current_map_definition.default_seed
+
+
+func _apply_map_definition_profile() -> void:
+	if not current_map_definition:
+		return
+	var terrain_profile := current_map_definition.terrain_profile
+	forest_density = float(terrain_profile.get("forest_density", forest_density))
+	mountain_density = float(terrain_profile.get("mountain_density", mountain_density))
+	water_density = float(terrain_profile.get("water_density", water_density))
+
+
+func _generate_resource_layers(height_scores: Dictionary, offset_x: float, offset_y: float) -> void:
+	_resource_layers.clear()
+	for layer_id in ["forest", "stone", "groundwater", "iron_ore"]:
+		_resource_layers[layer_id] = _create_empty_resource_layer()
+
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var pos := Vector2i(x, y)
+			var tile := get_tile_at(pos)
+			var height := float(height_scores.get(pos, 0.5))
+			var resource_noise := _get_resource_noise(x, y, offset_x, offset_y)
+			_set_resource_layer_value(pos, "forest", _calculate_forest_value(tile, resource_noise))
+			_set_resource_layer_value(pos, "stone", _calculate_stone_value(tile, height, resource_noise))
+			_set_resource_layer_value(pos, "groundwater", _calculate_groundwater_value(tile, height, resource_noise))
+			_set_resource_layer_value(pos, "iron_ore", _calculate_iron_ore_value(tile, height, resource_noise))
+
+
+func _create_empty_resource_layer() -> Array:
+	var layer: Array = []
+	layer.resize(grid_width)
+	for x in range(grid_width):
+		layer[x] = []
+		layer[x].resize(grid_height)
+		for y in range(grid_height):
+			layer[x][y] = 0.0
+	return layer
+
+
+func _get_resource_noise(x: int, y: int, offset_x: float, offset_y: float) -> float:
+	var broad := sin((x + offset_y) * 0.043) * cos((y + offset_x) * 0.039) * 0.5 + 0.5
+	var detail := sin((x + offset_x) * 0.19 + cos((y + offset_y) * 0.17)) * 0.5 + 0.5
+	return clampf(broad * 0.7 + detail * 0.3, 0.0, 1.0)
+
+
+func _calculate_forest_value(tile: GridTileData, noise_value: float) -> float:
+	var terrain_bonus := 1.0 if tile and tile.type == Constants.TileType.FOREST else 0.0
+	return clampf(terrain_bonus * 0.8 + noise_value * 0.2, 0.0, 1.0)
+
+
+func _calculate_stone_value(tile: GridTileData, height: float, noise_value: float) -> float:
+	var terrain_bonus := 1.0 if tile and tile.type == Constants.TileType.MOUNTAIN else 0.0
+	return clampf(terrain_bonus * 0.75 + height * 0.15 + noise_value * 0.1, 0.0, 1.0)
+
+
+func _calculate_groundwater_value(tile: GridTileData, height: float, noise_value: float) -> float:
+	var water_bonus := 0.35 if tile and tile.type == Constants.TileType.WATER else 0.0
+	return clampf(0.45 + water_bonus + (1.0 - height) * 0.15 + noise_value * 0.05, 0.0, 1.0)
+
+
+func _calculate_iron_ore_value(tile: GridTileData, height: float, noise_value: float) -> float:
+	var mountain_bonus := 0.55 if tile and tile.type == Constants.TileType.MOUNTAIN else 0.0
+	return clampf(mountain_bonus + height * 0.25 + noise_value * 0.2, 0.0, 1.0)
+
+
+func get_resource_layer_value(pos: Vector2i, layer_id: String) -> float:
+	if not is_valid_grid_position(pos):
+		return 0.0
+	if not _resource_layers.has(layer_id):
+		return 0.0
+	var layer: Array = _resource_layers[layer_id]
+	if pos.x >= layer.size() or pos.y >= layer[pos.x].size():
+		return 0.0
+	return float(layer[pos.x][pos.y])
+
+
+func get_average_resource_layer_value(pos: Vector2i, size: Constants.BuildingSize, layer_id: String) -> float:
+	var footprint := get_building_footprint(pos, size)
+	if footprint.is_empty():
+		return 0.0
+	var total := 0.0
+	var valid_count := 0
+	for tile_pos in footprint:
+		if is_valid_grid_position(tile_pos):
+			total += get_resource_layer_value(tile_pos, layer_id)
+			valid_count += 1
+	if valid_count == 0:
+		return 0.0
+	return total / float(valid_count)
+
+
+func _set_resource_layer_value(pos: Vector2i, layer_id: String, value: float) -> void:
+	if not is_valid_grid_position(pos):
+		return
+	if not _resource_layers.has(layer_id):
+		_resource_layers[layer_id] = _create_empty_resource_layer()
+	_resource_layers[layer_id][pos.x][pos.y] = clampf(value, 0.0, 1.0)
+
+
+func _serialize_resource_layers() -> Dictionary:
+	var result := {}
+	for layer_id in _resource_layers:
+		var values: Array = []
+		for x in range(grid_width):
+			for y in range(grid_height):
+				values.append(float(_resource_layers[layer_id][x][y]))
+		result[layer_id] = values
+	return result
+
+
+func _load_resource_layers(data: Dictionary) -> void:
+	for layer_id in data:
+		var values: Array = data.get(layer_id, [])
+		var layer := _create_empty_resource_layer()
+		var index := 0
+		for x in range(grid_width):
+			for y in range(grid_height):
+				if index < values.size():
+					layer[x][y] = clampf(float(values[index]), 0.0, 1.0)
+				index += 1
+		_resource_layers[layer_id] = layer
 
 
 ## 获取噪声值
@@ -710,6 +860,8 @@ func get_grid_save_data() -> Dictionary:
 		"width": grid_width,
 		"height": grid_height,
 		"seed": seed_value,
+		"map_id": current_map_id,
+		"resource_layers": _serialize_resource_layers(),
 		"tiles": tiles_data
 	}
 
@@ -718,9 +870,13 @@ func get_grid_save_data() -> Dictionary:
 func load_from_dict(data: Dictionary) -> void:
 	var width: int = data.get("width", Constants.INITIAL_GRID_SIZE)
 	var height: int = data.get("height", Constants.INITIAL_GRID_SIZE)
+	current_map_id = data.get("map_id", "default_map")
+	current_map_definition = null
 	seed_value = data.get("seed", 0)
 
 	initialize_grid_with_size(width, height)
+	if data.has("resource_layers"):
+		_load_resource_layers(data.get("resource_layers", {}))
 
 	# 应用保存的地块数据
 	var tiles_data: Array = data.get("tiles", [])
