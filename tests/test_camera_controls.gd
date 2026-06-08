@@ -124,5 +124,22 @@ func test_game_scene_exposes_debug_overlay_shortcut() -> void:
 	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
 
 	assert_true(game_scene_script.contains("KEY_H"), "游戏场景需要使用 H 键切换调试热力图")
+	assert_true(game_scene_script.contains("_try_handle_debug_overlay_shortcut"), "H 键应在 _input 中优先处理，避免被 UI 拦截")
 	assert_true(game_scene_script.contains("_cycle_debug_overlay"), "游戏场景需要把快捷键委托给调试热力图切换函数")
 	assert_true(game_scene_script.contains("cycle_debug_overlay_mode"), "游戏场景需要调用 GridVisualizer 的循环模式接口")
+	assert_true(game_scene_script.contains("_update_debug_heatmap_legend"), "切换热力图时应直接更新独立图例层")
+	assert_true(game_scene_script.contains("HeatmapLegendOverlay"), "图例应挂在独立 CanvasLayer 上避免被 HUD 遮挡")
+
+
+func test_game_scene_exposes_heatmap_legend_overlay() -> void:
+	var game_scene: PackedScene = load("res://scenes/game_scene.tscn")
+	var scene_root := game_scene.instantiate()
+	var legend_panel := scene_root.get_node_or_null("HeatmapLegendOverlay/ResourceHeatmapLegendPanel")
+
+	assert_true(legend_panel != null, "游戏场景需要独立的热力图图例层")
+	assert_true(legend_panel.has_method("apply_mode"), "图例面板需要 apply_mode 接口")
+
+	var overlay := scene_root.get_node_or_null("HeatmapLegendOverlay") as CanvasLayer
+	assert_true(overlay != null and overlay.layer >= 50, "图例层应高于普通 HUD 避免被遮挡")
+
+	scene_root.free()

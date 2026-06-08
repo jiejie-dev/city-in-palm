@@ -43,6 +43,23 @@ func test_grid_visualizer_supports_resource_debug_overlay_modes() -> void:
 	assert_true(visualizer_script.contains("\"iron_ore\""), "热力图需要支持铁矿资源层")
 
 
+func test_terrain_mesh_uses_vertex_color_material() -> void:
+	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
+
+	assert_true(
+		visualizer_script.contains("vertex_color_use_as_albedo"),
+		"地形网格材质必须启用顶点色，否则热力图切换不会显示"
+	)
+	assert_true(
+		visualizer_script.contains("_create_terrain_material"),
+		"地形网格需要独立材质创建函数"
+	)
+	assert_true(
+		visualizer_script.contains("material_override = _create_terrain_material"),
+		"重建地形网格时应应用顶点色材质"
+	)
+
+
 func test_debug_tile_color_changes_by_resource_strength() -> void:
 	var visualizer_script: Script = ResourceLoader.load(
 		"res://scripts/grid/grid_visualizer.gd",

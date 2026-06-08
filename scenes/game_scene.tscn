@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/game_scene.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/grid/grid_visualizer.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/building_info_panel.tscn" id="5"]
 [ext_resource type="Script" path="res://scripts/building/building_placer.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/building/bulldozer_tool.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/ui/heatmap_legend_overlay.tscn" id="8"]
 
 [node name="GameScene" type="Node3D"]
 script = ExtResource("1")
@@ -30,6 +31,8 @@ script = ExtResource("6")
 script = ExtResource("7")
 
 [node name="HUD" parent="." instance=ExtResource("4")]
+
+[node name="HeatmapLegendOverlay" parent="." instance=ExtResource("8")]
 
 [node name="BuildPanel" parent="." instance=ExtResource("3")]
 

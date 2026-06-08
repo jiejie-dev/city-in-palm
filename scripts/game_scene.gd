@@ -1,12 +1,15 @@
 extends Node3D
 ## 游戏主场景
 
+const DebugHeatmapLegendPanelScript = preload("res://scripts/ui/debug_heatmap_legend_panel.gd")
+
 @onready var camera: Camera3D = $Camera3D
 @onready var directional_light: DirectionalLight3D = $DirectionalLight3D
 @onready var grid_visualizer: Node3D = $GridVisualizer
 @onready var building_placer: BuildingPlacer = $BuildingPlacer
 @onready var bulldozer_tool: Node = $BulldozerTool
 @onready var hud: CanvasLayer = $HUD
+@onready var heatmap_legend_panel: PanelContainer = $HeatmapLegendOverlay/ResourceHeatmapLegendPanel
 @onready var build_panel: Control = $BuildPanel
 
 # 相机控制
@@ -38,6 +41,7 @@ func _ready() -> void:
 	var center_z: float = GridManager.grid_height * Constants.CELL_SIZE / 2.0
 	camera.position = Vector3(center_x, 80.0, center_z - 30.0)
 	camera.rotation_degrees = Vector3(camera_tilt, 0, 0)
+	call_deferred("_sync_debug_heatmap_legend")
 
 
 func _process(delta: float) -> void:
@@ -48,6 +52,9 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if _try_handle_camera_zoom(event):
+		_mark_input_handled()
+		return
+	if _try_handle_debug_overlay_shortcut(event):
 		_mark_input_handled()
 
 
@@ -307,16 +314,33 @@ func _handle_shortcuts(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
 		SaveSystem.load_game("quicksave")
 
+func _try_handle_debug_overlay_shortcut(event: InputEvent) -> bool:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_H:
 		_cycle_debug_overlay()
+		return true
+	return false
+
+
+func _sync_debug_heatmap_legend() -> void:
+	if not grid_visualizer:
+		return
+	_update_debug_heatmap_legend(String(grid_visualizer.get("debug_overlay_mode")))
+
+
+func _update_debug_heatmap_legend(mode: String) -> void:
+	if not heatmap_legend_panel or not heatmap_legend_panel.has_method("apply_mode"):
+		return
+	heatmap_legend_panel.call("apply_mode", mode)
 
 
 func _cycle_debug_overlay() -> void:
 	if not grid_visualizer or not grid_visualizer.has_method("cycle_debug_overlay_mode"):
 		return
 	var mode: String = grid_visualizer.call("cycle_debug_overlay_mode")
+	_update_debug_heatmap_legend(mode)
 	if hud and hud.has_method("show_notification"):
-		hud.call("show_notification", "资源热力图：%s" % _format_debug_overlay_mode(mode), 2.0)
+		var notice := DebugHeatmapLegendPanelScript.build_notification_text(mode)
+		hud.call("show_notification", notice, 3.5)
 
 
 func _format_debug_overlay_mode(mode: String) -> String:

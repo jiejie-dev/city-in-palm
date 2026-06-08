@@ -72,16 +72,19 @@ func _create_terrain_mesh() -> void:
 	var render_distance := 50
 	var center_x := GridManager.grid_width / 2
 	var center_y := GridManager.grid_height / 2
+	var vertex_index := 0
 
 	for x in range(maxi(0, center_x - render_distance), mini(GridManager.grid_width, center_x + render_distance)):
 		for y in range(maxi(0, center_y - render_distance), mini(GridManager.grid_height, center_y + render_distance)):
 			var tile := GridManager.get_tile(x, y)
 			if tile:
-				_add_tile_to_mesh(surface_tool, x, y, tile)
+				vertex_index = _add_tile_to_mesh(surface_tool, x, y, tile, vertex_index)
 
 	surface_tool.generate_normals()
 	_grid_mesh = surface_tool.commit()
 	_mesh_instance.mesh = _grid_mesh
+	_mesh_instance.material_override = _create_terrain_material()
+	_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## 创建地面碰撞体
@@ -104,37 +107,41 @@ func _create_terrain_collision() -> void:
 
 
 ## 添加地块到网格
-func _add_tile_to_mesh(surface_tool: SurfaceTool, x: int, y: int, tile: GridTileData) -> void:
+func _add_tile_to_mesh(
+	surface_tool: SurfaceTool,
+	x: int,
+	y: int,
+	tile: GridTileData,
+	vertex_index: int
+) -> int:
 	var color: Color = _get_tile_color(x, y, tile)
 	var pos := Vector3(x * cell_size, 0, y * cell_size)
 
 	# 添加一个四边形（两个三角形）
-	# 顶点1 - 左上
 	surface_tool.set_color(color)
 	surface_tool.add_vertex(pos)
-
-	# 顶点2 - 右上
 	surface_tool.set_color(color)
 	surface_tool.add_vertex(pos + Vector3(cell_size, 0, 0))
-
-	# 顶点3 - 右下
 	surface_tool.set_color(color)
 	surface_tool.add_vertex(pos + Vector3(cell_size, 0, cell_size))
-
-	# 顶点4 - 左下
 	surface_tool.set_color(color)
 	surface_tool.add_vertex(pos + Vector3(0, 0, cell_size))
 
-	# 第一个三角形
-	var base_index := (x * GridManager.grid_height + y) * 4
-	surface_tool.add_index(base_index)
-	surface_tool.add_index(base_index + 1)
-	surface_tool.add_index(base_index + 2)
+	surface_tool.add_index(vertex_index)
+	surface_tool.add_index(vertex_index + 1)
+	surface_tool.add_index(vertex_index + 2)
+	surface_tool.add_index(vertex_index)
+	surface_tool.add_index(vertex_index + 2)
+	surface_tool.add_index(vertex_index + 3)
+	return vertex_index + 4
 
-	# 第二个三角形
-	surface_tool.add_index(base_index)
-	surface_tool.add_index(base_index + 2)
-	surface_tool.add_index(base_index + 3)
+
+func _create_terrain_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return material
 
 
 ## 创建网格线
@@ -244,10 +251,15 @@ func cycle_debug_overlay_mode() -> String:
 
 
 func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
-	if debug_overlay_mode == "none" or debug_overlay_mode == "terrain":
+	if debug_overlay_mode == "none":
 		if tile.is_river:
 			return Color(0.15, 0.45, 0.82, 1.0)
 		return terrain_colors.get(tile.type, Color.WHITE)
+	if debug_overlay_mode == "terrain":
+		if tile.is_river:
+			return Color(0.1, 0.55, 0.95, 1.0)
+		var base_color: Color = terrain_colors.get(tile.type, Color.WHITE)
+		return base_color.lightened(0.12)
 	var value := 0.0
 	if GridManager.has_method("get_resource_layer_value"):
 		value = float(GridManager.call("get_resource_layer_value", Vector2i(x, y), debug_overlay_mode))
