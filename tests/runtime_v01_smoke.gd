@@ -102,6 +102,11 @@ func _prepare_test_road_network() -> void:
 	_grid_manager.call("register_utility_source", Vector2i(52, 49), "water")
 	_grid_manager.call("register_utility_source", Vector2i(54, 49), "sewage")
 
+	# 起始区被清为平原，森林资源层偏低；固定高资源以保证 smoke 产出断言稳定
+	if _grid_manager.has_method("set_resource_layer_value_for_test"):
+		# 0.6 强度对应地图倍率 1.0，保持 smoke 产出 +10 木材的断言
+		_grid_manager.call("set_resource_layer_value_for_test", Vector2i(52, 50), "forest", 0.6)
+
 
 func _find_autoloads() -> void:
 	_game_manager = _find_autoload("GameManager")
