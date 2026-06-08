@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MapDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/map_definition.gd" id="1_map_definition"]
+
+[resource]
+script = ExtResource("1_map_definition")
+id = "default_map"
+display_name = "默认平原"
+description = "Phase 2 MVP 默认地图，包含森林、石材、地下水和铁矿资源层。"
+size = Vector2i(100, 100)
+default_seed = 24680
+terrain_profile = {"forest_density": 0.2, "mountain_density": 0.1, "water_density": 0.12}
+surface_resource_profile = {"forest": {"terrain_weight": 0.8, "noise_weight": 0.2}, "stone": {"terrain_weight": 0.75, "noise_weight": 0.25}}
+underground_resource_profile = {"groundwater": {"base": 0.45, "water_bonus": 0.35, "noise_weight": 0.2}, "iron_ore": {"mountain_bonus": 0.55, "noise_weight": 0.45}}

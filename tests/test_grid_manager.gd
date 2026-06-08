@@ -3,6 +3,7 @@ extends McpTestSuite
 
 const GRID_MANAGER_PATH := "res://scripts/grid/grid_manager.gd"
 const TILE_DATA_PATH := "res://scripts/grid/tile_data.gd"
+const MAP_DEFINITION_PATH := "res://scripts/map/map_definition.gd"
 
 
 func suite_name() -> String:
@@ -335,3 +336,22 @@ func _measure_water_body(grid_manager: Node, start: Vector2i, visited: Dictionar
 func _is_water_tile(grid_manager: Node, pos: Vector2i) -> bool:
 	var tile = grid_manager.call("get_tile_at", pos)
 	return tile != null and tile.type == Constants.TileType.WATER
+
+
+func test_default_map_definition_resource_exists() -> void:
+	var map_definition_script: Script = ResourceLoader.load(
+		MAP_DEFINITION_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	assert_true(map_definition_script != null, "Phase 2 MVP 需要 MapDefinition 资源类型")
+
+	var default_map = load("res://resources/maps/default_map.tres")
+	assert_true(default_map != null, "默认地图资源需要存在")
+	assert_eq(default_map.id, "default_map", "默认地图 id 需要稳定用于存档")
+	assert_eq(default_map.size, Vector2i(100, 100), "默认地图应保持 Phase 1 的 100x100 初始尺寸")
+	assert_true(default_map.default_seed > 0, "默认地图需要固定 seed 以便复现")
+	assert_true(default_map.surface_resource_profile.has("forest"), "默认地图需要声明森林资源层")
+	assert_true(default_map.surface_resource_profile.has("stone"), "默认地图需要声明石材资源层")
+	assert_true(default_map.underground_resource_profile.has("groundwater"), "默认地图需要声明地下水资源层")
+	assert_true(default_map.underground_resource_profile.has("iron_ore"), "默认地图需要声明铁矿资源层")
