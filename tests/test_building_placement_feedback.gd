@@ -192,6 +192,45 @@ func test_road_building_places_road_tile() -> void:
 	BuildingManager.reset()
 
 
+func test_road_path_builds_only_missing_tiles_and_allows_existing_roads() -> void:
+	assert_true(BuildingManager.has_method("get_road_path_placement_report"), "建筑管理器需要提供道路路径放置报告")
+	assert_true(BuildingManager.has_method("start_road_path"), "建筑管理器需要支持道路路径建造")
+	if (
+		not BuildingManager.has_method("get_road_path_placement_report")
+		or not BuildingManager.has_method("start_road_path")
+	):
+		return
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(8, 8)
+	BuildingManager.reset()
+	GridManager.call("set_road_tile", Vector2i(2, 2))
+
+	var report: Dictionary = BuildingManager.call(
+		"get_road_path_placement_report",
+		"dirt_road",
+		Vector2i(2, 2),
+		Vector2i(4, 2)
+	)
+	assert_true(report.get("can_place", false), "已有道路应允许作为道路拖拽起点")
+	assert_eq(report.get("tiles", []), [Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2)], "道路路径应包含起点到终点")
+	assert_eq(report.get("buildable_tiles", []), [Vector2i(3, 2), Vector2i(4, 2)], "已有道路不应重复建造")
+
+	var built_roads: Array = BuildingManager.call(
+		"start_road_path",
+		"dirt_road",
+		Vector2i(2, 2),
+		Vector2i(4, 2)
+	)
+	assert_eq(built_roads.size(), 2, "只应为缺失的两个格子创建道路实例")
+	assert_eq(GridManager.get_tile_at(Vector2i(2, 2)).type, Constants.TileType.ROAD, "已有道路应保留")
+	assert_eq(GridManager.get_tile_at(Vector2i(3, 2)).type, Constants.TileType.ROAD, "路径中间格应成为道路")
+	assert_eq(GridManager.get_tile_at(Vector2i(4, 2)).type, Constants.TileType.ROAD, "路径终点格应成为道路")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+
+
 func test_utility_building_registers_service_on_adjacent_road_when_completed() -> void:
 	if not GridManager.has_method("register_utility_source_for_building"):
 		skip("当前编辑器会话尚未重载 GridManager 新方法")

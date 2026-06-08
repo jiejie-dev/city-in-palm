@@ -17,6 +17,9 @@ var current_placement_reason: String = ""
 var current_placement_report: Dictionary = {}
 var recommended_grid_position: Vector2i = Vector2i(-1, -1)
 var recommended_placement_report: Dictionary = {}
+var is_defining_road_path: bool = false
+var road_start_position: Vector2i = Vector2i(-1, -1)
+var current_road_path: Array = []
 
 # 引用
 var _camera: Camera3D
@@ -61,7 +64,9 @@ func _process(_delta: float) -> void:
 	var just_clicked := left_pressed and not _left_was_pressed
 
 	if just_clicked and not mouse_over_ui and not _skip_next_click:
-		if can_place:
+		if _is_current_config_road():
+			_handle_road_click()
+		elif can_place:
 			_place_building()
 		else:
 			_publish_build_failed(_get_current_failure_reason())
@@ -87,13 +92,17 @@ func start_placement(config_id: String) -> void:
 	current_config_id = config_id
 	current_config = config
 	is_placing = true
+	is_defining_road_path = false
+	road_start_position = Vector2i(-1, -1)
+	current_road_path = []
 	_skip_next_click = true
 	_left_was_pressed = true
 
 	# 创建预览对象
 	_create_preview_object()
-	_update_recommended_placement()
-	current_placement_reason = "选择位置放置 %s" % config.building_name
+	if not _is_current_config_road():
+		_update_recommended_placement()
+	current_placement_reason = "选择道路起点" if _is_current_config_road() else "选择位置放置 %s" % config.building_name
 	_publish_placement_feedback(get_current_placement_feedback())
 
 	print("[BuildingPlacer] Started placing: %s" % config.building_name)
@@ -108,6 +117,9 @@ func cancel_placement() -> void:
 	current_placement_report = {}
 	recommended_grid_position = Vector2i(-1, -1)
 	recommended_placement_report = {}
+	is_defining_road_path = false
+	road_start_position = Vector2i(-1, -1)
+	current_road_path = []
 
 	# 销毁预览对象
 	if preview_object:
@@ -176,6 +188,10 @@ func _update_preview_position() -> void:
 		preview_object.position = world_pos
 		preview_object.visible = true
 
+		if _is_current_config_road():
+			_update_road_preview_report()
+			return
+
 		# 检查是否可以放置
 		var placement_report := BuildingManager.get_build_placement_report(current_config_id, current_grid_position)
 		can_place = placement_report.get("can_place", false)
@@ -204,6 +220,109 @@ func _set_preview_material(material: Material) -> void:
 				child.material_override = material
 
 
+func _update_road_preview_report() -> void:
+	var start_pos := road_start_position if is_defining_road_path else current_grid_position
+	var placement_report: Dictionary = BuildingManager.call(
+		"get_road_path_placement_report",
+		current_config_id,
+		start_pos,
+		current_grid_position
+	)
+	current_road_path = placement_report.get("tiles", [])
+	can_place = (
+		bool(placement_report.get("can_place", false))
+		if is_defining_road_path
+		else bool(placement_report.get("can_anchor", false))
+	)
+	current_placement_reason = placement_report.get("reason", "")
+	if not is_defining_road_path and can_place:
+		current_placement_reason = "选择道路起点"
+	elif is_defining_road_path and current_placement_reason == "":
+		current_placement_reason = "选择道路终点"
+
+	current_placement_report = placement_report
+	current_placement_report["can_place"] = can_place
+	current_placement_report["is_placing"] = true
+	current_placement_report["grid_position"] = current_grid_position
+	current_placement_report["road_start_position"] = road_start_position
+	current_placement_report["road_path_tiles"] = current_road_path
+
+	_set_preview_material(valid_material if can_place else invalid_material)
+	_update_footprint_feedback(current_placement_report)
+	_publish_placement_feedback(current_placement_report)
+
+
+func _handle_road_click() -> void:
+	if not is_defining_road_path:
+		if bool(current_placement_report.get("can_anchor", false)) or can_place:
+			is_defining_road_path = true
+			road_start_position = current_grid_position
+			current_placement_reason = "选择道路终点"
+			current_placement_report["road_start_position"] = road_start_position
+			current_placement_report["reason"] = current_placement_reason
+			_publish_placement_feedback(current_placement_report)
+			return
+
+		_publish_build_failed(_get_current_failure_reason())
+		return
+
+	if can_place:
+		_place_road_path()
+	else:
+		_publish_build_failed(_get_current_failure_reason())
+
+
+func _place_road_path() -> void:
+	var instances: Array = BuildingManager.call(
+		"start_road_path",
+		current_config_id,
+		road_start_position,
+		current_grid_position
+	)
+
+	if instances.is_empty():
+		_publish_build_failed(_get_current_failure_reason())
+		return
+
+	for instance in instances:
+		if instance is BuildingInstance:
+			_spawn_building_object(instance)
+
+	print("[BuildingPlacer] Road path placed: %s -> %s (%d tiles)" % [
+		road_start_position,
+		current_grid_position,
+		instances.size(),
+	])
+
+	if Input.is_key_pressed(KEY_SHIFT):
+		road_start_position = current_grid_position
+		is_defining_road_path = true
+		current_placement_reason = "选择道路终点"
+		_clear_footprint_feedback()
+		return
+
+	_finish_placement()
+
+
+func _finish_placement() -> void:
+	is_placing = false
+	current_config_id = ""
+	current_config = null
+	current_placement_reason = ""
+	current_placement_report = {}
+	recommended_grid_position = Vector2i(-1, -1)
+	recommended_placement_report = {}
+	is_defining_road_path = false
+	road_start_position = Vector2i(-1, -1)
+	current_road_path = []
+	if preview_object:
+		preview_object.queue_free()
+		preview_object = null
+	_clear_footprint_feedback()
+	_clear_recommended_footprint_feedback()
+	_publish_placement_feedback({"is_placing": false})
+
+
 func get_current_placement_feedback() -> Dictionary:
 	var feedback := {
 		"is_placing": is_placing,
@@ -213,6 +332,10 @@ func get_current_placement_feedback() -> Dictionary:
 		"config_id": current_config_id,
 		"building_name": current_config.building_name if current_config else current_config_id,
 	}
+	if _is_current_config_road():
+		feedback["is_defining_road_path"] = is_defining_road_path
+		feedback["road_start_position"] = road_start_position
+		feedback["road_path_tiles"] = current_road_path
 	_add_recommendation_to_feedback(feedback)
 	return feedback
 
@@ -387,13 +510,17 @@ func _get_recommended_footprint_key(report: Dictionary) -> String:
 	return ";".join(parts)
 
 
+func _is_current_config_road() -> bool:
+	return current_config_id != "" and BuildingManager.has_method("is_road_config_id") and BuildingManager.call("is_road_config_id", current_config_id)
+
+
 func _publish_placement_feedback(report: Dictionary) -> void:
 	var key := "%s|%s|%s|%s|%s" % [
 		str(report.get("is_placing", false)),
 		str(report.get("grid_position", Vector2i.ZERO)),
 		str(report.get("can_place", false)),
 		report.get("reason", ""),
-		report.get("building_name", "") + str(report.get("recommended_grid_position", Vector2i(-1, -1))),
+		report.get("building_name", "") + str(report.get("recommended_grid_position", Vector2i(-1, -1))) + str(report.get("road_start_position", Vector2i(-1, -1))) + str(report.get("road_path_tiles", [])),
 	]
 	if key == _last_feedback_key:
 		return
@@ -435,16 +562,7 @@ func _place_building() -> void:
 
 		# 继续放置（如果按住Shift）
 		if not Input.is_key_pressed(KEY_SHIFT):
-			is_placing = false
-			current_config_id = ""
-			current_config = null
-			current_placement_reason = ""
-			current_placement_report = {}
-			recommended_grid_position = Vector2i(-1, -1)
-			recommended_placement_report = {}
-			_clear_footprint_feedback()
-			_clear_recommended_footprint_feedback()
-			_publish_placement_feedback({"is_placing": false})
+			_finish_placement()
 	else:
 		_publish_build_failed(BuildingManager.get_build_rejection_reason(current_config_id, current_grid_position))
 

@@ -186,3 +186,24 @@ func test_utility_status_requires_sources_on_connected_road_network() -> void:
 	assert_true(connected_status.get("has_sewage", false), "同一道路网络连接污水设施后应处理污水")
 
 	GridManager.initialize_grid()
+
+
+func test_orthogonal_road_path_uses_horizontal_then_vertical_turn() -> void:
+	assert_true(
+		GridManager.has_method("get_orthogonal_road_path"),
+		"网格管理器需要生成道路拖拽路径"
+	)
+	if not GridManager.has_method("get_orthogonal_road_path"):
+		return
+
+	var path: Array = GridManager.call(
+		"get_orthogonal_road_path",
+		Vector2i(2, 2),
+		Vector2i(5, 4)
+	)
+
+	assert_eq(
+		path,
+		[Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(5, 3), Vector2i(5, 4)],
+		"斜向终点应先水平延展，再竖直转弯"
+	)

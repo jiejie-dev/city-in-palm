@@ -91,6 +91,10 @@ func _requires_adjacent_service_road(config: BuildingData) -> bool:
 	return not _is_road_config(config)
 
 
+func is_road_config_id(config_id: String) -> bool:
+	return ROAD_BUILDING_IDS.has(config_id)
+
+
 func _is_road_config(config: BuildingData) -> bool:
 	return ROAD_BUILDING_IDS.has(config.id)
 
@@ -144,6 +148,111 @@ func find_recommended_build_position(
 		"config_id": config_id,
 		"building_name": config.building_name,
 	}
+
+
+func get_road_path_placement_report(config_id: String, start: Vector2i, end: Vector2i) -> Dictionary:
+	var config := BuildingDatabase.get_building_config(config_id)
+	if not config:
+		return {
+			"can_place": false,
+			"can_anchor": false,
+			"reason": "建筑配置不存在",
+			"tiles": [],
+			"buildable_tiles": [],
+			"existing_road_tiles": [],
+			"blocked_tiles": [],
+			"config_id": config_id,
+			"building_name": config_id,
+		}
+	if not _is_road_config(config):
+		return {
+			"can_place": false,
+			"can_anchor": false,
+			"reason": "只能用道路建筑绘制道路",
+			"tiles": [],
+			"buildable_tiles": [],
+			"existing_road_tiles": [],
+			"blocked_tiles": [],
+			"config_id": config_id,
+			"building_name": config.building_name,
+		}
+	if not GridManager.has_grid_data():
+		return {
+			"can_place": false,
+			"can_anchor": false,
+			"reason": "地图尚未初始化",
+			"tiles": [],
+			"buildable_tiles": [],
+			"existing_road_tiles": [],
+			"blocked_tiles": [],
+			"config_id": config_id,
+			"building_name": config.building_name,
+		}
+
+	var tiles: Array = GridManager.get_orthogonal_road_path(start, end)
+	var buildable_tiles: Array[Vector2i] = []
+	var existing_road_tiles: Array[Vector2i] = []
+	var blocked_tiles: Array[Vector2i] = []
+	var reason := ""
+
+	for tile_pos in tiles:
+		var tile := GridManager.get_tile_at(tile_pos)
+		if tile == null:
+			blocked_tiles.append(tile_pos)
+			if reason == "":
+				reason = "超出地图边界"
+		elif GridManager.is_service_road_tile(tile_pos):
+			existing_road_tiles.append(tile_pos)
+		elif tile.building_id != "":
+			blocked_tiles.append(tile_pos)
+			if reason == "":
+				reason = "已有建筑占用"
+		elif not tile.can_build:
+			blocked_tiles.append(tile_pos)
+			if reason == "":
+				reason = _get_road_tile_block_reason(tile)
+		else:
+			buildable_tiles.append(tile_pos)
+
+	var can_anchor := blocked_tiles.is_empty() and not tiles.is_empty()
+	var can_place := can_anchor and not buildable_tiles.is_empty()
+	if reason == "" and buildable_tiles.is_empty():
+		reason = "道路已存在"
+
+	if can_place:
+		var missing_reason := _get_missing_build_cost_reason_for_quantity(config, buildable_tiles.size())
+		if missing_reason != "":
+			can_place = false
+			reason = missing_reason
+
+	return {
+		"can_place": can_place,
+		"can_anchor": can_anchor,
+		"reason": reason,
+		"tiles": tiles,
+		"buildable_tiles": buildable_tiles,
+		"existing_road_tiles": existing_road_tiles,
+		"blocked_tiles": blocked_tiles,
+		"config_id": config_id,
+		"building_name": config.building_name,
+		"road_start_position": start,
+		"road_end_position": end,
+	}
+
+
+func start_road_path(config_id: String, start: Vector2i, end: Vector2i) -> Array:
+	var report := get_road_path_placement_report(config_id, start, end)
+	if not bool(report.get("can_place", false)):
+		push_warning("[BuildingManager] Cannot build road path %s -> %s: %s" % [start, end, report.get("reason", "")])
+		return []
+
+	var instances: Array = []
+	for tile_pos in report.get("buildable_tiles", []):
+		var instance := start_building(config_id, tile_pos)
+		if instance:
+			instances.append(instance)
+
+	return instances
 
 
 ## 获取不可建造原因，供点击失败反馈使用
@@ -383,11 +492,16 @@ func _has_build_cost(config: BuildingData) -> bool:
 
 
 func _get_missing_build_cost_reason(config: BuildingData) -> String:
+	return _get_missing_build_cost_reason_for_quantity(config, 1)
+
+
+func _get_missing_build_cost_reason_for_quantity(config: BuildingData, quantity: int) -> String:
 	var missing_parts: Array[String] = []
+	var multiplier := maxi(1, quantity)
 
 	for cost in config.build_cost:
 		var resource_id: String = cost.get("resource_id", "")
-		var amount: int = cost.get("amount", 0)
+		var amount: int = cost.get("amount", 0) * multiplier
 		var current_amount := ResourceManager.get_resource_amount(resource_id)
 		var missing_amount := amount - current_amount
 		if missing_amount > 0:
@@ -400,6 +514,19 @@ func _get_missing_build_cost_reason(config: BuildingData) -> String:
 		return ""
 
 	return "资源不足：%s" % "，".join(missing_parts)
+
+
+func _get_road_tile_block_reason(tile: GridTileData) -> String:
+	if tile.building_id != "":
+		return "已有建筑占用"
+
+	match tile.type:
+		Constants.TileType.WATER:
+			return "地形不可建造"
+		Constants.TileType.BUILDING:
+			return "已有建筑占用"
+		_:
+			return "地形不可建造"
 
 
 func _get_resource_display_name(resource_id: String) -> String:

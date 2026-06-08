@@ -200,6 +200,23 @@ func get_building_footprint(pos: Vector2i, size: Constants.BuildingSize) -> Arra
 	return tiles
 
 
+## 生成道路拖拽路径。斜向终点按“先水平、后竖直”自动转成直角道路。
+func get_orthogonal_road_path(start: Vector2i, end: Vector2i) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	var current := start
+	path.append(current)
+
+	while current.x != end.x:
+		current.x += 1 if end.x > current.x else -1
+		path.append(current)
+
+	while current.y != end.y:
+		current.y += 1 if end.y > current.y else -1
+		path.append(current)
+
+	return path
+
+
 ## 将指定地块设为道路
 func set_road_tile(pos: Vector2i) -> bool:
 	if not is_valid_grid_position(pos):
