@@ -118,7 +118,102 @@ func _generate_terrain() -> void:
 	# 确保中心区域是平原（玩家起始位置）
 	_ensure_start_position()
 	_ensure_minimum_water_coverage(height_scores)
+	_generate_rivers(rng, height_scores)
 	_generate_resource_layers(height_scores, offset_x, offset_y)
+
+
+func _generate_rivers(rng: RandomNumberGenerator, height_scores: Dictionary) -> void:
+	if grid_width < 12 or grid_height < 12:
+		return
+
+	var river_count := 1 if mini(grid_width, grid_height) < 40 else 2
+	for _river_index in range(river_count):
+		_carve_river_path(rng, height_scores)
+
+
+func _carve_river_path(rng: RandomNumberGenerator, height_scores: Dictionary) -> void:
+	var start := _pick_river_source(rng, height_scores)
+	if start.x < 0:
+		return
+
+	var current := start
+	var visited := {}
+	var max_steps := maxi(grid_width, grid_height) * 2
+
+	for step in range(max_steps):
+		visited[current] = true
+		_mark_river_tile(current)
+		if step > 0:
+			var current_tile := get_tile_at(current)
+			if current_tile != null and current_tile.type == Constants.TileType.WATER and not current_tile.is_river:
+				break
+
+		var next := _pick_downhill_river_step(current, height_scores, visited, rng)
+		if next.x < 0:
+			break
+		current = next
+
+
+func _pick_river_source(rng: RandomNumberGenerator, height_scores: Dictionary) -> Vector2i:
+	var candidates: Array[Vector2i] = []
+	for x in range(grid_width):
+		var pos := Vector2i(x, 0)
+		if _is_start_area_position(pos):
+			continue
+		if float(height_scores.get(pos, 0.0)) >= 0.55:
+			candidates.append(pos)
+
+	if candidates.is_empty():
+		return Vector2i(-1, -1)
+
+	return candidates[rng.randi_range(0, candidates.size() - 1)]
+
+
+func _pick_downhill_river_step(
+	current: Vector2i,
+	height_scores: Dictionary,
+	visited: Dictionary,
+	rng: RandomNumberGenerator
+) -> Vector2i:
+	var current_height := float(height_scores.get(current, 1.0))
+	var best_neighbors: Array[Vector2i] = []
+	var best_height := current_height
+
+	for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		var neighbor: Vector2i = current + direction
+		if visited.has(neighbor) or not is_valid_grid_position(neighbor) or _is_start_area_position(neighbor):
+			continue
+		var neighbor_height := float(height_scores.get(neighbor, 1.0))
+		if neighbor_height < best_height - 0.0001:
+			best_neighbors = [neighbor]
+			best_height = neighbor_height
+		elif absf(neighbor_height - best_height) <= 0.0001:
+			best_neighbors.append(neighbor)
+
+	if best_neighbors.is_empty():
+		return Vector2i(-1, -1)
+
+	return best_neighbors[rng.randi_range(0, best_neighbors.size() - 1)]
+
+
+func _mark_river_tile(pos: Vector2i) -> void:
+	var tile := get_tile_at(pos)
+	if tile == null:
+		return
+	tile.is_river = true
+	if tile.type != Constants.TileType.WATER and tile.type != Constants.TileType.ROAD and tile.type != Constants.TileType.BUILDING:
+		tile.type = Constants.TileType.WATER
+		tile._init_properties(Constants.TileType.WATER)
+
+
+func count_river_tiles() -> int:
+	var count := 0
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var tile := get_tile(x, y)
+			if tile != null and tile.is_river:
+				count += 1
+	return count
 
 
 func _ensure_map_definition() -> void:

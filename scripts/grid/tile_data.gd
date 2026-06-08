@@ -12,6 +12,9 @@ var max_building_size: int
 ## 地块上的建筑ID（如果有）
 var building_id: String = ""
 
+## 是否为河流（连续水道，区别于湖泊/池塘）
+var is_river: bool = false
+
 
 ## 工厂方法：创建地块
 static func create(pos: Vector2i, tile_type: Constants.TileType) -> GridTileData:
@@ -103,7 +106,8 @@ func to_dict() -> Dictionary:
 		"x": position.x,
 		"y": position.y,
 		"type": type,
-		"building_id": building_id
+		"building_id": building_id,
+		"is_river": is_river,
 	}
 
 
@@ -113,4 +117,5 @@ static func from_dict(data: Dictionary) -> GridTileData:
 	var tile_type: Constants.TileType = data.get("type", 0) as Constants.TileType
 	var tile := GridTileData.create(pos, tile_type)
 	tile.building_id = data.get("building_id", "")
+	tile.is_river = bool(data.get("is_river", false))
 	return tile

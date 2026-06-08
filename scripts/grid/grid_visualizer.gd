@@ -245,6 +245,8 @@ func cycle_debug_overlay_mode() -> String:
 
 func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
 	if debug_overlay_mode == "none" or debug_overlay_mode == "terrain":
+		if tile.is_river:
+			return Color(0.15, 0.45, 0.82, 1.0)
 		return terrain_colors.get(tile.type, Color.WHITE)
 	var value := 0.0
 	if GridManager.has_method("get_resource_layer_value"):

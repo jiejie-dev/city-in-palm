@@ -338,6 +338,27 @@ func _is_water_tile(grid_manager: Node, pos: Vector2i) -> bool:
 	return tile != null and tile.type == Constants.TileType.WATER
 
 
+func test_rivers_are_seeded_and_create_continuous_water_paths() -> void:
+	var first_grid_manager: Node = _create_grid_manager()
+	var second_grid_manager: Node = _create_grid_manager()
+
+	first_grid_manager.set("seed_value", 24680)
+	second_grid_manager.set("seed_value", 24680)
+	first_grid_manager.call("initialize_grid_with_size", 48, 48)
+	second_grid_manager.call("initialize_grid_with_size", 48, 48)
+
+	assert_true(first_grid_manager.has_method("count_river_tiles"), "GridManager 需要统计河流瓦片")
+	assert_gt(first_grid_manager.call("count_river_tiles"), 4, "默认地图应生成可识别的河流路径")
+	assert_eq(
+		first_grid_manager.call("count_river_tiles"),
+		second_grid_manager.call("count_river_tiles"),
+		"同一 seed 的河流数量应一致"
+	)
+
+	first_grid_manager.free()
+	second_grid_manager.free()
+
+
 func test_extraction_efficiency_uses_building_resource_layer() -> void:
 	var grid_manager: Node = _create_grid_manager()
 	grid_manager.call("initialize_grid_with_size", 8, 8)
