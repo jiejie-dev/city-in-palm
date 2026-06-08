@@ -61,6 +61,8 @@ static func build_notification_text(mode: String) -> String:
 			return "资源热力图已关闭"
 		"terrain":
 			return "资源热力图：地形\n请看屏幕左上角金色边框图例面板"
+		"rivers":
+			return "资源热力图：河流\n请看左上角图例\n亮蓝=河道，渐亮=临河范围（1格可建排放口/水电站）"
 		"forest", "stone", "groundwater", "iron_ore":
 			var info: Dictionary = RESOURCE_MODE_INFO.get(mode, {})
 			return "资源热力图：%s\n请看左上角金色边框图例\n颜色越亮 = 储量越多，适合：%s" % [
@@ -86,6 +88,8 @@ func apply_mode(mode: String) -> void:
 	show()
 	if mode == "terrain":
 		_apply_terrain_mode()
+	elif mode == "rivers":
+		_apply_rivers_mode()
 	elif RESOURCE_MODE_INFO.has(mode):
 		_apply_resource_mode(mode)
 	else:
@@ -103,6 +107,27 @@ func _ensure_top_left_position() -> void:
 	position = Vector2(24.0, 88.0)
 	offset_left = 24.0
 	offset_top = 88.0
+
+
+func _apply_rivers_mode() -> void:
+	_title_label.text = "河流图层"
+	_summary_label.text = "地图颜色 = 河道与临河距离（不是资源储量）"
+	_building_label.visible = true
+	_building_label.text = "临河 1 格可建：污水排放口、小型水电站"
+	var entries: Array[Dictionary] = [
+		{"label": "河道", "value": 1.0},
+		{"label": "临河 1 格", "value": 0.72},
+		{"label": "临河 2 格", "value": 0.44},
+		{"label": "临河 3 格", "value": 0.16},
+		{"label": "远离河流", "value": 0.0},
+	]
+	for entry in entries:
+		var color: Color = _visualizer_helper.call(
+			"get_debug_tile_color",
+			"rivers",
+			float(entry.get("value", 0.0))
+		)
+		_entries_container.add_child(_create_color_row(color, entry.get("label", "")))
 
 
 func _apply_terrain_mode() -> void:

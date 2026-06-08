@@ -19,6 +19,11 @@ var camera_drag_sensitivity: float = 0.25
 var min_height: float = 10.0
 var max_height: float = 200.0
 var camera_tilt: float = -45.0  ## 相机俯仰角（度）
+const MIN_CAMERA_HEIGHT := 10.0
+const MAP_FIT_MARGIN := 1.08
+const BOTTOM_UI_SCREEN_INSET := 100.0  ## 底部建造栏遮挡区域（像素），用于额外平移与视角上移
+const BOTTOM_UI_FRUSTUM_OFFSET_RATIO := 0.82
+const MAP_FRAME_BOTTOM_BIAS_RATIO := 0.4
 var _camera_drag_button: int = 0
 const MAGNIFY_MAX_DELTA := 0.04  ## 单次捏合事件最大缩放比例，避免 macOS 一次跳变
 
@@ -39,8 +44,12 @@ func _ready() -> void:
 	# 设置相机初始位置（网格中心上方）
 	var center_x: float = GridManager.grid_width * Constants.CELL_SIZE / 2.0
 	var center_z: float = GridManager.grid_height * Constants.CELL_SIZE / 2.0
-	camera.position = Vector3(center_x, 80.0, center_z - 30.0)
+	_update_camera_zoom_limits()
 	camera.rotation_degrees = Vector3(camera_tilt, 0, 0)
+	var initial_height := 80.0
+	camera.position.y = initial_height
+	_update_bottom_ui_camera_offset()
+	_frame_map_for_full_view(initial_height, false)
 	call_deferred("_sync_debug_heatmap_legend")
 
 
@@ -194,8 +203,12 @@ func _apply_camera_height(new_height: float, focal_screen_pos: Vector2 = Vector2
 
 	var focal_point := _screen_to_ground_point(focal_screen_pos)
 	camera.position.y = new_height
+	_update_bottom_ui_camera_offset()
 
-	if focal_point != Vector3.INF:
+	var reached_max_zoom := new_height > old_height and is_equal_approx(new_height, max_height)
+	if reached_max_zoom:
+		_frame_map_for_full_view(new_height, true)
+	elif focal_point != Vector3.INF:
 		var adjusted_point := _screen_to_ground_point(focal_screen_pos)
 		if adjusted_point != Vector3.INF:
 			camera.position.x += focal_point.x - adjusted_point.x
@@ -240,13 +253,204 @@ func _get_settings_manager() -> Node:
 	return get_tree().root.get_node_or_null("SettingsManager")
 
 
+func _update_camera_zoom_limits() -> void:
+	min_height = MIN_CAMERA_HEIGHT
+	max_height = _compute_max_zoom_height()
+
+
+func _compute_max_zoom_height() -> float:
+	var map_width := _get_map_world_width()
+	var map_height := _get_map_world_height()
+	if camera and is_inside_tree():
+		var fitted_height := _search_max_height_fitting_map(map_width, map_height)
+		if fitted_height > 0.0:
+			return fitted_height
+
+	var fov_degrees := camera.fov if camera else 45.0
+	return _compute_max_zoom_height_for_map(
+		map_width,
+		map_height,
+		fov_degrees,
+		absf(camera_tilt),
+		_get_viewport_aspect()
+	)
+
+
+func _compute_max_zoom_height_for_map(
+	map_width: float,
+	map_height: float,
+	fov_degrees: float,
+	pitch_degrees: float,
+	aspect: float
+) -> float:
+	if map_width <= 0.0 or map_height <= 0.0:
+		return 200.0
+
+	var fov_v := deg_to_rad(fov_degrees)
+	var fov_h := 2.0 * atan(tan(fov_v * 0.5) * maxf(aspect, 0.1))
+	var pitch := deg_to_rad(maxf(pitch_degrees, 5.0))
+	var pitch_scale := 1.0 / sin(pitch)
+	var half_width := map_width * 0.5
+	var half_depth := map_height * 0.5
+
+	var height_for_width := half_width / maxf(tan(fov_h * 0.5) * pitch_scale, 0.001)
+	var height_for_depth := half_depth / maxf(tan(fov_v * 0.5) * pitch_scale, 0.001)
+	return maxf(maxf(height_for_width, height_for_depth) * MAP_FIT_MARGIN, 120.0)
+
+
+func _get_map_world_width() -> float:
+	return float(_get_grid_size_value("grid_width")) * Constants.CELL_SIZE
+
+
+func _get_map_world_height() -> float:
+	return float(_get_grid_size_value("grid_height")) * Constants.CELL_SIZE
+
+
+func _get_viewport_aspect() -> float:
+	if not is_inside_tree():
+		return 16.0 / 9.0
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return 16.0 / 9.0
+	return viewport_size.x / viewport_size.y
+
+
+func _get_visible_ground_half_extent() -> Vector2:
+	var fov_v := deg_to_rad(camera.fov)
+	var aspect := _get_viewport_aspect()
+	var fov_h := 2.0 * atan(tan(fov_v * 0.5) * aspect)
+	var pitch_scale := 1.0 / sin(deg_to_rad(maxf(absf(camera_tilt), 5.0)))
+	var height := camera.position.y
+	return Vector2(
+		height * tan(fov_h * 0.5) * pitch_scale,
+		height * tan(fov_v * 0.5) * pitch_scale
+	)
+
+
+func _get_viewport_height() -> float:
+	if not is_inside_tree():
+		return 1080.0
+	return maxf(get_viewport().get_visible_rect().size.y, 1.0)
+
+
+func _compute_bottom_ui_world_padding(visible_half_depth: float, viewport_height: float) -> float:
+	if viewport_height <= 0.0 or visible_half_depth <= 0.0:
+		return 0.0
+	var screen_ratio := BOTTOM_UI_SCREEN_INSET / viewport_height
+	return visible_half_depth * 2.0 * screen_ratio
+
+
+func _get_bottom_ui_world_padding() -> float:
+	return _compute_bottom_ui_world_padding(
+		_get_visible_ground_half_extent().y,
+		_get_viewport_height()
+	)
+
+
+func _update_bottom_ui_camera_offset() -> void:
+	if not camera:
+		return
+	camera.frustum_offset.y = -BOTTOM_UI_SCREEN_INSET * BOTTOM_UI_FRUSTUM_OFFSET_RATIO
+
+
+func _get_center_ground_offset() -> Vector2:
+	if camera and is_inside_tree():
+		var viewport_center := get_viewport().get_visible_rect().size * 0.5
+		var ray_origin := camera.project_ray_origin(viewport_center)
+		var ray_direction := camera.project_ray_normal(viewport_center)
+		if absf(ray_direction.y) > 0.0001:
+			var intersection_t := -ray_origin.y / ray_direction.y
+			var hit := ray_origin + ray_direction * intersection_t
+			return Vector2(hit.x - camera.position.x, hit.z - camera.position.z)
+
+	var height := camera.position.y if camera else MIN_CAMERA_HEIGHT
+	var pitch := deg_to_rad(maxf(absf(camera_tilt), 5.0))
+	return Vector2(0.0, -height / tan(pitch))
+
+
+func _get_camera_pan_limits() -> Dictionary:
+	var map_width := _get_map_world_width()
+	var map_height := _get_map_world_height()
+	var visible_half := _get_visible_ground_half_extent()
+	var bottom_pad := _get_bottom_ui_world_padding()
+	var ground_offset := _get_center_ground_offset()
+
+	var geom_min_z := -ground_offset.y - visible_half.y - bottom_pad
+	var ui_north_min_z := -bottom_pad * 2.0 - visible_half.y
+	return {
+		"min_x": -ground_offset.x - visible_half.x - bottom_pad * 0.25,
+		"max_x": map_width - ground_offset.x + visible_half.x + bottom_pad * 0.25,
+		"min_z": minf(geom_min_z, ui_north_min_z),
+		"max_z": map_height - ground_offset.y + visible_half.y + bottom_pad,
+	}
+
+
+func _frame_map_for_full_view(height: float, apply_bottom_bias: bool) -> void:
+	var map_width := _get_map_world_width()
+	var map_height := _get_map_world_height()
+	camera.position.y = height
+	_update_bottom_ui_camera_offset()
+	var ground_offset := _get_center_ground_offset()
+	var bottom_pad := _get_bottom_ui_world_padding() if apply_bottom_bias else 0.0
+	camera.position.x = map_width * 0.5 - ground_offset.x
+	camera.position.z = map_height * 0.5 - ground_offset.y - bottom_pad * MAP_FRAME_BOTTOM_BIAS_RATIO
+
+
+func _search_max_height_fitting_map(map_width: float, map_height: float) -> float:
+	var corners := [
+		Vector3(0.0, 0.0, 0.0),
+		Vector3(map_width, 0.0, 0.0),
+		Vector3(0.0, 0.0, map_height),
+		Vector3(map_width, 0.0, map_height),
+	]
+	var low := MIN_CAMERA_HEIGHT
+	var high := maxf(map_width, map_height) * 4.0
+	for _attempt in range(22):
+		var mid := (low + high) * 0.5
+		if _map_corners_fit_viewport(mid, corners, map_width, map_height):
+			high = mid
+		else:
+			low = mid
+	return high * MAP_FIT_MARGIN
+
+
+func _map_corners_fit_viewport(
+	height: float,
+	corners: Array,
+	map_width: float,
+	map_height: float
+) -> bool:
+	var saved_position := camera.position
+	var saved_frustum_offset := camera.frustum_offset
+	_frame_map_for_full_view(height, true)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var screen_margin := 8.0
+	var all_visible := true
+
+	for corner: Vector3 in corners:
+		var ground_corner: Vector3 = corner + Vector3(0.0, 0.5, 0.0)
+		if camera.is_position_behind(ground_corner):
+			all_visible = false
+			break
+		var screen_pos := camera.unproject_position(ground_corner)
+		if (
+			screen_pos.x < -screen_margin
+			or screen_pos.y < -screen_margin
+			or screen_pos.x > viewport_size.x + screen_margin
+			or screen_pos.y > viewport_size.y + screen_margin
+		):
+			all_visible = false
+			break
+
+	camera.position = saved_position
+	camera.frustum_offset = saved_frustum_offset
+	return all_visible
+
+
 func _clamp_camera_to_grid() -> void:
-	var grid_width_value: int = _get_grid_size_value("grid_width")
-	var grid_height_value: int = _get_grid_size_value("grid_height")
-	var max_x: float = grid_width_value * Constants.CELL_SIZE
-	var max_z: float = grid_height_value * Constants.CELL_SIZE
-	camera.position.x = clampf(camera.position.x, 0, max_x)
-	camera.position.z = clampf(camera.position.z, 0, max_z)
+	var limits := _get_camera_pan_limits()
+	camera.position.x = clampf(camera.position.x, limits["min_x"], limits["max_x"])
+	camera.position.z = clampf(camera.position.z, limits["min_z"], limits["max_z"])
 
 
 func _get_grid_size_value(property_name: String) -> int:
@@ -347,6 +551,8 @@ func _format_debug_overlay_mode(mode: String) -> String:
 	match mode:
 		"terrain":
 			return "地形"
+		"rivers":
+			return "河流"
 		"forest":
 			return "森林"
 		"stone":

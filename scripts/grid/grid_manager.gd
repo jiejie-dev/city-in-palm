@@ -24,6 +24,8 @@ const RIVER_GROUNDWATER_BONUS_BY_DISTANCE := {
 	1: 0.20,
 	2: 0.10,
 }
+const RIVER_DISTANCE_CACHE_MAX := 3
+const RIVER_DISTANCE_UNREACHABLE := -1
 
 # 网格设置
 var grid_width: int = Constants.INITIAL_GRID_SIZE
@@ -38,6 +40,7 @@ var seed_value: int = 0
 var current_map_id: String = "default_map"
 var current_map_definition: Resource
 var _resource_layers: Dictionary = {}  # layer_id -> Array[Array[float]]
+var _river_distance_layer: Array = []  # Array[Array[int]]，到最近河流的曼哈顿距离
 
 # 网格数据
 var _grid: Array = []  # 二维数组 [x][y]
@@ -66,6 +69,7 @@ func initialize_grid_with_size(width: int, height: int) -> void:
 	_utility_sources_by_position.clear()
 	_utility_source_positions_by_building.clear()
 	_resource_layers.clear()
+	_river_distance_layer.clear()
 
 	# 初始化网格数组
 	_grid.clear()
@@ -141,6 +145,7 @@ func _generate_rivers(rng: RandomNumberGenerator, height_scores: Dictionary) -> 
 	var river_count := 1 if mini(grid_width, grid_height) < 40 else 2
 	for _river_index in range(river_count):
 		_carve_river_path(rng, height_scores)
+	_rebuild_river_distance_layer()
 
 
 func _carve_river_path(rng: RandomNumberGenerator, height_scores: Dictionary) -> void:
@@ -318,7 +323,13 @@ func _get_river_groundwater_bonus(pos: Vector2i) -> float:
 
 func get_nearest_river_distance(pos: Vector2i, max_search: int = 2) -> int:
 	if not is_valid_grid_position(pos):
-		return -1
+		return RIVER_DISTANCE_UNREACHABLE
+	if _has_river_distance_layer():
+		var cached_distance := int(_river_distance_layer[pos.x][pos.y])
+		if cached_distance < 0 or cached_distance > max_search:
+			return RIVER_DISTANCE_UNREACHABLE
+		return cached_distance
+
 	var tile := get_tile_at(pos)
 	if tile != null and tile.is_river:
 		return 0
@@ -332,7 +343,58 @@ func get_nearest_river_distance(pos: Vector2i, max_search: int = 2) -> int:
 				var check_tile := get_tile_at(check)
 				if check_tile != null and check_tile.is_river:
 					return distance
-	return -1
+	return RIVER_DISTANCE_UNREACHABLE
+
+
+func _has_river_distance_layer() -> bool:
+	return (
+		_river_distance_layer.size() == grid_width
+		and grid_width > 0
+		and _river_distance_layer[0].size() == grid_height
+	)
+
+
+func _create_empty_river_distance_layer() -> Array:
+	var layer: Array = []
+	layer.resize(grid_width)
+	for x in range(grid_width):
+		layer[x] = []
+		layer[x].resize(grid_height)
+		for y in range(grid_height):
+			layer[x][y] = RIVER_DISTANCE_UNREACHABLE
+	return layer
+
+
+func _rebuild_river_distance_layer(max_distance: int = RIVER_DISTANCE_CACHE_MAX) -> void:
+	if grid_width <= 0 or grid_height <= 0:
+		_river_distance_layer.clear()
+		return
+
+	_river_distance_layer = _create_empty_river_distance_layer()
+	var queue: Array[Vector2i] = []
+	for x in range(grid_width):
+		for y in range(grid_height):
+			var tile := get_tile_at(Vector2i(x, y))
+			if tile != null and tile.is_river:
+				var pos := Vector2i(x, y)
+				_river_distance_layer[x][y] = 0
+				queue.append(pos)
+
+	var head := 0
+	while head < queue.size():
+		var pos := queue[head]
+		head += 1
+		var current_distance := int(_river_distance_layer[pos.x][pos.y])
+		if current_distance >= max_distance:
+			continue
+		for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var neighbor: Vector2i = pos + direction
+			if not is_valid_grid_position(neighbor):
+				continue
+			if int(_river_distance_layer[neighbor.x][neighbor.y]) != RIVER_DISTANCE_UNREACHABLE:
+				continue
+			_river_distance_layer[neighbor.x][neighbor.y] = current_distance + 1
+			queue.append(neighbor)
 
 
 func has_river_within_distance(pos: Vector2i, max_distance: int) -> bool:
@@ -436,6 +498,7 @@ func set_resource_layer_value_for_test(pos: Vector2i, layer_id: String, value: f
 
 func set_river_tile_for_test(pos: Vector2i) -> void:
 	_mark_river_tile(pos)
+	_rebuild_river_distance_layer()
 
 
 func _get_river_power_efficiency(pos: Vector2i, size: Constants.BuildingSize) -> float:
@@ -1106,3 +1169,5 @@ func load_from_dict(data: Dictionary) -> void:
 			_grid[tile.position.x][tile.position.y] = tile
 			if tile.building_id != "":
 				_building_positions[tile.building_id] = tile.position
+
+	_rebuild_river_distance_layer()

@@ -7,7 +7,8 @@ extends Node3D
 @export var grid_line_width: float = 0.08
 @export var grid_line_height: float = 0.05
 
-const DEBUG_OVERLAY_MODES := ["none", "terrain", "forest", "stone", "groundwater", "iron_ore"]
+const DEBUG_OVERLAY_MODES := ["none", "terrain", "rivers", "forest", "stone", "groundwater", "iron_ore"]
+const RIVER_OVERLAY_SEARCH_DISTANCE := 3
 
 @export var debug_overlay_mode: String = "none"
 
@@ -238,7 +239,7 @@ func _clear_grid_visualization() -> void:
 
 func set_debug_overlay_mode(mode: String) -> void:
 	debug_overlay_mode = mode if DEBUG_OVERLAY_MODES.has(mode) else "none"
-	refresh()
+	refresh_overlay()
 
 
 func cycle_debug_overlay_mode() -> String:
@@ -260,15 +261,37 @@ func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
 			return Color(0.1, 0.55, 0.95, 1.0)
 		var base_color: Color = terrain_colors.get(tile.type, Color.WHITE)
 		return base_color.lightened(0.12)
+	if debug_overlay_mode == "rivers":
+		return get_debug_tile_color("rivers", get_river_overlay_intensity(tile, Vector2i(x, y)))
 	var value := 0.0
 	if GridManager.has_method("get_resource_layer_value"):
 		value = float(GridManager.call("get_resource_layer_value", Vector2i(x, y), debug_overlay_mode))
 	return get_debug_tile_color(debug_overlay_mode, value)
 
 
+func get_river_overlay_intensity(tile: GridTileData, pos: Vector2i) -> float:
+	if tile != null and tile.is_river:
+		return 1.0
+	if not GridManager.has_method("get_nearest_river_distance"):
+		return 0.0
+	var distance := int(GridManager.call("get_nearest_river_distance", pos, RIVER_OVERLAY_SEARCH_DISTANCE))
+	if distance < 0:
+		return 0.0
+	return clampf(1.0 - float(distance) * 0.28, 0.0, 1.0)
+
+
 func get_debug_tile_color(mode: String, value: float) -> Color:
 	var intensity := clampf(value, 0.0, 1.0)
 	match mode:
+		"rivers":
+			if intensity >= 0.99:
+				return Color(0.08, 0.62, 1.0, 1.0)
+			return Color(
+				0.1 + intensity * 0.06,
+				0.12 + intensity * 0.5,
+				0.14 + intensity * 0.72,
+				1.0
+			)
 		"forest":
 			return Color(0.08, 0.18 + intensity * 0.65, 0.08, 1.0)
 		"stone":
@@ -281,6 +304,22 @@ func get_debug_tile_color(mode: String, value: float) -> Color:
 			return Color(0.4, 0.4, 0.4, 1.0)
 
 
-## 刷新网格可视化
+## 仅刷新地形颜色（热力图切换用，避免重复重建碰撞体与网格线）
+func refresh_overlay() -> void:
+	if not GridManager.has_grid_data():
+		return
+	if _mesh_instance == null or _terrain_collision_body == null:
+		_create_grid_visualization()
+		return
+
+	if _mesh_instance:
+		_mesh_instance.queue_free()
+		_mesh_instance = null
+	_mesh_instance = MeshInstance3D.new()
+	add_child(_mesh_instance)
+	_create_terrain_mesh()
+
+
+## 完整刷新网格可视化
 func refresh() -> void:
 	_create_grid_visualization()

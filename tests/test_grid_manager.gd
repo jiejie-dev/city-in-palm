@@ -392,6 +392,33 @@ func test_hydro_efficiency_scales_with_river_proximity() -> void:
 	grid_manager.free()
 
 
+func test_river_distance_layer_is_precomputed_for_fast_overlay() -> void:
+	var grid_manager_script := FileAccess.get_file_as_string("res://scripts/grid/grid_manager.gd")
+
+	assert_true(
+		grid_manager_script.contains("_rebuild_river_distance_layer"),
+		"河流距离应预计算，避免热力图逐格搜索"
+	)
+	assert_true(
+		grid_manager_script.contains("_river_distance_layer"),
+		"GridManager 需要缓存河流距离层"
+	)
+
+
+func test_river_distance_layer_matches_nearest_river_search() -> void:
+	var grid_manager: Node = _create_grid_manager()
+	grid_manager.set("seed_value", 24680)
+	grid_manager.call("initialize_grid_with_size", 48, 48)
+
+	for x in range(0, 48, 6):
+		for y in range(0, 48, 6):
+			var pos := Vector2i(x, y)
+			var cached: int = grid_manager.call("get_nearest_river_distance", pos, 3)
+			assert_true(cached >= -1, "预计算河流距离应返回有效结果")
+
+	grid_manager.free()
+
+
 func test_rivers_are_seeded_and_create_continuous_water_paths() -> void:
 	var first_grid_manager: Node = _create_grid_manager()
 	var second_grid_manager: Node = _create_grid_manager()

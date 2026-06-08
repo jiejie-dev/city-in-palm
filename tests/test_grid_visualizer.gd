@@ -41,6 +41,9 @@ func test_grid_visualizer_supports_resource_debug_overlay_modes() -> void:
 	assert_true(visualizer_script.contains("\"forest\""), "热力图需要支持森林资源层")
 	assert_true(visualizer_script.contains("\"groundwater\""), "热力图需要支持地下水资源层")
 	assert_true(visualizer_script.contains("\"iron_ore\""), "热力图需要支持铁矿资源层")
+	assert_true(visualizer_script.contains("\"rivers\""), "热力图需要支持河流图层")
+	assert_true(visualizer_script.contains("get_river_overlay_intensity"), "河流图层需要集中计算临河强度")
+	assert_true(visualizer_script.contains("refresh_overlay"), "热力图切换应只刷新地形颜色，避免重建碰撞体")
 
 
 func test_terrain_mesh_uses_vertex_color_material() -> void:
@@ -73,5 +76,23 @@ func test_debug_tile_color_changes_by_resource_strength() -> void:
 	var high_color: Color = visualizer.call("get_debug_tile_color", "forest", 1.0)
 
 	assert_ne(low_color, high_color, "不同资源强度应产生不同热力图颜色")
+
+	visualizer.free()
+
+
+func test_rivers_debug_tile_color_varies_by_proximity() -> void:
+	var visualizer_script: Script = ResourceLoader.load(
+		"res://scripts/grid/grid_visualizer.gd",
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var visualizer = visualizer_script.new()
+
+	var river_color: Color = visualizer.call("get_debug_tile_color", "rivers", 1.0)
+	var far_color: Color = visualizer.call("get_debug_tile_color", "rivers", 0.0)
+	var near_color: Color = visualizer.call("get_debug_tile_color", "rivers", 0.72)
+
+	assert_ne(river_color, far_color, "河道与远离河流区域应使用不同颜色")
+	assert_ne(near_color, far_color, "临河区域应比远离河流区域更亮")
 
 	visualizer.free()

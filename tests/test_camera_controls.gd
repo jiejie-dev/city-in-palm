@@ -112,12 +112,78 @@ func test_left_drag_event_pans_camera_when_not_placing() -> void:
 	)
 
 
+func test_bottom_ui_padding_allows_extra_north_pan() -> void:
+	var padding: float = game_scene.call(
+		"_compute_bottom_ui_world_padding",
+		50.0,
+		1080.0
+	)
+
+	assert_true(padding > 0.0, "底部 UI 应换算为额外平移距离")
+	assert_true(
+		padding > game_scene.call("_compute_bottom_ui_world_padding", 50.0, 2160.0),
+		"相同视野下 4K 屏幕应换算更小的世界平移补偿"
+	)
+
+
+func test_game_scene_compensates_bottom_ui_overlay() -> void:
+	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+
+	assert_true(game_scene_script.contains("frustum_offset"), "应通过视角偏移抬高地图，避开底部建造栏")
+	assert_true(game_scene_script.contains("_get_bottom_ui_world_padding"), "应允许向北额外平移一段距离")
+	assert_true(game_scene_script.contains("_get_camera_pan_limits"), "应基于视野动态计算平移边界")
+
+
+func test_pan_limits_allow_camera_south_of_map_when_zoomed_out() -> void:
+	camera.rotation_degrees = Vector3(-45.0, 0.0, 0.0)
+	camera.position = Vector3(500.0, 900.0, 1600.0)
+	game_scene.max_height = 1000.0
+
+	game_scene.call("_clamp_camera_to_grid")
+
+	assert_true(
+		camera.position.z > 1000.0,
+		"拉远后应允许相机位于地图南侧，才能把视线中心移到地图中部"
+	)
+
+
+func test_pan_limits_allow_north_pan_for_bottom_ui() -> void:
+	camera.rotation_degrees = Vector3(-45.0, 0.0, 0.0)
+	camera.position = Vector3(500.0, 120.0, -200.0)
+
+	game_scene.call("_clamp_camera_to_grid")
+
+	assert_true(
+		camera.position.z < 0.0,
+		"应允许向北平移，把被底部 UI 遮挡的地图区域拖回视野"
+	)
+
+
+func test_max_zoom_height_fits_full_map() -> void:
+	var required_height: float = game_scene.call(
+		"_compute_max_zoom_height_for_map",
+		1000.0,
+		1000.0,
+		45.0,
+		45.0,
+		16.0 / 9.0
+	)
+
+	assert_true(required_height > 500.0, "1000x1000 米地图需要更高的最大相机高度才能看全")
+	assert_true(
+		game_scene.call("_compute_max_zoom_height_for_map", 100.0, 100.0, 45.0, 45.0, 16.0 / 9.0)
+		< required_height,
+		"更大地图应允许拉远到更高相机位置"
+	)
+
+
 func test_camera_controls_read_sensitivity_from_settings_manager() -> void:
 	var game_scene_script_text := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
 
 	assert_true(game_scene_script_text.contains("get_camera_drag_sensitivity"), "相机拖动灵敏度应来自设置")
 	assert_true(game_scene_script_text.contains("get_camera_zoom_speed"), "相机缩放速度应来自设置")
 	assert_true(game_scene_script_text.contains('get_node_or_null("SettingsManager")'), "相机应通过 SettingsManager 读取本地设置")
+	assert_true(game_scene_script_text.contains("_compute_max_zoom_height"), "最大缩放高度应随地图尺寸动态计算")
 
 
 func test_game_scene_exposes_debug_overlay_shortcut() -> void:
