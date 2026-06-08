@@ -6,11 +6,37 @@ const ProductionChainInstanceScript = preload("res://scripts/production/producti
 # 生产设置
 @export var production_update_interval: float = 1.0
 
+const WATER_SHORTAGE_EFFICIENCY_MULTIPLIER := 0.6
+const ENVIRONMENTAL_BLOCK_THRESHOLD := 100.0
+const NIGHT_START_HOUR := 18.0
+const NIGHT_END_HOUR := 6.0
+const BASIC_EXTRACTION_SUBCATEGORY := "资源采集"
+const STRICT_SERVICE_SUBCATEGORIES := ["加工制造", "高级制造"]
+const BASIC_EXTRACTION_BUILDING_IDS := ["quarry", "woodcutter", "iron_mine"]
+const STRICT_SERVICE_BUILDING_IDS := [
+	"lumber_mill",
+	"steel_mill",
+	"textile_mill",
+	"food_processing_plant",
+	"chemical_plant",
+	"electronics_factory",
+	"furniture_factory",
+	"car_factory",
+	"chip_factory",
+	"aircraft_factory",
+]
+
 # 生产链配置
 var _chain_configs: Dictionary = {}  # config_id -> ProductionChain
 
 # 活跃的生产链实例
 var _active_chains: Dictionary = {}  # instance_id -> ProductionChainInstance
+
+# 建筑累计环境负荷：building_id -> {"sewage": float, "garbage": float}
+var _environmental_load_by_building: Dictionary = {}
+
+# 测试与诊断用覆盖：building_id -> utility_status
+var _utility_status_overrides_by_building: Dictionary = {}
 
 # 更新计时器
 var _update_timer: float = 0.0
@@ -28,6 +54,8 @@ func _exit_tree() -> void:
 ## 重置生产运行时状态
 func reset() -> void:
 	_active_chains.clear()
+	_environmental_load_by_building.clear()
+	_utility_status_overrides_by_building.clear()
 	_update_timer = 0.0
 
 
@@ -75,15 +103,17 @@ func update_production(delta: float) -> void:
 		if not instance.is_active or instance.is_paused:
 			continue
 
-		if _is_utility_blocked(instance.building_id):
+		var config: ProductionChain = _chain_configs.get(instance.config_id)
+		if not config:
+			continue
+
+		var service_effect := _get_service_effect_for_chain(instance, config)
+		if bool(service_effect.get("is_blocked", false)):
 			instance.is_active = false
 			instance.is_paused = true
 			_publish_chain_status_changed(instance)
 			continue
-
-		var config: ProductionChain = _chain_configs.get(instance.config_id)
-		if not config:
-			continue
+		instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
 
 		# 更新当前步骤的进度
 		_update_step_progress(instance, config, delta)
@@ -115,12 +145,14 @@ func create_production_chain(chain_config_id: String, building_id: String) -> Pr
 		building.assign_default_workers_for_prototype(building.get_config())
 		instance.efficiency = building.calculate_total_efficiency()
 
-	# 检查市政服务和输入资源
-	if _is_utility_blocked(instance.building_id):
+	# 检查服务规则和输入资源
+	var service_effect := _get_service_effect_for_chain(instance, config)
+	if bool(service_effect.get("is_blocked", false)):
 		instance.is_active = false
 		instance.is_paused = true
-		print("[ProductionManager] Production chain %s paused - missing utility service" % chain_config_id)
+		print("[ProductionManager] Production chain %s paused - service rule blocked" % chain_config_id)
 	elif _has_enough_input_resources(instance, config):
+		instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
 		instance.is_active = true
 		_consume_input_resources(instance, config)
 	else:
@@ -179,6 +211,7 @@ func _advance_to_next_step(instance: ProductionChainInstance, config: Production
 	var current_step := instance.get_current_step(config)
 	if not current_step.is_empty():
 		_produce_output_resources(instance, current_step)
+		_produce_environmental_outputs(instance, current_step)
 
 	# 移动到下一步
 	instance.current_step += 1
@@ -214,11 +247,13 @@ func _complete_chain(instance_id: String) -> void:
 		instance.progress = 0.0
 
 		# 检查是否可以继续生产
-		if _is_utility_blocked(instance.building_id):
+		var service_effect := _get_service_effect_for_chain(instance, config)
+		if bool(service_effect.get("is_blocked", false)):
 			instance.is_active = false
 			instance.is_paused = true
 			_publish_chain_status_changed(instance)
 		elif _has_enough_input_resources(instance, config):
+			instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
 			_consume_input_resources(instance, config)
 			instance.is_active = true
 			instance.is_paused = false
@@ -279,7 +314,8 @@ func build_chain_status_report(
 	var step := instance.get_current_step(config) if config else {}
 	var missing_inputs := get_missing_inputs_for_step(step, current_amounts)
 	var utility_status := _get_utility_status_for_building(instance.building_id)
-	var utility_blocked := _is_utility_status_blocked(utility_status)
+	var service_effect := _get_service_effect_for_chain(instance, config, utility_status)
+	var utility_blocked := bool(service_effect.get("is_blocked", false))
 
 	return {
 		"building_id": instance.building_id,
@@ -293,7 +329,8 @@ func build_chain_status_report(
 		"missing_inputs": missing_inputs,
 		"utility_status": utility_status,
 		"utility_blocked": utility_blocked,
-		"blocked_reasons": utility_status.get("blocked_reasons", []),
+		"service_efficiency_multiplier": service_effect.get("efficiency_multiplier", 1.0),
+		"blocked_reasons": service_effect.get("blocked_reasons", []),
 	}
 
 
@@ -323,6 +360,28 @@ func _produce_output_resources(instance: ProductionChainInstance, step: Dictiona
 		var amount: int = item.get("amount_per_cycle", 0)
 		var produced_amount: int = roundi(amount * instance.efficiency)
 		ResourceManager.add_resource(resource_id, produced_amount)
+
+
+func _produce_environmental_outputs(instance: ProductionChainInstance, step: Dictionary) -> void:
+	var sewage_output := float(step.get("sewage_output", 0.0)) * instance.efficiency
+	var garbage_output := float(step.get("garbage_output", 0.0)) * instance.efficiency
+	if sewage_output <= 0.0 and garbage_output <= 0.0:
+		return
+	var load: Dictionary = _environmental_load_by_building.get(instance.building_id, {})
+	load["sewage"] = float(load.get("sewage", 0.0)) + sewage_output
+	load["garbage"] = float(load.get("garbage", 0.0)) + garbage_output
+	_environmental_load_by_building[instance.building_id] = load
+
+
+func set_environmental_load_for_building(building_id: String, sewage: float, garbage: float) -> void:
+	_environmental_load_by_building[building_id] = {
+		"sewage": maxf(sewage, 0.0),
+		"garbage": maxf(garbage, 0.0),
+	}
+
+
+func set_utility_status_override_for_building(building_id: String, utility_status: Dictionary) -> void:
+	_utility_status_overrides_by_building[building_id] = utility_status
 
 
 ## 获取建筑的活跃生产链
@@ -355,7 +414,9 @@ func resume_production_chain(building_id: String, chain_config_id: String) -> vo
 	if _active_chains.has(instance_id):
 		var instance: ProductionChainInstance = _active_chains[instance_id]
 		var config: ProductionChain = _chain_configs.get(instance.config_id)
-		if config and not _is_utility_blocked(instance.building_id) and _has_enough_input_resources(instance, config):
+		var service_effect := _get_service_effect_for_chain(instance, config)
+		if config and not bool(service_effect.get("is_blocked", false)) and _has_enough_input_resources(instance, config):
+			instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
 			instance.is_paused = false
 			instance.is_active = true
 			_publish_chain_status_changed(instance)
@@ -366,7 +427,9 @@ func try_resume_all_paused_chains() -> void:
 	for instance in _active_chains.values():
 		if instance.is_paused:
 			var config: ProductionChain = _chain_configs.get(instance.config_id)
-			if config and not _is_utility_blocked(instance.building_id) and _has_enough_input_resources(instance, config):
+			var service_effect := _get_service_effect_for_chain(instance, config)
+			if config and not bool(service_effect.get("is_blocked", false)) and _has_enough_input_resources(instance, config):
+				instance.efficiency = _get_base_building_efficiency(instance) * float(service_effect.get("efficiency_multiplier", 1.0))
 				instance.is_paused = false
 				instance.is_active = true
 				_consume_input_resources(instance, config)
@@ -409,7 +472,159 @@ func _publish_chain_status_changed(instance: ProductionChainInstance) -> void:
 	EventSystem.publish(GameEvents.PRODUCTION_STATUS_CHANGED, build_chain_status_report(instance))
 
 
+func build_service_effect_report(
+	building_config: BuildingData,
+	utility_status: Dictionary,
+	hour: float = -1.0,
+	environmental_load: Dictionary = {}
+) -> Dictionary:
+	var blocked_reasons: Array = []
+	var efficiency_multiplier := 1.0
+	var has_power := bool(utility_status.get("has_power", false))
+	var has_water := bool(utility_status.get("has_water", false))
+	var effective_hour := hour if hour >= 0.0 else _get_current_hour()
+
+	if building_config and _is_basic_extraction_building(building_config):
+		if not has_power and _is_night_hour(effective_hour):
+			blocked_reasons.append("夜间缺少电力照明")
+		if not has_water:
+			efficiency_multiplier *= WATER_SHORTAGE_EFFICIENCY_MULTIPLIER
+	elif building_config and _requires_power_and_water(building_config):
+		if not has_power:
+			blocked_reasons.append("道路网络未连接发电设施")
+		if not has_water:
+			blocked_reasons.append("道路网络未连接水利设施")
+
+	if _is_environmental_load_blocked(environmental_load):
+		blocked_reasons.append("污水或垃圾堆积超过处理阈值")
+
+	return {
+		"is_blocked": not blocked_reasons.is_empty(),
+		"efficiency_multiplier": efficiency_multiplier,
+		"blocked_reasons": blocked_reasons,
+	}
+
+
+func _get_service_effect_for_chain(
+	instance: ProductionChainInstance,
+	config: ProductionChain,
+	utility_status_override: Dictionary = {}
+) -> Dictionary:
+	var utility_status := utility_status_override
+	if utility_status.is_empty():
+		utility_status = _get_utility_status_for_building(instance.building_id)
+	var building_config := _get_building_config_for_chain(instance, config)
+	if not building_config:
+		return _build_service_effect_report_for_building_ids(
+			_get_candidate_building_config_ids_for_chain(instance, config),
+			utility_status,
+			_get_current_hour(),
+			_environmental_load_by_building.get(instance.building_id, {})
+		)
+	return build_service_effect_report(
+		building_config,
+		utility_status,
+		_get_current_hour(),
+		_environmental_load_by_building.get(instance.building_id, {})
+	)
+
+
+func _get_building_config_for_chain(instance: ProductionChainInstance, config: ProductionChain) -> BuildingData:
+	var building := BuildingManager.get_building(instance.building_id)
+	if building:
+		var runtime_config := BuildingDatabase.get_building_config(building.config_id)
+		if runtime_config:
+			return runtime_config
+
+	var candidate_ids := _get_candidate_building_config_ids_for_chain(instance, config)
+	for config_id in candidate_ids:
+		var step_config := BuildingDatabase.get_building_config(config_id)
+		if step_config:
+			return step_config
+		var resource_path := "res://resources/buildings/%s.tres" % config_id
+		var resource = ResourceLoader.load(resource_path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		var building_data := resource as BuildingData
+		if building_data:
+			return building_data
+	return null
+
+
+func _get_candidate_building_config_ids_for_chain(
+	instance: ProductionChainInstance,
+	config: ProductionChain
+) -> Array[String]:
+	var result: Array[String] = []
+	var step := instance.get_current_step(config) if config else {}
+	var step_building_id: String = step.get("building_id", "")
+	if step_building_id != "":
+		result.append(step_building_id)
+	if config and config.id.ends_with("_chain"):
+		result.append(config.id.trim_suffix("_chain"))
+	if instance.config_id.ends_with("_chain"):
+		result.append(instance.config_id.trim_suffix("_chain"))
+	return result
+
+
+func _build_service_effect_report_for_building_ids(
+	building_ids: Array[String],
+	utility_status: Dictionary,
+	hour: float,
+	environmental_load: Dictionary
+) -> Dictionary:
+	var fallback_config := BuildingData.new()
+	fallback_config.category = Constants.BuildingCategory.INDUSTRIAL
+	if _candidate_ids_include_any(building_ids, BASIC_EXTRACTION_BUILDING_IDS):
+		fallback_config.subcategory = BASIC_EXTRACTION_SUBCATEGORY
+	elif _candidate_ids_include_any(building_ids, STRICT_SERVICE_BUILDING_IDS):
+		fallback_config.subcategory = STRICT_SERVICE_SUBCATEGORIES[0]
+	else:
+		fallback_config.category = Constants.BuildingCategory.RESIDENTIAL
+	return build_service_effect_report(fallback_config, utility_status, hour, environmental_load)
+
+
+func _candidate_ids_include_any(candidate_ids: Array[String], expected_ids: Array) -> bool:
+	for candidate_id in candidate_ids:
+		if expected_ids.has(candidate_id):
+			return true
+	return false
+
+
+func _get_base_building_efficiency(instance: ProductionChainInstance) -> float:
+	var building := BuildingManager.get_building(instance.building_id)
+	if building:
+		return building.calculate_total_efficiency()
+	return 1.0
+
+
+func _is_basic_extraction_building(building_config: BuildingData) -> bool:
+	return building_config.category == Constants.BuildingCategory.INDUSTRIAL and building_config.subcategory == BASIC_EXTRACTION_SUBCATEGORY
+
+
+func _requires_power_and_water(building_config: BuildingData) -> bool:
+	return building_config.category == Constants.BuildingCategory.INDUSTRIAL and STRICT_SERVICE_SUBCATEGORIES.has(building_config.subcategory)
+
+
+func _is_night_hour(hour: float) -> bool:
+	return hour >= NIGHT_START_HOUR or hour < NIGHT_END_HOUR
+
+
+func _get_current_hour() -> float:
+	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("GameManager"):
+		var game_manager: Node = Engine.get_main_loop().root.get_node("GameManager")
+		return fmod(float(game_manager.get("game_time")) / 60.0, 24.0)
+	return 12.0
+
+
+func _is_environmental_load_blocked(environmental_load: Dictionary) -> bool:
+	return (
+		float(environmental_load.get("sewage", 0.0)) >= ENVIRONMENTAL_BLOCK_THRESHOLD
+		or float(environmental_load.get("garbage", 0.0)) >= ENVIRONMENTAL_BLOCK_THRESHOLD
+	)
+
+
 func _get_utility_status_for_building(building_id: String) -> Dictionary:
+	if _utility_status_overrides_by_building.has(building_id):
+		return _utility_status_overrides_by_building[building_id]
 	if not GridManager.has_method("get_utility_status_for_building"):
 		return {
 			"has_road": true,
@@ -429,5 +644,4 @@ func _is_utility_status_blocked(utility_status: Dictionary) -> bool:
 	return (
 		not bool(utility_status.get("has_power", false))
 		or not bool(utility_status.get("has_water", false))
-		or not bool(utility_status.get("has_sewage", false))
 	)

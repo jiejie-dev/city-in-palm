@@ -310,7 +310,7 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 
 	var production_label := panel.get_node_or_null("%ProductionLabel") as Label
 	var text := production_label.text if production_label else ""
-	var production_list: Node = hud.get_node_or_null("ProductionPanel/MarginContainer/VBoxContainer/ProductionList")
+	var production_panel_removed: bool = hud.get_node_or_null("ProductionPanel") == null
 	var notification_panel: Node = hud.get_node_or_null("NotificationPanel")
 	var shows_missing_inputs_in_panel: bool = (
 		chain != null
@@ -318,10 +318,6 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 		and text.contains("暂停")
 		and text.contains("缺少：水资源还差 4")
 		and text.contains("+15 粮食/8秒")
-	)
-	var shows_missing_inputs_in_hud: bool = (
-		production_list != null
-		and _node_tree_contains_text(production_list, "缺少：水资源还差 4")
 	)
 	var shows_paused_notification: bool = (
 		notification_panel != null
@@ -352,7 +348,7 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 
 	return (
 		shows_missing_inputs_in_panel
-		and shows_missing_inputs_in_hud
+		and production_panel_removed
 		and shows_paused_notification
 		and map_marker_visible
 		and recovered

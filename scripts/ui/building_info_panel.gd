@@ -7,20 +7,25 @@ var management_summary_label: Label = null
 var status_label: Label = null
 var construction_remaining_label: Label = null
 var progress_bar: ProgressBar = null
+var progress_percent_label: Label = null
 var production_label: Label = null
 var upgrade_button: Button = null
 var demolish_button: Button = null
 var demolish_confirm_dialog: ConfirmationDialog = null
 var close_button: Button = null
 
+const FIXED_PANEL_WIDTH := 320.0
+const MIN_PANEL_HEIGHT := 300.0
+
 var current_instance: BuildingInstance = null
-var refresh_interval: float = 0.25
+var refresh_interval: float = 0.1
 var _refresh_timer: float = 0.0
 var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
 func _ready() -> void:
 	_bind_nodes()
+	set_process(true)
 	hide()
 	if close_button and not close_button.pressed.is_connected(_on_close):
 		close_button.pressed.connect(_on_close)
@@ -32,11 +37,13 @@ func _ready() -> void:
 		demolish_confirm_dialog.confirmed.connect(_confirm_demolish)
 	EventSystem.subscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
+	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
+	EventSystem.unsubscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
 func _process(delta: float) -> void:
@@ -62,7 +69,9 @@ func _bind_nodes() -> void:
 	if not construction_remaining_label:
 		construction_remaining_label = get_node_or_null("MarginContainer/VBoxContainer/ConstructionRemainingLabel") as Label
 	if not progress_bar:
-		progress_bar = get_node_or_null("MarginContainer/VBoxContainer/ProgressBar") as ProgressBar
+		progress_bar = get_node_or_null("%ProgressBar") as ProgressBar
+	if not progress_percent_label:
+		progress_percent_label = get_node_or_null("%ProgressPercentLabel") as Label
 	if not production_label:
 		production_label = get_node_or_null("MarginContainer/VBoxContainer/ProductionLabel") as Label
 	if not upgrade_button:
@@ -89,6 +98,14 @@ func _on_building_completed(instance) -> void:
 	if instance.id != current_instance.id:
 		return
 	current_instance = instance
+	refresh_selected_building()
+
+
+func _on_production_status_changed(data) -> void:
+	if not current_instance or not data is Dictionary:
+		return
+	if data.get("building_id", "") != current_instance.id:
+		return
 	refresh_selected_building()
 
 
@@ -128,19 +145,12 @@ func _update_display() -> void:
 		var chain: ProductionChainInstance = chains[0]
 		var chain_config: ProductionChain = _get_production_chain_config(chain.config_id)
 		if chain_config:
+			var status_report := ProductionManager.build_chain_status_report(chain)
 			_update_progress_bar(current_instance, chain)
-			if chain.is_paused:
-				production_label.text = _format_paused_production_label(config.building_name, chain_config, chain)
+			if bool(status_report.get("is_paused", chain.is_paused)):
+				production_label.text = _format_paused_production_label(config.building_name, chain_config, chain, status_report)
 			else:
-				production_label.text = _feedback_formatter.format_production_line(
-					config.building_name,
-					chain_config.chain_name,
-					chain.progress,
-					false,
-					chain.get_current_step(chain_config),
-					chain.efficiency,
-					_get_resource_names_from_step(chain.get_current_step(chain_config))
-				)
+				production_label.text = _format_active_production_label(config.building_name, chain_config, chain, status_report)
 		else:
 			production_label.text = ""
 	elif config.output_resources.size() > 0:
@@ -152,6 +162,13 @@ func _update_display() -> void:
 	if upgrade_button:
 		upgrade_button.disabled = current_instance.level >= config.max_level
 		upgrade_button.text = "升级 (Lv.%d)" % (current_instance.level + 1)
+	_fit_panel_height_to_contents()
+
+
+func _fit_panel_height_to_contents() -> void:
+	custom_minimum_size.x = FIXED_PANEL_WIDTH
+	var content_height := maxf(MIN_PANEL_HEIGHT, get_combined_minimum_size().y)
+	offset_bottom = offset_top + content_height
 
 
 func _update_progress_bar(instance: BuildingInstance, chain: ProductionChainInstance = null) -> void:
@@ -163,16 +180,26 @@ func _update_progress_bar(instance: BuildingInstance, chain: ProductionChainInst
 
 	if instance.is_under_construction:
 		progress_bar.visible = true
-		progress_bar.value = clampf(instance.construction_progress, 0.0, 1.0) * 100.0
+		_update_progress_percent_label(clampf(instance.construction_progress, 0.0, 1.0) * 100.0, true)
 		return
 
 	if chain:
 		progress_bar.visible = true
-		progress_bar.value = clampf(chain.progress, 0.0, 1.0) * 100.0
+		_update_progress_percent_label(clampf(chain.progress, 0.0, 1.0) * 100.0, true)
 		return
 
 	progress_bar.visible = false
 	progress_bar.value = 0.0
+	_update_progress_percent_label(0.0, false)
+
+
+func _update_progress_percent_label(value: float, is_visible: bool) -> void:
+	if progress_bar:
+		progress_bar.value = value
+	if not progress_percent_label:
+		return
+	progress_percent_label.visible = is_visible
+	progress_percent_label.text = "%3d%%" % roundi(clampf(value, 0.0, 100.0))
 
 
 func _update_construction_remaining_label(instance: BuildingInstance) -> void:
@@ -231,22 +258,58 @@ func _format_management_summary(instance: BuildingInstance) -> String:
 func _format_paused_production_label(
 	building_name: String,
 	chain_config: ProductionChain,
-	chain: ProductionChainInstance
+	chain: ProductionChainInstance,
+	status_report: Dictionary = {}
 ) -> String:
 	var step := chain.get_current_step(chain_config)
 	var resource_names := _get_resource_names_from_step(step)
+	var utility_text := _feedback_formatter.format_production_blocked_reasons(
+		status_report.get("blocked_reasons", [])
+	)
 	var missing_text := _feedback_formatter.format_missing_production_inputs(
 		step,
 		_get_current_amounts_from_step(step),
 		resource_names
 	)
-	var status := "暂停 - 资源不足" if missing_text == "" else "暂停 - %s" % missing_text
+	var reason_text := utility_text if utility_text != "" else missing_text
+	var status := "暂停 - 资源不足" if reason_text == "" else "暂停 - %s" % reason_text
 	var output_summary := _feedback_formatter.format_step_output(step, chain.efficiency, resource_names)
+	var efficiency_summary := _format_production_efficiency_summary(chain, status_report)
 
 	if output_summary == "":
-		return "%s：%s %s" % [building_name, chain_config.chain_name, status]
+		return "%s：%s %s%s" % [building_name, chain_config.chain_name, status, efficiency_summary]
 
-	return "%s：%s %s | %s" % [building_name, chain_config.chain_name, status, output_summary]
+	return "%s：%s %s | %s%s" % [building_name, chain_config.chain_name, status, output_summary, efficiency_summary]
+
+
+func _format_active_production_label(
+	building_name: String,
+	chain_config: ProductionChain,
+	chain: ProductionChainInstance,
+	status_report: Dictionary = {}
+) -> String:
+	var step := chain.get_current_step(chain_config)
+	var line := _feedback_formatter.format_production_line(
+		building_name,
+		chain_config.chain_name,
+		chain.progress,
+		false,
+		step,
+		chain.efficiency,
+		_get_resource_names_from_step(step)
+	)
+	return "%s%s" % [line, _format_production_efficiency_summary(chain, status_report)]
+
+
+func _format_production_efficiency_summary(
+	chain: ProductionChainInstance,
+	status_report: Dictionary = {}
+) -> String:
+	var service_multiplier := float(status_report.get("service_efficiency_multiplier", 1.0))
+	var parts: Array[String] = ["效率: %d%%" % roundi(chain.efficiency * 100.0)]
+	if not is_equal_approx(service_multiplier, 1.0):
+		parts.append("服务效率: %d%%" % roundi(service_multiplier * 100.0))
+	return " | %s" % " | ".join(parts)
 
 
 func _get_active_chains_for_building(building_id: String) -> Array:

@@ -153,6 +153,32 @@ func test_completion_event_refreshes_selected_building_panel() -> void:
 	panel.free()
 
 
+func test_building_info_panel_uses_visible_live_production_progress() -> void:
+	var building_info_scene: PackedScene = load("res://scenes/ui/building_info_panel.tscn")
+	var panel := building_info_scene.instantiate()
+	var progress_bar := panel.get_node_or_null("%ProgressBar") as ProgressBar
+	var progress_percent_label := panel.get_node_or_null("%ProgressPercentLabel") as Label
+	var panel_script: Script = ResourceLoader.load(
+		PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var script_instance = panel_script.new()
+
+	assert_true(progress_bar != null, "建筑详情面板需要生产/建造进度条")
+	if progress_bar:
+		assert_false(progress_bar.show_percentage, "进度条不应使用内置百分比文本，避免 0%/100% 撑宽导致闪烁")
+		assert_true(progress_bar.custom_minimum_size.y >= 14.0, "生产进度条需要足够厚度，便于观察变化")
+	assert_true(progress_percent_label != null, "建筑详情面板需要固定宽度的进度百分比标签")
+	if progress_percent_label:
+		assert_true(progress_percent_label.custom_minimum_size.x >= 52.0, "百分比标签宽度应固定，避免 0% 到 100% 时面板宽度变化")
+	assert_true(panel_script.get_source_code().contains("_update_progress_percent_label"), "脚本应集中更新固定宽度百分比标签")
+	assert_true(float(script_instance.get("refresh_interval")) <= 0.1, "选中建筑的生产进度刷新间隔应足够短")
+
+	panel.free()
+	script_instance.free()
+
+
 func test_building_info_panel_requires_demolish_confirmation() -> void:
 	var panel_script_text := FileAccess.get_file_as_string(PANEL_SCRIPT_PATH)
 
@@ -229,3 +255,38 @@ func test_paused_production_label_shows_missing_input_details() -> void:
 	assert_true(text.contains("+15 粮食/8秒"), "暂停生产文案仍应显示恢复后产出，当前为：%s" % text)
 
 	panel.free()
+
+
+func test_paused_production_label_prefers_status_report_blocked_reasons() -> void:
+	var panel_script: Script = ResourceLoader.load(
+		PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var panel = panel_script.new()
+	var chain_config: ProductionChain = ProductionChainScript.new()
+	chain_config.chain_name = "木材加工"
+	chain_config.steps = [{
+		"input": [{"resource_id": "wood", "amount_per_cycle": 10}],
+		"output": [{"resource_id": "lumber", "amount_per_cycle": 6}],
+		"production_time": 6.0
+	}]
+	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("lumber_mill_chain", "building_1")
+	chain.is_paused = true
+	var status_report := {
+		"blocked_reasons": ["道路网络未连接发电设施", "道路网络未连接水利设施"],
+	}
+
+	var text: String = panel.call("_format_paused_production_label", "木材加工厂", chain_config, chain, status_report)
+	assert_true(text.contains("缺少市政服务：道路网络未连接发电设施，道路网络未连接水利设施"), "右侧建筑详情应显示生产暂停的具体市政/环境原因，当前为：%s" % text)
+	assert_false(text.contains("缺少：木材"), "已有阻塞原因时不应优先显示原料缺口")
+	assert_true(text.contains("+6 木材加工品/6秒"), "暂停原因旁仍应显示恢复后的产出数据，当前为：%s" % text)
+
+	panel.free()
+
+
+func test_building_info_panel_uses_production_status_report_for_selected_building() -> void:
+	var panel_script_text := FileAccess.get_file_as_string(PANEL_SCRIPT_PATH)
+
+	assert_true(panel_script_text.contains("ProductionManager.build_chain_status_report(chain)"), "右侧建筑详情应使用生产管理器状态报告")
+	assert_true(panel_script_text.contains('"service_efficiency_multiplier"') or panel_script_text.contains("service_efficiency_multiplier"), "右侧建筑详情应能显示服务影响后的效率数据")

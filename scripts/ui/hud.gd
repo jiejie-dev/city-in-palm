@@ -4,8 +4,20 @@ extends CanvasLayer
 const TutorialObjectivesScript = preload("res://scripts/ui/tutorial_objectives.gd")
 
 var resource_bar: HBoxContainer = null
-var build_button: Button = null
-var save_button: Button = null
+var road_tool_button: Button = null
+var transportation_tool_button: Button = null
+var residential_tool_button: Button = null
+var commercial_tool_button: Button = null
+var industrial_tool_button: Button = null
+var agriculture_tool_button: Button = null
+var healthcare_tool_button: Button = null
+var education_tool_button: Button = null
+var civic_tool_button: Button = null
+var power_tool_button: Button = null
+var water_tool_button: Button = null
+var logistics_tool_button: Button = null
+var parks_tool_button: Button = null
+var special_tool_button: Button = null
 var menu_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
@@ -20,7 +32,6 @@ var return_main_menu_button: Button = null
 var return_main_menu_confirm_dialog: ConfirmationDialog = null
 var settings_panel: Control = null
 var notification_panel: VBoxContainer = null
-var production_list: VBoxContainer = null
 var objectives_progress_label: Label = null
 var objective_stage_label: Label = null
 var objectives_hint_label: Label = null
@@ -30,8 +41,6 @@ var placement_hint_label: Label = null
 
 var current_speed_index: int = 0
 var speed_options: Array[float] = [0.5, 1.0, 2.0, 3.0]
-var production_refresh_interval: float = 0.5
-var _production_refresh_timer: float = 0.0
 var _feedback_formatter := PlayerFeedbackFormatter.new()
 var _tutorial_objectives = TutorialObjectivesScript.new()
 var _save_slots_action: String = "save"
@@ -39,10 +48,34 @@ var _save_slots_action: String = "save"
 
 func _ready() -> void:
 	_bind_nodes()
-	if build_button and not build_button.pressed.is_connected(_on_build_pressed):
-		build_button.pressed.connect(_on_build_pressed)
-	if save_button and not save_button.pressed.is_connected(save_current_game):
-		save_button.pressed.connect(save_current_game)
+	if road_tool_button and not road_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		road_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD))
+	if transportation_tool_button and not transportation_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		transportation_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.TRANSPORTATION))
+	if residential_tool_button and not residential_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		residential_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.RESIDENTIAL))
+	if commercial_tool_button and not commercial_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		commercial_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.COMMERCIAL))
+	if industrial_tool_button and not industrial_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		industrial_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.INDUSTRIAL))
+	if agriculture_tool_button and not agriculture_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		agriculture_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.AGRICULTURE))
+	if healthcare_tool_button and not healthcare_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		healthcare_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.HEALTHCARE))
+	if education_tool_button and not education_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		education_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.EDUCATION))
+	if civic_tool_button and not civic_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		civic_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.CIVIC))
+	if power_tool_button and not power_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		power_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.POWER))
+	if water_tool_button and not water_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		water_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.WATER))
+	if logistics_tool_button and not logistics_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		logistics_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.LOGISTICS))
+	if parks_tool_button and not parks_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		parks_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.PARKS))
+	if special_tool_button and not special_tool_button.pressed.is_connected(_on_category_tool_pressed):
+		special_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.SPECIAL))
 	if menu_button and not menu_button.pressed.is_connected(open_system_menu):
 		menu_button.pressed.connect(open_system_menu)
 	if save_slots_panel and not save_slots_panel.slot_selected.is_connected(_on_save_slot_selected):
@@ -81,7 +114,6 @@ func _ready() -> void:
 	_update_time_display()
 	_update_city_summary_display()
 	_update_system_menu_visibility(GameManager.current_state)
-	_update_production_display()
 	_update_tutorial_display()
 	_show_loaded_game_feedback_from_last_loaded_save()
 
@@ -103,28 +135,48 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_update_time_display()
 	_update_city_summary_display()
-	_production_refresh_timer += delta
-	if _production_refresh_timer >= production_refresh_interval:
-		_production_refresh_timer = 0.0
-		_update_production_display()
 
 
 ## 绑定场景节点
 func _bind_nodes() -> void:
 	if not resource_bar:
-		resource_bar = get_node_or_null("TopBar/MarginContainer/HBoxContainer/ResourceBar") as HBoxContainer
-	if not build_button:
-		build_button = get_node_or_null("BottomBar/BuildButton") as Button
-	if not save_button:
-		save_button = get_node_or_null("BottomBar/SaveButton") as Button
+		resource_bar = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityMetricsPill/MarginContainer/ResourceBar") as HBoxContainer
+	if not road_tool_button:
+		road_tool_button = get_node_or_null("BottomBar/RoadToolButton") as Button
+	if not transportation_tool_button:
+		transportation_tool_button = get_node_or_null("BottomBar/TransportationToolButton") as Button
+	if not residential_tool_button:
+		residential_tool_button = get_node_or_null("BottomBar/ResidentialToolButton") as Button
+	if not commercial_tool_button:
+		commercial_tool_button = get_node_or_null("BottomBar/CommercialToolButton") as Button
+	if not industrial_tool_button:
+		industrial_tool_button = get_node_or_null("BottomBar/IndustrialToolButton") as Button
+	if not agriculture_tool_button:
+		agriculture_tool_button = get_node_or_null("BottomBar/AgricultureToolButton") as Button
+	if not healthcare_tool_button:
+		healthcare_tool_button = get_node_or_null("BottomBar/HealthcareToolButton") as Button
+	if not education_tool_button:
+		education_tool_button = get_node_or_null("BottomBar/EducationToolButton") as Button
+	if not civic_tool_button:
+		civic_tool_button = get_node_or_null("BottomBar/CivicToolButton") as Button
+	if not power_tool_button:
+		power_tool_button = get_node_or_null("BottomBar/PowerToolButton") as Button
+	if not water_tool_button:
+		water_tool_button = get_node_or_null("BottomBar/WaterToolButton") as Button
+	if not logistics_tool_button:
+		logistics_tool_button = get_node_or_null("BottomBar/LogisticsToolButton") as Button
+	if not parks_tool_button:
+		parks_tool_button = get_node_or_null("BottomBar/ParksToolButton") as Button
+	if not special_tool_button:
+		special_tool_button = get_node_or_null("BottomBar/SpecialToolButton") as Button
 	if not menu_button:
 		menu_button = get_node_or_null("BottomBar/MenuButton") as Button
 	if not time_label:
-		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/TimeLabel") as Label
+		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection/TimeLabel") as Label
 	if not speed_button:
-		speed_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeSection/SpeedButton") as Button
+		speed_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection/SpeedButton") as Button
 	if not city_summary_label:
-		city_summary_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CitySummaryLabel") as Label
+		city_summary_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityStatusPill/MarginContainer/CitySummaryLabel") as Label
 	if not save_slots_panel:
 		save_slots_panel = get_node_or_null("SaveSlotsPanel") as Control
 	if not system_menu_panel:
@@ -145,8 +197,6 @@ func _bind_nodes() -> void:
 		settings_panel = get_node_or_null("SettingsPanel") as Control
 	if not notification_panel:
 		notification_panel = get_node_or_null("NotificationPanel") as VBoxContainer
-	if not production_list:
-		production_list = get_node_or_null("ProductionPanel/MarginContainer/VBoxContainer/ProductionList") as VBoxContainer
 	if not objectives_progress_label:
 		objectives_progress_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/Header/ProgressLabel") as Label
 	if not objective_stage_label:
@@ -248,81 +298,6 @@ func _on_resource_changed(_data) -> void:
 	if _data is Dictionary:
 		_handle_tutorial_completion(_tutorial_objectives.mark_resource_changed(_data))
 	_update_resource_display()
-	_update_production_display()
-
-
-## 更新生产状态显示
-func _update_production_display() -> void:
-	_bind_nodes()
-	if not production_list:
-		return
-
-	for child in production_list.get_children():
-		production_list.remove_child(child)
-		child.queue_free()
-
-	var chains := ProductionManager.get_all_active_chains()
-	if chains.is_empty():
-		_add_production_empty_state()
-		return
-
-	for chain in chains.values():
-		if chain is ProductionChainInstance:
-			_add_production_chain_row(chain)
-
-	if production_list.get_child_count() == 0:
-		_add_production_empty_state()
-
-
-func _add_production_empty_state() -> void:
-	var empty_label := Label.new()
-	empty_label.text = "暂无生产建筑"
-	empty_label.add_theme_font_size_override("font_size", 13)
-	empty_label.modulate = Color(0.75, 0.75, 0.75)
-	production_list.add_child(empty_label)
-
-
-func _add_production_chain_row(chain: ProductionChainInstance) -> void:
-	var chain_config: ProductionChain = ProductionManager.get_all_chain_configs().get(chain.config_id)
-	if not chain_config:
-		return
-
-	var building_name := _get_building_name(chain.building_id)
-	var step := chain.get_current_step(chain_config)
-	var resource_names := _get_resource_names_from_step(step)
-	var status_report := ProductionManager.build_chain_status_report(chain)
-	var label := Label.new()
-	if bool(status_report.get("is_paused", chain.is_paused)):
-		label.text = _format_paused_production_label(
-			building_name,
-			chain_config,
-			chain,
-			step,
-			resource_names,
-			status_report
-		)
-	else:
-		label.text = _feedback_formatter.format_production_line(
-			building_name,
-			chain_config.chain_name,
-			chain.progress,
-			false,
-			step,
-			chain.efficiency,
-			resource_names
-		)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 13)
-	if bool(status_report.get("is_paused", chain.is_paused)):
-		label.modulate = Color(1.0, 0.45, 0.35)
-	production_list.add_child(label)
-
-	var progress := ProgressBar.new()
-	progress.custom_minimum_size = Vector2(320, 8)
-	progress.max_value = 100.0
-	progress.value = clampf(chain.progress, 0.0, 1.0) * 100.0
-	progress.show_percentage = false
-	production_list.add_child(progress)
 
 
 func _get_building_name(building_id: String) -> String:
@@ -343,30 +318,6 @@ func _get_resource_names_from_step(step: Dictionary) -> Dictionary:
 			if resource_id != "":
 				result[resource_id] = _get_resource_display_name(resource_id)
 	return result
-
-
-func _format_paused_production_label(
-	building_name: String,
-	chain_config: ProductionChain,
-	chain: ProductionChainInstance,
-	step: Dictionary,
-	resource_names: Dictionary,
-	status_report: Dictionary = {}
-) -> String:
-	var utility_text := _feedback_formatter.format_production_blocked_reasons(
-		status_report.get("blocked_reasons", [])
-	)
-	var missing_text := _feedback_formatter.format_missing_production_inputs(
-		step,
-		_get_current_amounts_from_step(step),
-		resource_names
-	)
-	var reason_text := utility_text if utility_text != "" else missing_text
-	var status := "暂停 - 资源不足" if reason_text == "" else "暂停 - %s" % reason_text
-	var output_summary := _feedback_formatter.format_step_output(step, chain.efficiency, resource_names)
-	if output_summary == "":
-		return "%s：%s %s" % [building_name, chain_config.chain_name, status]
-	return "%s：%s %s | %s" % [building_name, chain_config.chain_name, status, output_summary]
 
 
 func _get_current_amounts_from_step(step: Dictionary) -> Dictionary:
@@ -398,7 +349,6 @@ func _on_building_placed(instance) -> void:
 	var build_time: float = config.build_time if config else 0.0
 	show_notification(_feedback_formatter.format_building_started(building_name, build_time), 4.0)
 	_update_city_summary_display()
-	_update_production_display()
 
 
 ## 建造完成回调
@@ -410,7 +360,6 @@ func _on_building_completed(instance) -> void:
 	var building_name: String = config.building_name if config else instance.config_id
 	show_notification(_feedback_formatter.format_building_completed(building_name))
 	_handle_tutorial_completion(_tutorial_objectives.mark_building_completed(instance.config_id))
-	_update_production_display()
 
 
 ## 建造失败回调
@@ -447,7 +396,6 @@ func _on_production_status_changed(data) -> void:
 	)
 	if notification_text != "":
 		show_notification(notification_text, 4.0)
-	_update_production_display()
 
 
 func _on_placement_feedback(data) -> void:
@@ -499,7 +447,6 @@ func _on_game_feedback_refresh(_data = null) -> void:
 		_restore_tutorial_from_save_data(_data)
 	_update_resource_display()
 	_update_city_summary_display()
-	_update_production_display()
 	_update_tutorial_display()
 
 
@@ -615,12 +562,7 @@ func _update_tutorial_display() -> void:
 
 ## 打开建造面板
 func _on_build_pressed() -> void:
-	var build_panel := get_node_or_null("../BuildPanel")
-	if build_panel:
-		var should_show: bool = not build_panel.visible
-		if should_show:
-			_sync_build_panel_recommendation(build_panel)
-		build_panel.visible = should_show
+	_on_category_tool_pressed(Constants.BuildingCategory.RESIDENTIAL)
 
 
 func _sync_visible_build_panel_recommendation() -> void:
@@ -635,6 +577,12 @@ func _sync_build_panel_recommendation(build_panel: Node) -> void:
 			"set_recommended_building_id",
 			_tutorial_objectives.get_current_target_building_id()
 		)
+
+
+func _on_category_tool_pressed(category: int) -> void:
+	var build_panel := get_node_or_null("../BuildPanel")
+	if build_panel and build_panel.has_method("open_category"):
+		build_panel.call("open_category", category)
 
 
 ## 保存当前游戏

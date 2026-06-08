@@ -2,11 +2,11 @@ extends PanelContainer
 ## 建造面板 - 建筑选择界面
 
 var category_tabs: TabContainer = null
-var building_info: VBoxContainer = null
 var close_button: Button = null
 
 var selected_building: BuildingData = null
 var recommended_building_id := ""
+var _current_category_filter := -1
 var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
@@ -50,18 +50,26 @@ func set_recommended_building_id(building_id: String) -> void:
 		_populate_categories()
 
 
+func open_category(category: int) -> void:
+	_bind_nodes()
+	visible = true
+	selected_building = null
+	_current_category_filter = category
+	_populate_categories(false, category)
+	if category_tabs and category_tabs.get_child_count() > 0:
+		category_tabs.current_tab = 0
+
+
 ## 绑定场景节点，兼容唯一名称引用失效的运行时情况
 func _bind_nodes() -> void:
 	if not category_tabs:
 		category_tabs = get_node_or_null("MarginContainer/VBoxContainer/Content/CategoryTabs") as TabContainer
-	if not building_info:
-		building_info = get_node_or_null("MarginContainer/VBoxContainer/Content/BuildingInfo") as VBoxContainer
 	if not close_button:
 		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
 
 
 ## 填充建筑分类
-func _populate_categories() -> void:
+func _populate_categories(select_recommended: bool = true, category_filter: int = -1) -> void:
 	_bind_nodes()
 	if not category_tabs:
 		push_warning("[BuildPanel] CategoryTabs node not found")
@@ -70,6 +78,10 @@ func _populate_categories() -> void:
 	for child in category_tabs.get_children():
 		category_tabs.remove_child(child)
 		child.queue_free()
+
+	if category_filter >= 0:
+		_populate_filtered_category(category_filter)
+		return
 
 	var recommended_building: BuildingData = null
 	var recommended_tab_index := -1
@@ -111,10 +123,47 @@ func _populate_categories() -> void:
 					recommended_building = recommended["building"]
 					recommended_tab_index = recommended["tab_index"]
 
-	if recommended_building:
+	if select_recommended and recommended_building:
 		_select_recommended_building(recommended_building, recommended_tab_index)
-	elif selected_building:
-		_show_building_info(selected_building)
+
+
+func _populate_filtered_category(category: int) -> void:
+	var subcategories := get_subcategories_for_category(category)
+	if subcategories.is_empty():
+		_add_category_building_tab("全部", BuildingDatabase.get_buildings_by_category(category))
+		return
+
+	var added_tab := false
+	for subcategory in subcategories:
+		var buildings := BuildingDatabase.get_buildings_by_category_and_subcategory(category, subcategory)
+		if buildings.is_empty():
+			continue
+		_add_category_building_tab(subcategory, buildings)
+		added_tab = true
+
+	if not added_tab:
+		_add_category_building_tab("全部", BuildingDatabase.get_buildings_by_category(category))
+
+
+func _add_category_building_tab(tab_name: String, buildings: Array) -> void:
+	if not category_tabs:
+		return
+	var tab := VBoxContainer.new()
+	tab.name = tab_name
+	tab.add_theme_constant_override("separation", 8)
+	category_tabs.add_child(tab)
+	_add_building_buttons(tab, buildings, category_tabs.get_child_count() - 1)
+
+
+func _select_category_tab(category: int) -> void:
+	_bind_nodes()
+	if not category_tabs:
+		return
+	var definitions := get_category_definitions()
+	for i in range(definitions.size()):
+		if int(definitions[i].get("category", -1)) == category:
+			category_tabs.current_tab = i
+			return
 
 
 func get_category_definitions() -> Array:
@@ -166,15 +215,24 @@ func _add_building_buttons(
 	tab_index: int
 ) -> Dictionary:
 	var result := {}
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	tab.add_child(grid)
 	for building in buildings:
 		var btn := Button.new()
 		btn.text = _format_building_button_text(building)
-		btn.custom_minimum_size = Vector2(220, 44)
-		btn.tooltip_text = _format_building_tooltip(building)
-		btn.pressed.connect(_on_building_selected.bind(building))
+		btn.custom_minimum_size = Vector2(112, 112)
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.tooltip_text = _format_building_detail_tooltip(building)
+		btn.mouse_entered.connect(_on_building_hovered.bind(building))
+		btn.pressed.connect(_on_building_build_requested.bind(building))
 		_apply_building_button_style(btn, building)
 		_apply_recommended_button_style(btn, building)
-		tab.add_child(btn)
+		grid.add_child(btn)
 
 		if _is_recommended_building(building):
 			result = {
@@ -193,12 +251,42 @@ func _format_building_button_text(building: BuildingData) -> String:
 	return text
 
 
-func _format_building_tooltip(building: BuildingData) -> String:
-	var lines := [building.description]
+func _format_building_detail_tooltip(building: BuildingData) -> String:
+	var lines := [building.building_name]
+	if building.description != "":
+		lines.append(building.description)
 	if building.subcategory != "":
 		lines.append("分类：%s" % building.subcategory)
 	if not _is_building_unlocked(building):
 		lines.append(_format_unlock_requirement(building))
+	lines.append("")
+	lines.append("建造成本:")
+	var resource_names := _get_resource_names(building.build_cost)
+	if building.build_cost.is_empty():
+		lines.append("无")
+	else:
+		for cost in building.build_cost:
+			var resource_id: String = cost.get("resource_id", "")
+			var amount: int = cost.get("amount", 0)
+			var current: int = ResourceManager.get_resource_amount(resource_id)
+			lines.append(_feedback_formatter.format_build_cost_line(
+				resource_id,
+				amount,
+				current,
+				resource_names
+			))
+	var missing_cost_text := _feedback_formatter.format_missing_cost(
+		building.build_cost,
+		_get_current_amounts(building.build_cost),
+		resource_names
+	)
+	if missing_cost_text != "":
+		lines.append(missing_cost_text)
+	lines.append("建造时间: %.1f秒" % building.build_time)
+	if _can_request_build(building):
+		lines.append("点击建筑按钮直接开始建造")
+	else:
+		lines.append("暂不可建造：查看解锁条件或资源缺口")
 	return "\n".join(lines)
 
 
@@ -212,7 +300,7 @@ func _apply_building_button_style(button: Button, building: BuildingData) -> voi
 func _apply_recommended_button_style(button: Button, building: BuildingData) -> void:
 	if not _is_recommended_building(building):
 		return
-	button.tooltip_text = "当前目标推荐建造"
+	button.tooltip_text = "%s\n当前目标推荐建造" % button.tooltip_text
 	button.add_theme_color_override("font_color", Color(1.0, 0.88, 0.28))
 	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.55))
 	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.96, 0.55))
@@ -221,7 +309,7 @@ func _apply_recommended_button_style(button: Button, building: BuildingData) -> 
 func _select_recommended_building(building: BuildingData, tab_index: int) -> void:
 	if category_tabs and tab_index >= 0:
 		category_tabs.current_tab = tab_index
-	_on_building_selected(building)
+	selected_building = building
 
 
 func _is_recommended_building(building: BuildingData) -> bool:
@@ -231,121 +319,27 @@ func _is_recommended_building(building: BuildingData) -> bool:
 ## 选择建筑
 func _on_building_selected(building: BuildingData) -> void:
 	selected_building = building
-	_show_building_info(building)
 
 
-## 显示建筑信息
-func _show_building_info(building: BuildingData) -> void:
-	_bind_nodes()
-	if not building_info:
-		push_warning("[BuildPanel] BuildingInfo node not found")
+func _on_building_hovered(building: BuildingData) -> void:
+	selected_building = building
+
+
+func _on_building_build_requested(building: BuildingData) -> void:
+	selected_building = building
+	if not _can_request_build(building):
 		return
+	_on_build_pressed()
 
-	# 清除现有信息
-	for child in building_info.get_children():
-		building_info.remove_child(child)
-		child.queue_free()
 
-	# 建筑名称
-	var name_label := Label.new()
-	name_label.text = building.building_name
-	name_label.add_theme_font_size_override("font_size", 24)
-	building_info.add_child(name_label)
-
-	if _is_recommended_building(building):
-		var target_label := Label.new()
-		target_label.text = "当前目标推荐建造"
-		target_label.add_theme_font_size_override("font_size", 14)
-		target_label.modulate = Color(1.0, 0.88, 0.28)
-		building_info.add_child(target_label)
-
-	# 建筑描述
-	var desc_label := Label.new()
-	desc_label.text = building.description
-	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	building_info.add_child(desc_label)
-
-	if building.subcategory != "":
-		var category_label := Label.new()
-		category_label.text = "分类: %s" % building.subcategory
-		category_label.add_theme_font_size_override("font_size", 14)
-		building_info.add_child(category_label)
-
-	var unlock_text := _format_unlock_requirement(building)
-	if unlock_text != "":
-		var unlock_label := Label.new()
-		unlock_label.text = unlock_text
-		unlock_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		unlock_label.add_theme_font_size_override("font_size", 14)
-		if not _is_building_unlocked(building):
-			unlock_label.modulate = Color(1.0, 0.75, 0.25)
-		building_info.add_child(unlock_label)
-
-	# 建造成本
-	var cost_label := Label.new()
-	cost_label.text = "建造成本:"
-	cost_label.add_theme_font_size_override("font_size", 16)
-	building_info.add_child(cost_label)
-
-	var resource_names := _get_resource_names(building.build_cost)
-	for cost in building.build_cost:
-		var resource_id: String = cost.get("resource_id", "")
-		var amount: int = cost.get("amount", 0)
-		var current: int = ResourceManager.get_resource_amount(resource_id)
-
-		var cost_item := Label.new()
-		cost_item.text = _feedback_formatter.format_build_cost_line(
-			resource_id,
-			amount,
-			current,
-			resource_names
-		)
-		cost_item.add_theme_font_size_override("font_size", 14)
-
-		# 如果资源不足，显示红色
-		if current < amount:
-			cost_item.modulate = Color.RED
-
-		building_info.add_child(cost_item)
-
-	var missing_cost_text := _feedback_formatter.format_missing_cost(
-		building.build_cost,
-		_get_current_amounts(building.build_cost),
-		resource_names
-	)
-	if missing_cost_text != "":
-		var missing_label := Label.new()
-		missing_label.text = missing_cost_text
-		missing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		missing_label.add_theme_font_size_override("font_size", 14)
-		missing_label.modulate = Color(1.0, 0.25, 0.2)
-		building_info.add_child(missing_label)
-
-	# 建造时间
-	var time_label := Label.new()
-	time_label.text = "建造时间: %.1f秒" % building.build_time
-	time_label.add_theme_font_size_override("font_size", 14)
-	building_info.add_child(time_label)
-
-	# 建造按钮
-	var build_btn := Button.new()
-	build_btn.text = "建造"
-	build_btn.custom_minimum_size = Vector2(200, 50)
-	build_btn.pressed.connect(_on_build_pressed)
-	building_info.add_child(build_btn)
-
-	# 检查是否可以建造
-	build_btn.disabled = not _is_building_unlocked(building) or not building.has_build_cost()
-	if not _is_building_unlocked(building):
-		build_btn.text = "未解锁"
-	elif build_btn.disabled:
-		build_btn.text = "资源不足"
+func _can_request_build(building: BuildingData) -> bool:
+	return _is_building_unlocked(building) and building.has_build_cost()
 
 
 ## 资源变化时刷新当前建筑成本
 func _on_resource_changed(_data = null) -> void:
-	if selected_building:
-		_show_building_info(selected_building)
+	if visible:
+		_populate_categories(false, _current_category_filter)
 
 
 func _get_current_amounts(build_cost: Array) -> Dictionary:

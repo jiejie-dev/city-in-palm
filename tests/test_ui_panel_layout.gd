@@ -21,8 +21,8 @@ func test_right_side_panels_stack_without_overlap() -> void:
 	var objectives := hud.get_node("ObjectivesPanel") as Control
 	var notification_panel := hud.get_node("NotificationPanel") as Control
 
-	assert_true(_is_above(objectives, building_info, 20.0), "新手目标面板应在建筑信息面板上方并留出间距")
-	assert_true(_is_above(building_info, notification_panel, 20.0), "通知面板应在建筑信息面板下方，避免右侧信息互相遮挡")
+	assert_true(_is_above(objectives, building_info, 72.0), "新手目标面板应在建筑信息面板上方并留出至少 72px 间距")
+	assert_true(_is_above(building_info, notification_panel, 48.0), "通知面板应在建筑信息面板下方，避免右侧信息互相遮挡")
 
 	hud.free()
 	building_info.free()
@@ -43,19 +43,233 @@ func test_building_info_panel_exposes_management_controls() -> void:
 	building_info.free()
 
 
-func test_hud_exposes_visible_save_button() -> void:
+func test_building_info_panel_keeps_fixed_width_and_wraps_text() -> void:
+	var building_info_scene: PackedScene = load(BUILDING_INFO_SCENE_PATH)
+	var building_info := building_info_scene.instantiate() as Control
+	var expected_width := 320.0
+	var wrapping_labels := [
+		"%NameLabel",
+		"%LevelLabel",
+		"%ManagementSummaryLabel",
+		"%StatusLabel",
+		"%ConstructionRemainingLabel",
+		"%ProductionLabel",
+	]
+	var panel_script := FileAccess.get_file_as_string("res://scripts/ui/building_info_panel.gd")
+
+	assert_eq(building_info.offset_right - building_info.offset_left, expected_width, "建筑详情面板宽度应固定为 320px")
+	assert_eq(building_info.custom_minimum_size.x, expected_width, "建筑详情面板最小宽度应与固定宽度一致")
+	assert_true(panel_script.contains("_fit_panel_height_to_contents"), "建筑详情面板只应按内容调整高度，不应改变宽度")
+	assert_false(panel_script.contains("offset_left ="), "建筑详情脚本不应动态修改左边距导致宽度变化")
+	assert_false(panel_script.contains("offset_right ="), "建筑详情脚本不应动态修改右边距导致宽度变化")
+	for label_path in wrapping_labels:
+		var label := building_info.get_node_or_null(label_path) as Label
+		assert_true(label != null, "建筑详情面板缺少动态文本标签：%s" % label_path)
+		if label:
+			assert_true(label.autowrap_mode != TextServer.AUTOWRAP_OFF, "%s 应自动换行，避免撑宽面板" % label_path)
+
+	building_info.free()
+
+
+func test_hud_exposes_system_menu_without_duplicate_save_button() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
 	var save_button := hud.get_node_or_null("BottomBar/SaveButton") as Button
 	var menu_button := hud.get_node_or_null("BottomBar/MenuButton") as Button
 
-	assert_true(save_button != null, "HUD 底部应提供可见保存按钮")
-	if save_button:
-		assert_eq(save_button.text, "保存", "保存按钮文案应清楚直接")
+	assert_true(save_button == null, "底部工具栏不应重复显示保存按钮，保存入口应放在系统菜单中")
 	assert_true(hud.has_method("save_current_game"), "HUD 需要可测试的保存入口")
 	assert_true(menu_button != null, "HUD 底部应提供系统菜单按钮")
 
 	hud.free()
+
+
+func test_hud_uses_skylines_style_main_layout() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var build_panel_scene: PackedScene = load("res://scenes/ui/build_panel.tscn")
+	var hud := hud_scene.instantiate()
+	var build_panel := build_panel_scene.instantiate() as Control
+	var top_bar := hud.get_node_or_null("TopBar") as Control
+	var bottom_bar := hud.get_node_or_null("BottomBar") as Control
+	var expected_tools := {
+		"RoadToolButton": "道路",
+		"TransportationToolButton": "交通",
+		"ResidentialToolButton": "住宅",
+		"CommercialToolButton": "商业",
+		"IndustrialToolButton": "工业",
+		"AgricultureToolButton": "农业",
+		"HealthcareToolButton": "医疗",
+		"EducationToolButton": "教育",
+		"CivicToolButton": "市政",
+		"WaterToolButton": "水利",
+		"PowerToolButton": "电力",
+		"LogisticsToolButton": "物流",
+		"ParksToolButton": "公园",
+		"SpecialToolButton": "特殊",
+	}
+
+	assert_true(top_bar != null, "HUD 需要顶部城市经营指标栏")
+	assert_true(hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityStatusPill") != null, "顶部栏左侧需要城市名/预算胶囊区")
+	assert_true(hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityMetricsPill") != null, "顶部栏中间需要人口/资源/服务概览区")
+	assert_true(hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill") != null, "顶部栏右侧需要时间与速度控制区")
+	assert_true(bottom_bar != null, "HUD 底部需要常驻工具带")
+	for button_name in expected_tools.keys():
+		var button := hud.get_node_or_null("BottomBar/%s" % button_name) as Button
+		assert_true(button != null, "底部工具带需要%s入口" % expected_tools[button_name])
+		if button:
+			assert_true(button.text.contains(expected_tools[button_name]), "%s入口文案应清晰" % expected_tools[button_name])
+	assert_true(hud.get_node_or_null("BottomBar/ZoneToolButton") == null, "当前系统没有独立分区玩法，不应显示含义不清的分区按钮")
+	assert_true(hud.get_node_or_null("BottomBar/SaveButton") == null, "保存入口应仅保留在系统菜单中")
+
+	assert_eq(build_panel.anchor_top, 1.0, "建造面板应从底部展开，而不是居中弹窗")
+	assert_eq(build_panel.anchor_bottom, 1.0, "建造面板应贴近底部工具带")
+	assert_true(build_panel.offset_top < -250.0, "建造面板需要有足够高度展示二级工具与建筑卡片")
+	assert_true(build_panel.offset_bottom <= -80.0, "建造面板底部应避开常驻工具带")
+
+	hud.free()
+	build_panel.free()
+
+
+func test_hud_removes_left_bottom_production_panel() -> void:
+	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
+	var hud := hud_scene.instantiate()
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(hud.get_node_or_null("ProductionPanel") == null, "左下角不应再显示独立生产面板")
+	assert_true(hud.get_node_or_null("ProductionPanel/MarginContainer/VBoxContainer/ProductionList") == null, "HUD 不应再维护全局生产列表")
+	assert_false(hud_script.contains("production_list"), "HUD 脚本不应再绑定生产列表节点")
+	assert_false(hud_script.contains("func _update_production_display"), "生产状态应合并到右侧建筑详情，不应再由 HUD 刷新左下角面板")
+
+	hud.free()
+
+
+func test_build_panel_can_open_specific_category_from_toolbar() -> void:
+	var build_panel_scene: PackedScene = load("res://scenes/ui/build_panel.tscn")
+	var build_panel := build_panel_scene.instantiate() as Control
+	var panel_script: Script = ResourceLoader.load(
+		BUILD_PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var category_tabs := build_panel.get_node_or_null("%CategoryTabs") as TabContainer
+
+	assert_true(panel_script != null, "建造面板脚本必须能重新加载")
+	if panel_script:
+		build_panel.set_script(panel_script)
+	assert_true(build_panel.has_method("open_category"), "建造面板需要按底部工具栏分类打开")
+	assert_true(category_tabs != null, "建造面板需要可切换的分类标签")
+	if not build_panel.has_method("open_category") or category_tabs == null:
+		build_panel.free()
+		return
+
+	build_panel.call("open_category", Constants.BuildingCategory.WATER)
+
+	assert_true(build_panel.visible, "点击水利工具后应显示建造面板")
+	assert_true(category_tabs.get_child_count() > 1, "有子分类的工具面板应把子分类显示为标签页")
+	assert_eq(category_tabs.get_tab_title(0), "取水", "水利工具打开后第一个标签应是子分类而不是水利大类")
+	assert_false(_tab_titles_include(category_tabs, "水利"), "工具面板不应再显示当前大分类标签")
+
+	build_panel.free()
+
+
+func test_locked_toolbar_categories_show_buildings_instead_of_category_lock_hint() -> void:
+	var build_panel_scene: PackedScene = load("res://scenes/ui/build_panel.tscn")
+	var build_panel := build_panel_scene.instantiate() as Control
+	var panel_script: Script = ResourceLoader.load(
+		BUILD_PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var category_tabs := build_panel.get_node_or_null("%CategoryTabs") as TabContainer
+
+	assert_true(panel_script != null, "建造面板脚本必须能重新加载")
+	if panel_script:
+		build_panel.set_script(panel_script)
+	assert_true(build_panel.has_method("open_category"), "建造面板需要按底部工具栏分类打开")
+	assert_true(category_tabs != null, "建造面板需要可切换的分类标签")
+	if not build_panel.has_method("open_category") or category_tabs == null:
+		build_panel.free()
+		return
+
+	build_panel.call("open_category", Constants.BuildingCategory.LOGISTICS)
+
+	assert_false(_node_tree_text_contains(category_tabs, "物流分类将在城市等级2解锁"), "工具面板不应使用大分类锁定提示替代建筑列表")
+	assert_true(_node_tree_has_button(category_tabs), "未达城市等级的工具分类也应展示可预览的建筑/设施按钮")
+
+	build_panel.free()
+
+
+func test_build_panel_uses_square_grid_building_buttons() -> void:
+	var panel_script := FileAccess.get_file_as_string(BUILD_PANEL_SCRIPT_PATH)
+
+	assert_true(panel_script.contains("GridContainer.new()"), "建筑项目应放在网格容器中展示")
+	assert_true(panel_script.contains("grid.columns"), "建筑项目网格需要设置列数")
+	assert_true(panel_script.contains("Vector2(112, 112)"), "建筑项目按钮应使用正方形最小尺寸")
+	assert_false(panel_script.contains("Vector2(220, 44)"), "建筑项目不应再使用横向填满的长条按钮")
+
+
+func test_build_panel_building_buttons_hover_preview_and_click_build() -> void:
+	var panel_script := FileAccess.get_file_as_string(BUILD_PANEL_SCRIPT_PATH)
+
+	assert_true(panel_script.contains("tooltip_text = _format_building_detail_tooltip(building)"), "鼠标悬停建筑按钮时应通过浮层显示详情和资源消耗")
+	assert_true(panel_script.contains("mouse_entered.connect(_on_building_hovered.bind(building))"), "鼠标悬停建筑按钮时应记录当前预览建筑")
+	assert_true(panel_script.contains("pressed.connect(_on_building_build_requested.bind(building))"), "点击建筑按钮应直接开始建造")
+	assert_true(panel_script.contains("func _on_building_hovered"), "建造面板需要悬停预览入口")
+	assert_true(panel_script.contains("func _on_building_build_requested"), "建造面板需要点击即建造入口")
+	assert_false(panel_script.contains("build_btn.pressed.connect(_on_build_pressed)"), "右侧详情不应再要求二次点击建造按钮")
+	assert_false(panel_script.contains("_show_building_info"), "建筑详情不应再填充右侧详情栏")
+
+
+func test_build_panel_uses_hover_tooltip_without_right_detail_column() -> void:
+	var build_panel_scene: PackedScene = load("res://scenes/ui/build_panel.tscn")
+	var build_panel := build_panel_scene.instantiate() as Control
+	var panel_script := FileAccess.get_file_as_string(BUILD_PANEL_SCRIPT_PATH)
+
+	assert_true(build_panel.get_node_or_null("%CategoryTabs") != null, "建造面板仍需要建筑分类标签")
+	assert_true(build_panel.get_node_or_null("%BuildingInfo") == null, "建造面板不应再保留右侧建筑详情栏")
+	assert_true(panel_script.contains("func _format_building_detail_tooltip"), "建造面板需要集中生成悬停浮层详情")
+	assert_true(panel_script.contains("建造成本:"), "悬停浮层应包含建造成本")
+	assert_true(panel_script.contains("建造时间:"), "悬停浮层应包含建造时间")
+	assert_false(panel_script.contains("Content/BuildingInfo"), "脚本不应再绑定右侧详情节点")
+
+	build_panel.free()
+
+
+func test_hud_tool_buttons_open_mapped_build_categories() -> void:
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(hud_script.contains("BottomBar/RoadToolButton"), "HUD 应绑定道路工具按钮")
+	assert_true(hud_script.contains("BottomBar/TransportationToolButton"), "HUD 应绑定交通工具按钮")
+	assert_true(hud_script.contains("BottomBar/ResidentialToolButton"), "HUD 应绑定住宅工具按钮")
+	assert_true(hud_script.contains("BottomBar/CommercialToolButton"), "HUD 应绑定商业工具按钮")
+	assert_true(hud_script.contains("BottomBar/IndustrialToolButton"), "HUD 应绑定工业工具按钮")
+	assert_true(hud_script.contains("BottomBar/AgricultureToolButton"), "HUD 应绑定农业工具按钮")
+	assert_true(hud_script.contains("BottomBar/HealthcareToolButton"), "HUD 应绑定医疗工具按钮")
+	assert_true(hud_script.contains("BottomBar/EducationToolButton"), "HUD 应绑定教育工具按钮")
+	assert_true(hud_script.contains("BottomBar/CivicToolButton"), "HUD 应绑定市政工具按钮")
+	assert_true(hud_script.contains("BottomBar/PowerToolButton"), "HUD 应绑定电力工具按钮")
+	assert_true(hud_script.contains("BottomBar/WaterToolButton"), "HUD 应绑定水利工具按钮")
+	assert_true(hud_script.contains("BottomBar/LogisticsToolButton"), "HUD 应绑定物流工具按钮")
+	assert_true(hud_script.contains("BottomBar/ParksToolButton"), "HUD 应绑定公园工具按钮")
+	assert_true(hud_script.contains("BottomBar/SpecialToolButton"), "HUD 应绑定特殊工具按钮")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD)"), "道路按钮应打开道路分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.TRANSPORTATION)"), "交通按钮应打开交通分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.RESIDENTIAL)"), "住宅按钮应打开住宅分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.COMMERCIAL)"), "商业按钮应打开商业分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.INDUSTRIAL)"), "工业按钮应打开工业分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.AGRICULTURE)"), "农业按钮应打开农业分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.HEALTHCARE)"), "医疗按钮应打开医疗分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.EDUCATION)"), "教育按钮应打开教育分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.CIVIC)"), "市政按钮应打开市政分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.POWER)"), "电力按钮应打开电力分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.WATER)"), "水利按钮应打开水利分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.LOGISTICS)"), "物流按钮应打开物流分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.PARKS)"), "公园按钮应打开公园分类")
+	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.SPECIAL)"), "特殊按钮应打开特殊分类")
+	assert_true(hud_script.contains("open_category"), "HUD 应调用建造面板的分类打开入口")
+	assert_false(hud_script.contains("build_panel.visible = should_show"), "HUD 不应继续打开包含全部分类的旧建造面板")
+	assert_false(hud_script.contains("BottomBar/ZoneToolButton"), "HUD 不应绑定含义不清的分区按钮")
+	assert_false(hud_script.contains("BottomBar/SaveButton"), "HUD 底部不应绑定重复的保存按钮")
 
 
 func test_hud_resource_bar_includes_all_v01_resources() -> void:
@@ -399,3 +613,30 @@ func test_main_menu_and_hud_mount_settings_panel() -> void:
 
 func _is_above(upper: Control, lower: Control, gap: float) -> bool:
 	return upper.offset_bottom + gap <= lower.offset_top
+
+
+func _tab_titles_include(tabs: TabContainer, title: String) -> bool:
+	for i in range(tabs.get_child_count()):
+		if tabs.get_tab_title(i) == title:
+			return true
+	return false
+
+
+func _node_tree_text_contains(node: Node, text: String) -> bool:
+	if node is Label and (node as Label).text.contains(text):
+		return true
+	if node is Button and (node as Button).text.contains(text):
+		return true
+	for child in node.get_children():
+		if _node_tree_text_contains(child, text):
+			return true
+	return false
+
+
+func _node_tree_has_button(node: Node) -> bool:
+	if node is Button:
+		return true
+	for child in node.get_children():
+		if _node_tree_has_button(child):
+			return true
+	return false

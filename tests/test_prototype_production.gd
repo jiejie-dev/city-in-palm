@@ -93,14 +93,6 @@ func test_production_manager_reports_missing_inputs_for_paused_chain() -> void:
 
 
 func test_production_status_report_includes_missing_utility_reasons() -> void:
-	if not GridManager.has_method("set_road_tile"):
-		skip("当前编辑器会话尚未重载 GridManager 新方法")
-		return
-
-	GridManager.initialize_grid_with_size(6, 6)
-	GridManager.call("set_road_tile", Vector2i(2, 1))
-	GridManager.call("place_building", "building_utility_test", Vector2i(2, 2), Constants.BuildingSize.SMALL)
-
 	var production_manager_script: Script = ResourceLoader.load(
 		PRODUCTION_MANAGER_PATH,
 		"",
@@ -108,22 +100,128 @@ func test_production_status_report_includes_missing_utility_reasons() -> void:
 	)
 	var manager = production_manager_script.new()
 	var chain_config := ProductionChain.new()
-	chain_config.id = "utility_chain"
+	chain_config.id = "lumber_mill_chain"
 	chain_config.chain_name = "市政依赖生产"
 	chain_config.steps = [{
+		"building_id": "lumber_mill",
 		"input": [],
 		"output": [{"resource_id": "wood", "amount_per_cycle": 1}],
 		"production_time": 1.0
 	}]
-	manager.set("_chain_configs", {"utility_chain": chain_config})
+	manager.set("_chain_configs", {"lumber_mill_chain": chain_config})
 
-	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("utility_chain", "building_utility_test")
+	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("lumber_mill_chain", "missing_grid_building")
+	manager.call("set_utility_status_override_for_building", "missing_grid_building", {
+		"has_power": false,
+		"has_water": false,
+		"has_sewage": false,
+		"blocked_reasons": [],
+	})
 	var report: Dictionary = manager.call("build_chain_status_report", chain)
 
-	assert_true(report.get("utility_blocked", false), "缺少市政服务时报告应标记 utility_blocked")
+	assert_false(report.get("utility_status", {}).get("has_power", true), "状态报告应使用测试覆盖的缺电状态")
+	assert_true(report.get("utility_blocked", false), "制造类建筑缺少必要市政服务时报告应标记 utility_blocked")
 	assert_true(report.get("blocked_reasons", []).has("道路网络未连接发电设施"), "报告应包含缺电原因")
 	assert_true(report.get("blocked_reasons", []).has("道路网络未连接水利设施"), "报告应包含缺水原因")
-	assert_true(report.get("blocked_reasons", []).has("道路网络未连接污水处理设施"), "报告应包含缺污水处理原因")
+	assert_false(report.get("blocked_reasons", []).has("道路网络未连接污水处理设施"), "污水处理缺失不应立刻阻断生产")
 
 	manager.free()
-	GridManager.initialize_grid()
+
+
+func test_resource_extraction_can_work_without_power_or_water_during_day_with_water_penalty() -> void:
+	var production_manager_script: Script = ResourceLoader.load(
+		PRODUCTION_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var manager = production_manager_script.new()
+	var quarry: BuildingData = load("res://resources/buildings/quarry.tres")
+	var report: Dictionary = manager.call(
+		"build_service_effect_report",
+		quarry,
+		{"has_power": false, "has_water": false, "has_sewage": false, "blocked_reasons": []},
+		12.0,
+		{}
+	)
+
+	assert_false(report.get("is_blocked", true), "资源采集设施白天无电无水也应可继续工作")
+	assert_eq(report.get("efficiency_multiplier", 0.0), 0.6, "资源采集设施缺水时效率应下降到 60%")
+	assert_false(report.get("blocked_reasons", []).has("道路网络未连接污水处理设施"), "采石场产出污水/垃圾不应一产生就停产")
+
+	manager.free()
+
+
+func test_resource_extraction_without_power_stops_at_night() -> void:
+	var production_manager_script: Script = ResourceLoader.load(
+		PRODUCTION_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var manager = production_manager_script.new()
+	var woodcutter: BuildingData = load("res://resources/buildings/woodcutter.tres")
+	var report: Dictionary = manager.call(
+		"build_service_effect_report",
+		woodcutter,
+		{"has_power": false, "has_water": true, "has_sewage": false, "blocked_reasons": []},
+		22.0,
+		{}
+	)
+
+	assert_true(report.get("is_blocked", false), "资源采集设施夜间缺电时应停止工作")
+	assert_true(report.get("blocked_reasons", []).has("夜间缺少电力照明"), "夜间缺电停工应给出明确原因")
+
+	manager.free()
+
+
+func test_manufacturing_requires_power_and_water() -> void:
+	var production_manager_script: Script = ResourceLoader.load(
+		PRODUCTION_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var manager = production_manager_script.new()
+	var lumber_mill: BuildingData = load("res://resources/buildings/lumber_mill.tres")
+	var report: Dictionary = manager.call(
+		"build_service_effect_report",
+		lumber_mill,
+		{"has_power": false, "has_water": false, "has_sewage": false, "blocked_reasons": []},
+		12.0,
+		{}
+	)
+
+	assert_true(report.get("is_blocked", false), "加工制造设施必须有电和水才能生产")
+	assert_true(report.get("blocked_reasons", []).has("道路网络未连接发电设施"), "加工制造缺电应停产")
+	assert_true(report.get("blocked_reasons", []).has("道路网络未连接水利设施"), "加工制造缺水应停产")
+	assert_false(report.get("blocked_reasons", []).has("道路网络未连接污水处理设施"), "加工制造不应因缺污水处理立即停产")
+
+	manager.free()
+
+
+func test_environmental_outputs_only_block_after_threshold() -> void:
+	var production_manager_script: Script = ResourceLoader.load(
+		PRODUCTION_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var manager = production_manager_script.new()
+	var quarry: BuildingData = load("res://resources/buildings/quarry.tres")
+	var below_threshold: Dictionary = manager.call(
+		"build_service_effect_report",
+		quarry,
+		{"has_power": true, "has_water": true, "has_sewage": false, "blocked_reasons": []},
+		12.0,
+		{"sewage": 40.0, "garbage": 40.0}
+	)
+	var above_threshold: Dictionary = manager.call(
+		"build_service_effect_report",
+		quarry,
+		{"has_power": true, "has_water": true, "has_sewage": false, "blocked_reasons": []},
+		12.0,
+		{"sewage": 120.0, "garbage": 20.0}
+	)
+
+	assert_false(below_threshold.get("is_blocked", true), "污水/垃圾未达阈值时不应影响生产")
+	assert_true(above_threshold.get("is_blocked", false), "污水/垃圾超过阈值后应暂停生产")
+	assert_true(above_threshold.get("blocked_reasons", []).has("污水或垃圾堆积超过处理阈值"), "超过阈值应给出环境负荷原因")
+
+	manager.free()

@@ -11,50 +11,82 @@ script = ExtResource("1")
 [node name="TopBar" type="PanelContainer" parent="."]
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 60.0
+offset_bottom = 64.0
 grow_horizontal = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_bottom = 8
 
 [node name="HBoxContainer" type="HBoxContainer" parent="TopBar/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 30
+theme_override_constants/separation = 12
 
-[node name="ResourceBar" type="HBoxContainer" parent="TopBar/MarginContainer/HBoxContainer"]
+[node name="CityStatusPill" type="PanelContainer" parent="TopBar/MarginContainer/HBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 0)
+
+[node name="MarginContainer" type="MarginContainer" parent="TopBar/MarginContainer/HBoxContainer/CityStatusPill"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="CitySummaryLabel" type="Label" parent="TopBar/MarginContainer/HBoxContainer/CityStatusPill/MarginContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 20
-
-[node name="CitySummaryLabel" type="Label" parent="TopBar/MarginContainer/HBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(260, 0)
 theme_override_font_sizes/font_size = 15
 text = "新城市 Lv.1 | 建筑 0"
 vertical_alignment = 1
 autowrap_mode = 3
 modulate = Color(1, 1, 1, 0.82)
 
-[node name="TimeSection" type="HBoxContainer" parent="TopBar/MarginContainer/HBoxContainer"]
+[node name="CityMetricsPill" type="PanelContainer" parent="TopBar/MarginContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MarginContainer" type="MarginContainer" parent="TopBar/MarginContainer/HBoxContainer/CityMetricsPill"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="ResourceBar" type="HBoxContainer" parent="TopBar/MarginContainer/HBoxContainer/CityMetricsPill/MarginContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="TimeControlPill" type="PanelContainer" parent="TopBar/MarginContainer/HBoxContainer"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 0)
+
+[node name="MarginContainer" type="MarginContainer" parent="TopBar/MarginContainer/HBoxContainer/TimeControlPill"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="TimeSection" type="HBoxContainer" parent="TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TimeLabel" type="Label" parent="TopBar/MarginContainer/HBoxContainer/TimeSection"]
+[node name="TimeLabel" type="Label" parent="TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "08:00"
 
-[node name="SpeedButton" type="Button" parent="TopBar/MarginContainer/HBoxContainer/TimeSection"]
+[node name="SpeedButton" type="Button" parent="TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(80, 0)
+custom_minimum_size = Vector2(76, 0)
 text = "x1.0"
 
 [node name="BottomBar" type="HBoxContainer" parent="."]
@@ -62,33 +94,105 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -80.0
+offset_left = 80.0
+offset_top = -82.0
+offset_right = -80.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 20
+theme_override_constants/separation = 6
 alignment = 1
 
-[node name="BuildButton" type="Button" parent="BottomBar"]
-unique_name_in_owner = true
+[node name="RoadToolButton" type="Button" parent="BottomBar"]
 layout_mode = 2
-custom_minimum_size = Vector2(120, 60)
-theme_override_font_sizes/font_size = 20
-text = "建造 [B]"
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "道路"
 
-[node name="SaveButton" type="Button" parent="BottomBar"]
+[node name="TransportationToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "交通"
+
+[node name="ResidentialToolButton" type="Button" parent="BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(120, 60)
-tooltip_text = "保存当前城市"
-theme_override_font_sizes/font_size = 20
-text = "保存"
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "住宅"
+
+[node name="CommercialToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "商业"
+
+[node name="IndustrialToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "工业"
+
+[node name="AgricultureToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "农业"
+
+[node name="HealthcareToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "医疗"
+
+[node name="EducationToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "教育"
+
+[node name="CivicToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "市政"
+
+[node name="WaterToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "水利"
+
+[node name="PowerToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "电力"
+
+[node name="LogisticsToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "物流"
+
+[node name="ParksToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "公园"
+
+[node name="SpecialToolButton" type="Button" parent="BottomBar"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 56)
+theme_override_font_sizes/font_size = 15
+text = "特殊"
 
 [node name="MenuButton" type="Button" parent="BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(120, 60)
+custom_minimum_size = Vector2(82, 56)
 tooltip_text = "打开系统菜单"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 15
 text = "菜单"
 
 [node name="PlacementHintLabel" type="Label" parent="."]
@@ -98,8 +202,8 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -132.0
-offset_bottom = -100.0
+offset_top = -148.0
+offset_bottom = -112.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
@@ -113,7 +217,7 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -300.0
-offset_top = 640.0
+offset_top = 730.0
 offset_right = -20.0
 grow_horizontal = 0
 theme_override_constants/separation = 10
@@ -217,34 +321,6 @@ custom_minimum_size = Vector2(296, 0)
 theme_override_font_sizes/font_size = 13
 text = "[ ] 保存一次游戏"
 autowrap_mode = 3
-
-[node name="ProductionPanel" type="PanelContainer" parent="."]
-anchors_preset = 0
-offset_left = 20.0
-offset_top = 80.0
-offset_right = 380.0
-offset_bottom = 230.0
-
-[node name="MarginContainer" type="MarginContainer" parent="ProductionPanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 10
-
-[node name="VBoxContainer" type="VBoxContainer" parent="ProductionPanel/MarginContainer"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="ProductionPanel/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "生产"
-
-[node name="ProductionList" type="VBoxContainer" parent="ProductionPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 4
 
 [node name="SystemMenuPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
