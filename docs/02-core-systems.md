@@ -463,6 +463,8 @@ enum ResourceType {
 | 粮食 | 农场（渔场后续拆分） | 人口维持、食品加工原料 |
 | 水 | 水井/抽水站/净水厂，通过道路管网输送 | 人口维持、工业用水 |
 | 电力 | 发电设施，通过道路网络供给 | 建筑运营 |
+| 煤炭 | 煤矿场 | 小型燃煤发电厂、钢铁厂 |
+| 铁矿石 | 铁矿场 | 金属加工、煤矿场建造 |
 
 > Phase 1 保留代码 ID `food` 和 `energy`，但玩家可见名称分别收窄为“粮食”和“电力”。后续如果渔场、畜牧或燃料系统上线，可再拆分为作物/鱼获/肉类，以及燃料库存与电力供给能力。
 > 水、电力、污水处理和垃圾处理在设计上属于“网络容量服务”，可在资源面板显示为供需数值。生产判定优先检查建筑类型与网络状态：制造类需要水电，基础采集可降效运行；污水/垃圾按累计阈值影响生产，而不是按单次产出立即停产。
@@ -502,6 +504,23 @@ func can_remove(resource_id: StringName, amount: int) -> bool:
 	var current := int(current_resources.get(resource_id, 0))
 	return current >= amount
 ```
+
+### 初始资源配给
+
+新游戏由 `ResourceManager._add_starting_resources()` 注入一批可直接建造基础闭环的物资；其余基础资源在 `_load_resource_configs()` 阶段即注册存储上限（`default_max_storage`），初始数量为 0。
+
+| 资源 ID | 显示名 | 初始数量 | 存储上限来源 | 说明 |
+|---------|--------|---------|-------------|------|
+| `gold` | 金币 | 1000 | `gold.tres` | 通用货币 |
+| `wood` | 木材 | 200 | `wood.tres` | 覆盖 10 段土路 + 伐木场 + 余量 |
+| `stone` | 石材 | 120 | `stone.tres` | 覆盖 10 段土路 + 采石场 + 余量 |
+| `food` | 粮食 | 200 | `food.tres` | 人口维持 |
+| `water` | 水资源 | 100 | `water.tres` | 覆盖水井与首轮用水 |
+| `energy` | 电力 | 50 | `energy.tres` | 开局少量备用电力 |
+| `coal` | 煤炭 | 0 | `coal.tres`（1800） | 由煤矿场生产后再供给燃煤电厂 |
+| `iron_ore` | 铁矿石 | 0 | `iron_ore.tres`（1500） | 由铁矿场生产，供煤矿场/钢铁链使用 |
+
+未列入上表的加工品与高级商品同样会在初始化时注册存储槽位，只是开局数量为 0。若新增 Phase 2 早期基础资源，需同步更新 `.tres` 的 `default_max_storage`、上表与 `test_resource_catalog.gd` 中的存储断言。
 
 ---
 

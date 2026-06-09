@@ -46,6 +46,7 @@ func test_building_info_panel_exposes_management_controls() -> void:
 
 	assert_true(building_info.get_node_or_null("%ManagementSummaryLabel") != null, "建筑信息面板需要管理摘要标签")
 	assert_true(building_info.get_node_or_null("%ConstructionRemainingLabel") != null, "建筑信息面板需要显示建造剩余时间")
+	assert_true(panel_script.contains("func clear_selection"), "建筑信息面板应提供清除选中入口")
 
 	assert_true(panel_script.contains("UIConfirmDialog.create"), "建筑拆除确认模态应挂载到 HUD")
 	assert_true(panel_script.contains("_setup_demolish_confirm_modal"), "建筑拆除确认模态应独立挂载到 HUD")
@@ -298,6 +299,8 @@ func test_hud_tool_buttons_open_mapped_build_categories() -> void:
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.PARKS)"), "公园按钮应打开公园分类")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.SPECIAL)"), "特殊按钮应打开特殊分类")
 	assert_true(hud_script.contains("open_category"), "HUD 应调用建造面板的分类打开入口")
+	assert_true(hud_script.contains("_clear_building_selection()"), "HUD 打开建造分类前应清除建筑选中")
+	assert_true(hud_script.contains("clear_building_selection"), "HUD 应通过游戏场景清除建筑详情面板")
 	assert_false(hud_script.contains("build_panel.visible = should_show"), "HUD 不应继续打开包含全部分类的旧建造面板")
 	assert_false(hud_script.contains("BottomBar/ZoneToolButton"), "HUD 不应绑定含义不清的分区按钮")
 	assert_false(hud_script.contains("BottomBar/SaveButton"), "HUD 底部不应绑定重复的保存按钮")

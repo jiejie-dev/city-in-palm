@@ -317,6 +317,12 @@ func clear_category_tool_selection() -> void:
 	_apply_tool_button_states()
 
 
+func _clear_building_selection() -> void:
+	var game_scene := get_parent()
+	if game_scene and game_scene.has_method("clear_building_selection"):
+		game_scene.call("clear_building_selection")
+
+
 func _apply_tool_button_states() -> void:
 	if not category_tools_hbox:
 		return
@@ -750,6 +756,7 @@ func _sync_build_panel_recommendation(build_panel: Node) -> void:
 
 func _on_category_tool_pressed(category: int) -> void:
 	_play_ui_click()
+	_clear_building_selection()
 	var game_scene := get_parent()
 	if game_scene and game_scene.has_method("stop_bulldozer_mode"):
 		game_scene.call("stop_bulldozer_mode", false)
@@ -762,6 +769,7 @@ func _on_category_tool_pressed(category: int) -> void:
 
 func _on_bulldozer_pressed() -> void:
 	_play_ui_click()
+	_clear_building_selection()
 	bulldozer_requested.emit()
 
 

@@ -473,6 +473,10 @@ func _get_configured_build_time(config_id: String) -> float:
 
 ## 关闭
 func _on_close() -> void:
+	clear_selection()
+
+
+func clear_selection() -> void:
 	current_instance = null
 	hide()
 

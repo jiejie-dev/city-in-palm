@@ -6,9 +6,9 @@
 script = ExtResource("1")
 id = "basic_power_grid"
 display_name = "基础电网"
-description = "解锁燃煤发电与电线杆"
+description = "解锁小型燃煤发电厂与电线杆，需先掌握深层采矿"
 category = 7
 research_cost = 100
-prerequisites = []
+prerequisites = ["deep_mining"]
 unlocks_buildings = ["small_coal_power_plant", "power_pole"]
 effects = {}

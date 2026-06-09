@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "deep_mining"
 display_name = "深层采矿"
-description = "提升采矿效率25%，解锁煤矿"
+description = "提升采矿效率25%，解锁煤矿场，为燃煤发电提供燃料"
 category = 1
 research_cost = 300
 prerequisites = ["basic_mining"]

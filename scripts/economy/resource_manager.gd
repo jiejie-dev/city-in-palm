@@ -49,6 +49,7 @@ func _load_resource_configs() -> void:
 ## 添加初始资源
 func _add_starting_resources() -> void:
 	# 覆盖 10 段土路、伐木场、采石场和水井后，仍保留一轮扩建余量。
+	# 煤炭、铁矿石等采集型资源初始数量为 0，存储上限由 resources/resources/*.tres 的 default_max_storage 提供。
 	add_resource(ResourceData.Ids.WOOD, 200)
 	add_resource(ResourceData.Ids.STONE, 120)
 	add_resource(ResourceData.Ids.FOOD, 200)

@@ -13,6 +13,9 @@ var _feedback_formatter := PlayerFeedbackFormatter.new()
 const BUILDING_CARD_SCENE := preload("res://resources/ui/components/ui_building_card.tscn")
 
 const TECH_DISPLAY_NAMES := {
+	"basic_mining": "基础采矿",
+	"deep_mining": "深层采矿",
+	"basic_power_grid": "基础电网",
 	"blast_furnace": "高炉技术",
 	"irrigation": "灌溉技术",
 	"greenhouse_technology": "温室技术",

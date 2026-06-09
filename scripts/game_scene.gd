@@ -757,9 +757,16 @@ func _format_debug_overlay_mode(mode: String) -> String:
 			return "关闭"
 
 
+func clear_building_selection() -> void:
+	var building_info := get_node_or_null("BuildingInfoPanel")
+	if building_info and building_info.has_method("clear_selection"):
+		building_info.call("clear_selection")
+
+
 func start_bulldozer_mode() -> void:
 	if _is_bulldozer_mode():
 		return
+	clear_building_selection()
 	if build_panel:
 		build_panel.visible = false
 	if building_placer and building_placer.is_placing:

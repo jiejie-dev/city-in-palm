@@ -13,6 +13,13 @@ func test_phase2_technology_resources_exist() -> void:
 	assert_true(wind_power != null, "风力发电科技资源应存在")
 	assert_true(wind_power.prerequisites.has("basic_power_grid"), "风力发电应依赖基础电网")
 
+	var basic_power_grid = load("res://resources/technologies/basic_power_grid.tres")
+	assert_true(basic_power_grid != null, "基础电网科技资源应存在")
+	assert_true(
+		basic_power_grid.prerequisites.has("deep_mining"),
+		"基础电网应依赖深层采矿"
+	)
+
 	var nuclear := load("res://resources/technologies/nuclear_engineering.tres")
 	assert_true(nuclear != null, "核能工程科技资源应存在")
 	assert_true(nuclear.prerequisites.has("gas_turbine"), "核能工程应依赖燃气轮机")

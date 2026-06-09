@@ -289,6 +289,55 @@ func test_starting_resources_cover_basic_production_loop_with_surplus() -> void:
 		)
 
 
+func test_early_basic_resources_have_default_storage_quota() -> void:
+	var expected_storage := {
+		ResourceData.Ids.COAL: 1800,
+		ResourceData.Ids.IRON_ORE: 1500,
+	}
+	for resource_id in expected_storage:
+		var resource: ResourceData = load("res://resources/resources/%s.tres" % resource_id)
+		assert_true(resource != null, "早期基础资源需要存在配置：%s" % resource_id)
+		assert_eq(
+			resource.default_max_storage,
+			expected_storage[resource_id],
+			"%s 需要配置默认存储上限" % _get_resource_display_name(resource_id)
+		)
+
+
+func test_coal_power_progression_unlocks_coal_mine_before_power_plant() -> void:
+	var building_configs := _load_configs("res://resources/buildings/")
+	var coal_mine: BuildingData = building_configs.get("coal_mine")
+	var power_plant: BuildingData = building_configs.get("small_coal_power_plant")
+	var deep_mining = load("res://resources/technologies/deep_mining.tres")
+	var basic_power_grid = load("res://resources/technologies/basic_power_grid.tres")
+
+	assert_true(coal_mine != null, "煤矿场配置需要存在")
+	assert_true(power_plant != null, "小型燃煤发电厂配置需要存在")
+	assert_true(deep_mining != null, "深层采矿科技需要存在")
+	assert_true(basic_power_grid != null, "基础电网科技需要存在")
+
+	assert_true(
+		coal_mine.required_technologies.has("deep_mining"),
+		"煤矿场应依赖深层采矿"
+	)
+	assert_true(
+		power_plant.required_technologies.has("basic_power_grid"),
+		"小型燃煤发电厂应依赖基础电网"
+	)
+	assert_true(
+		deep_mining.unlocks_buildings.has("coal_mine"),
+		"深层采矿应解锁煤矿场"
+	)
+	assert_true(
+		basic_power_grid.prerequisites.has("deep_mining"),
+		"基础电网应依赖深层采矿"
+	)
+	assert_true(
+		coal_mine.required_city_level < power_plant.required_city_level,
+		"煤矿场应早于小型燃煤发电厂达到城市等级门槛"
+	)
+
+
 func test_building_catalog_uses_city_service_categories_and_subcategories() -> void:
 	var constants_script := FileAccess.get_file_as_string("res://scripts/utils/constants.gd")
 	var building_data_script := FileAccess.get_file_as_string("res://scripts/building/building_data.gd")
