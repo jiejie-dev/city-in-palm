@@ -801,7 +801,7 @@ Expected: PASS ✅（2026-06-09 验证通过）
 
 - [x] **Step 3: 运行 `test_ui_adapter`** ✅（2026-06-10 验证通过）
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit** — `7dd7e96`
 
 ---
 
