@@ -18,6 +18,12 @@ const SYSTEM_MENU_HALF_HEIGHT_DESKTOP := 190.0
 const WIDE_MODAL_HALF_WIDTH_DESKTOP := 420.0
 const WIDE_MODAL_HALF_HEIGHT_DESKTOP := 300.0
 const MODAL_EDGE_MARGIN := 24.0
+const OVERLAY_HALF_WIDTH_DESKTOP := 300.0
+const OVERLAY_HALF_HEIGHT_DESKTOP := 250.0
+const BUILD_PANEL_SIDE_INSET_DESKTOP := 220.0
+const BUILD_PANEL_SIDE_INSET_MOBILE := 12.0
+const BUILD_PANEL_TOP_DESKTOP := -420.0
+const BUILD_PANEL_BOTTOM_DESKTOP := -92.0
 
 const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
 const HUD_MODAL_LAYOUTS := {
@@ -81,6 +87,18 @@ static func apply_hud_layout(hud: CanvasLayer) -> void:
 	_apply_safe_area(hud, padding)
 	_apply_bottom_bar(hud, layout_tier, padding)
 	_apply_modal_layouts(hud, layout_tier, viewport_size, padding)
+	_apply_hud_overlay_panels(hud, layout_tier, viewport_size, padding)
+
+
+static func apply_game_scene_ui_layout(root: Node, viewport_size: Vector2) -> void:
+	if root == null:
+		return
+
+	var layout_tier := detect_breakpoint(viewport_size)
+	var padding := get_safe_area_padding()
+	var build_panel := root.get_node_or_null("BuildPanel") as Control
+	if build_panel:
+		_apply_build_panel(build_panel, layout_tier, padding)
 
 
 static func compute_modal_half_size(
@@ -161,3 +179,36 @@ static func _apply_modal_layouts(
 		panel.offset_right = half_size.x
 		panel.offset_top = -half_size.y
 		panel.offset_bottom = half_size.y
+
+
+static func _apply_hud_overlay_panels(
+	hud: CanvasLayer,
+	layout_tier: Breakpoint,
+	viewport_size: Vector2,
+	padding: Vector4
+) -> void:
+	var usable_width := maxf(viewport_size.x - padding.w - padding.y, 160.0)
+	var half_size := compute_modal_half_size(
+		OVERLAY_HALF_WIDTH_DESKTOP,
+		OVERLAY_HALF_HEIGHT_DESKTOP,
+		0.94,
+		usable_width,
+		layout_tier
+	)
+
+	for panel_name in ["SaveSlotsPanel", "SettingsPanel"]:
+		var panel := hud.get_node_or_null(panel_name) as Control
+		if panel == null:
+			continue
+		panel.offset_left = -half_size.x
+		panel.offset_right = half_size.x
+		panel.offset_top = -half_size.y
+		panel.offset_bottom = half_size.y
+
+
+static func _apply_build_panel(build_panel: Control, layout_tier: Breakpoint, padding: Vector4) -> void:
+	var side_inset := BUILD_PANEL_SIDE_INSET_MOBILE if layout_tier == Breakpoint.MOBILE else BUILD_PANEL_SIDE_INSET_DESKTOP
+	build_panel.offset_left = side_inset + padding.w
+	build_panel.offset_right = -side_inset - padding.y
+	build_panel.offset_top = BUILD_PANEL_TOP_DESKTOP
+	build_panel.offset_bottom = BUILD_PANEL_BOTTOM_DESKTOP - padding.z

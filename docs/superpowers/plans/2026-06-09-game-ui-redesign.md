@@ -1,6 +1,8 @@
-# 游戏界面 UI 重设计实施计划（Phase UI-0 + UI-1）
+# 游戏界面 UI 重设计实施计划（UI-0 ~ UI-4）
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+
+> **核对状态（2026-06-10）：** Task 1–11 与 Task 10 均已在代码库落地。下文 Task 1–7 保留逐步清单作历史记录；勾选已与仓库核对一致。关键提交：`4152ba7`（UI-0~2）、`d8ce6e5`（UI-3 首批）、`7a21bf1`（系统菜单模态）、`527b283`（次级模态层级）、`347ceb6`（UIAdapter）。
 
 **Goal:** 建立深色玻璃风格 UI 设计系统，并将主菜单、HUD 顶底栏、建造面板、Toast 通知升级为统一视觉，在保留现有布局测试的前提下提升观感与操作体验。
 
@@ -44,7 +46,7 @@
 - Create: `resources/ui/theme/game_theme.tres`
 - Test: `tests/test_ui_theme.gd`
 
-- [ ] **Step 1: 写 Theme 红灯测试**
+- [x] **Step 1: 写 Theme 红灯测试**
 
 创建 `tests/test_ui_theme.gd`：
 
@@ -73,13 +75,13 @@ func test_game_theme_resource_exists() -> void:
 	assert_true(theme.get_stylebox("normal", "Button") != null, "Button 需要 normal 样式")
 ```
 
-- [ ] **Step 2: 运行红灯测试**
+- [x] **Step 2: 运行红灯测试**
 
 Run: Godot MCP `test_run` suite `ui_theme`
 
 Expected: FAIL，提示脚本或 theme 不存在。
 
-- [ ] **Step 3: 实现 UIColorPalette**
+- [x] **Step 3: 实现 UIColorPalette**
 
 创建 `scripts/ui/ui_color_palette.gd`：
 
@@ -115,7 +117,7 @@ static func get_text_secondary() -> Color:
 	return Color("999999ff")
 ```
 
-- [ ] **Step 4: 实现 UIThemeBuilder 并生成 theme**
+- [x] **Step 4: 实现 UIThemeBuilder 并生成 theme**
 
 创建 `scripts/ui/ui_theme_builder.gd`（@tool）：
 
@@ -181,13 +183,13 @@ func _run() -> void:
 
 在 Godot 编辑器运行该 EditorScript，或 headless 调用 `UIThemeBuilder.build_theme()` + `ResourceSaver.save` 生成 `resources/ui/theme/game_theme.tres`。
 
-- [ ] **Step 5: 运行测试确认 PASS**
+- [x] **Step 5: 运行测试确认 PASS**
 
 Run: `test_run` suite `ui_theme`
 
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add scripts/ui/ui_color_palette.gd scripts/ui/ui_theme_builder.gd resources/ui/theme/game_theme.tres tests/test_ui_theme.gd
@@ -204,7 +206,7 @@ git commit -m "feat(ui): add color palette and global game theme"
 - Modify: `scripts/ui/main_menu.gd`（可选：入场动画）
 - Test: `tests/test_ui_theme.gd`
 
-- [ ] **Step 1: 写主菜单 Theme 测试**
+- [x] **Step 1: 写主菜单 Theme 测试**
 
 在 `tests/test_ui_theme.gd` 追加：
 
@@ -220,7 +222,7 @@ func test_main_menu_uses_game_theme() -> void:
 	menu.free()
 ```
 
-- [ ] **Step 2: game_scene 注入 Theme**
+- [x] **Step 2: game_scene 注入 Theme**
 
 在 `scripts/game_scene.gd` 的 `_ready()` 开头添加：
 
@@ -234,17 +236,17 @@ func _ready() -> void:
 
 在 `scripts/ui/main_menu.gd` 的 `_ready()` 同样设置 `theme`（主菜单独立场景也需生效）。
 
-- [ ] **Step 3: 更新 main_menu.tscn**
+- [x] **Step 3: 更新 main_menu.tscn**
 
 - `Background` ColorRect 改为渐变：顶部 `Color(0.08,0.12,0.18)` → 底部 `Color(0.04,0.06,0.1)`（或用 TextureRect 占位背景）
 - 给 `VBoxContainer` 子按钮设置 `theme_type_variation = "PrimaryButton"`（在 Task 1 theme 中追加）或增大 `custom_minimum_size` 为 `Vector2(300, 52)`
 - 标题 `theme_override_font_sizes/font_size = 48`，副标题 modulate 0.7
 
-- [ ] **Step 4: 运行 test_ui_theme + test_ui_panel_layout**
+- [x] **Step 4: 运行 test_ui_theme + test_ui_panel_layout**
 
 Expected: 全 PASS（主菜单改动不影响 HUD 布局测试）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(ui): apply game theme to main menu and game scene"
@@ -260,7 +262,7 @@ git commit -m "feat(ui): apply game theme to main menu and game scene"
 - Modify: `scripts/ui/hud.gd` — `_update_resource_display()`
 - Test: `tests/test_ui_theme.gd`
 
-- [ ] **Step 1: 创建 ResourceChip 场景**
+- [x] **Step 1: 创建 ResourceChip 场景**
 
 `ui_resource_chip.tscn` 结构：
 
@@ -294,7 +296,7 @@ func set_warning(enabled: bool) -> void:
 	modulate = Color(1.0, 0.75, 0.75) if enabled else Color.WHITE
 ```
 
-- [ ] **Step 2: 改造 hud.gd 资源显示**
+- [x] **Step 2: 改造 hud.gd 资源显示**
 
 将 `_update_resource_display()` 中 `Label.new()` 循环替换为：
 
@@ -309,15 +311,15 @@ resource_bar.add_child(chip)
 
 人口行同样用 chip，`setup("人口", population)`。
 
-- [ ] **Step 3: 顶栏 Pill 背景**
+- [x] **Step 3: 顶栏 Pill 背景**
 
 给 `CityStatusPill`、`CityMetricsPill`、`TimeControlPill` 套用 `ui_pill.tscn` 或直接在 .tscn 设置 `theme_override_styles/panel` 为圆角 20px 的 StyleBoxFlat（`UIColorPalette.get_hud_background()`）。
 
-- [ ] **Step 4: 运行 test_ui_panel_layout**
+- [x] **Step 4: 运行 test_ui_panel_layout**
 
 Expected: PASS（不改 resource_bar 父节点路径）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(ui): replace HUD resource labels with resource chips"
@@ -334,7 +336,7 @@ git commit -m "feat(ui): replace HUD resource labels with resource chips"
 - Modify: `scripts/ui/hud.gd` — 选中态高亮
 - Test: `tests/test_ui_panel_layout.gd`（确认路径仍有效）
 
-- [ ] **Step 1: 创建 ui_tool_button**
+- [x] **Step 1: 创建 ui_tool_button**
 
 结构：
 
@@ -372,7 +374,7 @@ func set_selected(selected: bool) -> void:
 		remove_theme_color_override("font_color")
 ```
 
-- [ ] **Step 2: hud.gd 选中态**
+- [x] **Step 2: hud.gd 选中态**
 
 在 `_on_category_tool_pressed` 末尾调用 `_update_tool_selection(category)`：
 
@@ -383,15 +385,15 @@ func _update_tool_selection(active_category: int) -> void:
 			child.set_selected(child.category_id == active_category)
 ```
 
-- [ ] **Step 3: 底栏 ScrollContainer**
+- [x] **Step 3: 底栏 ScrollContainer**
 
 将 `BottomBar` 包入 `ScrollContainer`（horizontal），`grow_horizontal = 2`，`offset_left/right` 保持 80。推土机、菜单按钮放在 Scroll 外的右侧 `HBoxContainer`，满足测试中对 `BottomBar/MenuButton` 路径的查找——**方案**：保持 `BottomBar` 节点名，内部改为 `HBoxContainer` = `[ScrollContainer(工具按钮...), Spacer, Bulldozer, Menu]`，更新 `_bind_nodes()` 路径。
 
-- [ ] **Step 4: 运行 test_ui_panel_layout**
+- [x] **Step 4: 运行 test_ui_panel_layout**
 
 若测试查找 `BottomBar/MenuButton` 失败，更新测试路径为 `BottomBar/RightActions/MenuButton` 并同步更新 `_bind_nodes()`——**优先保持原路径**，将 Menu/Bulldozer 作为 BottomBar 直接子节点放在 Scroll 之后。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(ui): add tool button component with selection state"
@@ -407,7 +409,7 @@ git commit -m "feat(ui): add tool button component with selection state"
 - Modify: `scripts/ui/build_panel.gd` — `_add_building_buttons()`
 - Test: `tests/test_ui_building_card.gd`
 
-- [ ] **Step 1: 写 BuildingCard 测试**
+- [x] **Step 1: 写 BuildingCard 测试**
 
 创建 `tests/test_ui_building_card.gd`：
 
@@ -440,7 +442,7 @@ func test_building_card_shows_recommended_badge() -> void:
 	card.free()
 ```
 
-- [ ] **Step 2: 实现 BuildingCard**
+- [x] **Step 2: 实现 BuildingCard**
 
 `ui_building_card.gd` 提供：
 
@@ -459,7 +461,7 @@ func is_recommended() -> bool
 
 视觉：88×108 卡片，顶部占位图标区，名称 body，尺寸 caption，锁定半透明遮罩 + 🔒，推荐金色角标。
 
-- [ ] **Step 3: 改造 build_panel.gd**
+- [x] **Step 3: 改造 build_panel.gd**
 
 ```gdscript
 const BUILDING_CARD_SCENE := preload("res://resources/ui/components/ui_building_card.tscn")
@@ -474,11 +476,11 @@ grid.add_child(card)
 
 删除 `_apply_building_button_style` / `_apply_recommended_button_style` 中对 Button 的 override（逻辑迁入 card）。
 
-- [ ] **Step 4: 运行 test_ui_building_card + test_ui_panel_layout**
+- [x] **Step 4: 运行 test_ui_building_card + test_ui_panel_layout**
 
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(ui): replace build panel text buttons with building cards"
@@ -494,7 +496,7 @@ git commit -m "feat(ui): replace build panel text buttons with building cards"
 - Modify: `scripts/ui/hud.gd` — `show_notification()`
 - Test: `tests/test_ui_toast.gd`
 
-- [ ] **Step 1: 写 Toast 测试**
+- [x] **Step 1: 写 Toast 测试**
 
 ```gdscript
 @tool
@@ -516,7 +518,7 @@ func test_toast_auto_dismisses() -> void:
 	assert_false(is_instance_valid(toast), "Toast 应在超时后销毁")
 ```
 
-- [ ] **Step 2: 实现 ui_toast.gd**
+- [x] **Step 2: 实现 ui_toast.gd**
 
 ```gdscript
 class_name UIToast
@@ -543,7 +545,7 @@ func _color_for_level(level: ToastLevel) -> Color:
 		_: return UIColorPalette.get_primary_blue()
 ```
 
-- [ ] **Step 3: 改造 hud.show_notification**
+- [x] **Step 3: 改造 hud.show_notification**
 
 ```gdscript
 const TOAST_SCENE := preload("res://resources/ui/components/ui_toast.tscn")
@@ -562,11 +564,11 @@ func show_notification(text: String, duration: float = 3.0) -> void:
 	toast.show_message(text, duration)
 ```
 
-- [ ] **Step 4: 运行 test_ui_toast + test_ui_panel_layout**
+- [x] **Step 4: 运行 test_ui_toast + test_ui_panel_layout**
 
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(ui): replace plain notification labels with toast component"
@@ -584,7 +586,7 @@ git commit -m "feat(ui): replace plain notification labels with toast component"
 - Modify: `scripts/ui/hud.gd`
 - Test: `tests/test_ui_panel_layout.gd`
 
-- [ ] **Step 1: 实现 ui_placement_hint**
+- [x] **Step 1: 实现 ui_placement_hint**
 
 左侧 4px 色条 + 居中 Label。方法：
 
@@ -594,7 +596,7 @@ enum HintState { OK, WARNING, ERROR }
 func set_hint(text: String, state: HintState) -> void
 ```
 
-- [ ] **Step 2: ui_animations.gd**
+- [x] **Step 2: ui_animations.gd**
 
 ```gdscript
 class_name UIAnimations
@@ -616,7 +618,7 @@ static func slide_up(panel: Control, offset_px: float = 24.0, duration: float = 
 	return tween
 ```
 
-- [ ] **Step 3: build_panel 打开时 slide_up**
+- [x] **Step 3: build_panel 打开时 slide_up**
 
 在 `build_panel.gd` 的 `open_category()` 末尾：
 
@@ -624,13 +626,13 @@ static func slide_up(panel: Control, offset_px: float = 24.0, duration: float = 
 UIAnimations.slide_up(self)
 ```
 
-- [ ] **Step 4: 运行全部 ui 相关测试**
+- [x] **Step 4: 运行全部 ui 相关测试**
 
 Run: `test_run` suites `ui_theme`, `ui_building_card`, `ui_toast`, `ui_panel_layout`
 
 Expected: 全 PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(ui): add placement hint bar and panel slide animations"
@@ -648,8 +650,9 @@ git commit -m "feat(ui): add placement hint bar and panel slide animations"
 |------|----------|------|
 | UI-2 | `ui_modal_frame`、ObjectivesPanel 卡片化、BuildingInfoPanel 换肤 | ✅ 已完成 |
 | UI-3 | 市场/科技/里程碑模态统一、停产 Banner、HUD 音效、Esc 关闭、顶栏图标化、主菜单入场动画、毛玻璃遮罩、淡入淡出、系统菜单模态化 | ✅ 已完成（`7a21bf1`） |
-| UI-3 余 | 次级模态迁入 HUD `CanvasLayer`（修复层级遮挡） | ✅ 已完成 |
-| UI-4 | `UIAdapter` 断点、安全区、移动端底栏折叠、小屏模态宽度 | ✅ 已完成 |
+| UI-3 余 | 次级模态迁入 HUD `CanvasLayer`（修复层级遮挡） | ✅ 已完成（`527b283`） |
+| UI-4 | `UIAdapter` 断点、安全区、移动端底栏折叠、小屏模态宽度 | ✅ 已完成（`347ceb6`） |
+| UI-4 余 | Enter 确认建造、存档/设置/建造面板响应式 | ✅ 已完成 |
 
 ---
 
@@ -745,6 +748,8 @@ Expected: PASS ✅（2026-06-09 验证通过）
 
 - [x] **Step 3: 运行 `test_ui_modal_frame`**
 
+- [x] **Step 4: Commit** — `527b283`
+
 ---
 
 ### Task 10: UI-4 移动端适配
@@ -770,7 +775,33 @@ Expected: PASS ✅（2026-06-09 验证通过）
 
 - [x] **Step 4: 运行 `test_ui_adapter` + `test_ui_panel_layout`**
 
-- [x] **Step 5: Commit**
+- [x] **Step 5: Commit** — `347ceb6`
+
+---
+
+### Task 12: 快捷键与响应式补全
+
+**背景：** 规格 § 快捷键要求 Enter 确认建造；`UIAdapter` 初版未覆盖存档/设置面板与 `BuildPanel` 边距。
+
+**Files:**
+- Modify: `scripts/building/building_placer.gd` — Enter / 小键盘 Enter 确认放置
+- Modify: `scripts/ui/ui_adapter.gd` — `apply_game_scene_ui_layout()`、`_apply_hud_overlay_panels()`
+- Modify: `scripts/ui/hud.gd` — 响应式布局时同步适配 `game_scene`
+- Test: `tests/test_ui_adapter.gd`
+
+| 项 | 说明 |
+|----|------|
+| Enter 建造 | 放置模式下 Enter 等效左键确认（仍尊重 `can_place`） |
+| 存档/设置 | 小屏近全宽居中，与系统菜单一致 |
+| 建造面板 | 手机断点缩小左右 inset，避开安全区 |
+
+- [x] **Step 1: Enter 确认建造**
+
+- [x] **Step 2: 扩展 UIAdapter 覆盖 overlay + BuildPanel**
+
+- [x] **Step 3: 运行 `test_ui_adapter`** ✅（2026-06-10 验证通过）
+
+- [ ] **Step 4: Commit**
 
 ---
 
@@ -788,4 +819,6 @@ Expected: PASS ✅（2026-06-09 验证通过）
 | 主菜单换肤 | Task 2 |
 | 布局测试保留 | 每 Task 末验证 `ui_panel_layout` |
 
-无 TBD/占位步骤；后续阶段已明确标注为 out of scope。
+**说明：** `ui_pill.tscn` 未单独建预制体，顶栏胶囊通过 `UIPanelStyles.make_hud_pill()` 实现，与 Task 3 意图等价。模态 `.tscn` 遮罩由 `_migrate_colorrect_backdrop()` 运行时升级，与 Task 8 意图等价。
+
+无 TBD/占位步骤；音频资产（`bgm_celebration`、`sfx_upgrade` 等）见 `docs/audio-asset-inventory.md`，不在本 UI 计划范围。

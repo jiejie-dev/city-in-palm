@@ -140,7 +140,11 @@ func _on_viewport_size_changed() -> void:
 
 
 func _apply_responsive_layout() -> void:
+	var viewport_size := get_viewport().get_visible_rect().size
 	UIAdapter.apply_hud_layout(self)
+	var game_scene := get_parent()
+	if game_scene:
+		UIAdapter.apply_game_scene_ui_layout(game_scene, viewport_size)
 
 
 func _exit_tree() -> void:

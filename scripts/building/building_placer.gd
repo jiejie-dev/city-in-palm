@@ -51,6 +51,7 @@ func _exit_tree() -> void:
 
 
 var _left_was_pressed: bool = false
+var _enter_was_pressed: bool = false
 var _skip_next_click: bool = false
 
 func _process(_delta: float) -> void:
@@ -66,8 +67,11 @@ func _process(_delta: float) -> void:
 	var mouse_over_ui := get_viewport().gui_get_hovered_control() != null
 	var left_pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var just_clicked := left_pressed and not _left_was_pressed
+	var enter_pressed := Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
+	var just_enter := enter_pressed and not _enter_was_pressed
+	var should_confirm := (just_clicked or just_enter) and not mouse_over_ui and not _skip_next_click
 
-	if just_clicked and not mouse_over_ui and not _skip_next_click:
+	if should_confirm:
 		if _is_current_config_road():
 			_handle_road_click()
 		elif can_place:
@@ -80,6 +84,7 @@ func _process(_delta: float) -> void:
 		_skip_next_click = false
 
 	_left_was_pressed = left_pressed
+	_enter_was_pressed = enter_pressed
 
 	# 取消放置（ESC）
 	if Input.is_action_just_pressed("cancel"):

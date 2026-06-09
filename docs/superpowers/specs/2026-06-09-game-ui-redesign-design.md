@@ -39,7 +39,8 @@
 | UI-1 | ✅ | HUD 顶底栏、建造卡片、Toast、放置提示 |
 | UI-2 | ✅ | 目标/详情换肤、`UIModalFrame` 基类 |
 | UI-3 | ✅ | 市场/科技/里程碑/系统菜单模态、毛玻璃遮罩、淡入淡出、Banner、HUD 音效、Esc 关闭 |
-| UI-4 | ✅ | `UIAdapter` 断点/安全区/底栏紧凑模式/小屏模态宽度 |
+| UI-4 | ✅ | `UIAdapter` 断点/安全区/底栏紧凑模式/小屏模态/存档设置/建造面板边距 |
+| UI-4 余 | ✅ | Enter 确认建造（`building_placer`） |
 
 **UI-3 关键提交：** `7a21bf1` — 系统菜单毛玻璃模态 + 暂停时 UI 动画忽略 `time_scale`。
 
@@ -202,7 +203,7 @@ scripts/ui/
 
 - Esc：关闭最顶层面板
 - B：推土机（已有）
-- Enter：确认建造（Phase UI-1 末）
+- Enter：确认建造（`BuildingPlacer` 放置模式下等效左键）
 
 ## 技术约束
 
