@@ -2,6 +2,8 @@ class_name BuildingVisualFactory
 extends RefCounted
 ## 从混元生3D产物或占位模型创建建筑可视化节点。
 
+const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
+
 const MODEL_BY_CONFIG_ID := {
 	"house": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
 	"stone_cottage": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
@@ -32,6 +34,7 @@ static func create_building_node(config: BuildingData, grid_pos: Vector2i) -> No
 		var imported := _instantiate_glb(model_path)
 		if imported:
 			_fit_model_to_footprint(imported, config, grid_pos)
+			ModelMaterialHelperScript.prepare_node(imported)
 			_add_selection_collision(imported, config)
 			return imported
 
@@ -71,15 +74,17 @@ static func align_building_y(node: Node3D, grid_pos: Vector2i) -> void:
 
 
 static func _fit_model_to_footprint(node: Node3D, config: BuildingData, grid_pos: Vector2i) -> void:
-	var size_value: int = config.size + 1
-	var target_size := float(size_value) * Constants.CELL_SIZE * 0.88
 	var bounds := _calculate_bounds(node)
-	var longest := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-	if longest <= 0.001:
+	if bounds.size.length_squared() <= 0.0001:
 		return
 
-	var scale_factor := target_size / longest
-	node.scale = Vector3.ONE * scale_factor
+	var footprint := BuildingArtSpec.get_footprint_extent(config)
+	var target_height := BuildingArtSpec.get_target_height(config)
+	var horizontal_scale := footprint / maxf(maxf(bounds.size.x, bounds.size.z), 0.001)
+	var vertical_scale := target_height / maxf(bounds.size.y, 0.001)
+
+	node.scale = Vector3(horizontal_scale, vertical_scale, horizontal_scale)
+	node.set_meta("visual_base_scale", node.scale)
 	align_building_y(node, grid_pos)
 
 

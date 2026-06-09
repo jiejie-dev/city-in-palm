@@ -2,6 +2,8 @@ class_name BuildingPlacer
 extends Node3D
 ## 建筑放置器 - 处理建筑放置的交互逻辑
 
+const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
+
 # 放置设置
 @export var valid_material: Material
 @export var invalid_material: Material
@@ -213,7 +215,12 @@ func _update_preview_position() -> void:
 
 ## 设置预览材质
 func _set_preview_material(material: Material) -> void:
-	if not material or not preview_object:
+	if not material or not preview_object or current_config == null:
+		return
+
+	if BuildingVisualFactory.has_generated_model(current_config):
+		var alpha := 0.62 if material == valid_material else 0.38
+		ModelMaterialHelperScript.set_alpha_recursive(preview_object, alpha)
 		return
 
 	if preview_object is MeshInstance3D:
@@ -604,9 +611,9 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 	building_component.initialize(instance)
 	building_obj.add_child(building_component)
 
-	# 如果正在建造中，设置半透明
+	# 如果正在建造中，设置半透明（GLB 保留原材质，仅调整 alpha）
 	if instance.is_under_construction:
-		_set_building_transparency(building_obj, 0.5)
+		ModelMaterialHelperScript.set_alpha_recursive(building_obj, 0.5)
 
 
 ## 从建筑管理器重建场景中的建筑对象

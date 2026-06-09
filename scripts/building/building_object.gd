@@ -2,6 +2,8 @@ class_name BuildingObject
 extends Node3D
 ## 建筑对象组件 - 挂载在场景中的建筑对象上
 
+const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
+
 var instance: BuildingInstance
 var construction_progress: float = 0.0
 var is_under_construction: bool = false
@@ -52,11 +54,8 @@ func apply_construction_visual_progress() -> void:
 		return
 
 	var progress := clampf(instance.construction_progress, 0.0, 1.0)
-	var visual_scale := lerpf(min_construction_scale, 1.0, progress)
-	building_root.scale.y = visual_scale
-
 	var alpha := lerpf(min_construction_alpha, 1.0, progress)
-	_set_node_alpha(building_root, alpha)
+	ModelMaterialHelperScript.set_alpha_recursive(building_root, alpha)
 
 
 ## 建造完成回调
@@ -103,13 +102,15 @@ func _exit_tree() -> void:
 func _restore_opaque_materials() -> void:
 	var building_root := get_parent()
 	if building_root:
-		_set_node_opaque(building_root)
+		ModelMaterialHelperScript.restore_opaque_recursive(building_root)
 
 
 func _restore_full_scale() -> void:
 	var building_root := get_parent()
-	if building_root:
-		building_root.scale.y = 1.0
+	if not building_root:
+		return
+	if building_root.has_meta("visual_base_scale"):
+		building_root.scale = building_root.get_meta("visual_base_scale")
 
 
 func _show_completion_highlight() -> void:

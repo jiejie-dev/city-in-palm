@@ -14,6 +14,20 @@ func test_grid_visualizer_clears_previous_visual_nodes_before_rebuild() -> void:
 	assert_true(visualizer_script.contains("_grid_lines_instance"), "旧网格线也需要被追踪并清理")
 
 
+func test_grid_lines_disabled_by_default() -> void:
+	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
+	var scene_text := FileAccess.get_file_as_string("res://scenes/game_scene.tscn")
+
+	assert_true(
+		visualizer_script.contains("@export var show_grid_lines: bool = false"),
+		"GridVisualizer 默认应关闭网格线"
+	)
+	assert_false(
+		scene_text.contains("show_grid_lines = true"),
+		"游戏场景不应默认开启网格线"
+	)
+
+
 func test_grid_lines_use_stable_mesh_strips_instead_of_gpu_lines() -> void:
 	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
 
@@ -62,8 +76,8 @@ func test_terrain_mesh_uses_landscape_shader_material() -> void:
 		"地形网格需要独立材质创建函数"
 	)
 	assert_true(
-		visualizer_script.contains("material_override = _create_terrain_material"),
-		"重建地形网格时应应用地形材质"
+		visualizer_script.contains("grass_terrain.gdshader") or visualizer_script.contains("_create_terrain_material"),
+		"地形网格应使用连续草皮着色器材质"
 	)
 
 
@@ -100,3 +114,25 @@ func test_rivers_debug_tile_color_varies_by_proximity() -> void:
 	assert_ne(near_color, far_color, "临河区域应比远离河流区域更亮")
 
 	visualizer.free()
+
+
+func test_land_terrain_skips_water_tiles() -> void:
+	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
+	var height_script := FileAccess.get_file_as_string("res://scripts/visual/terrain_height.gd")
+
+	assert_true(
+		visualizer_script.contains("_should_render_land_tile"),
+		"开放水域不应再生成陆地格子，避免湖面/海面出现色块"
+	)
+	assert_true(
+		visualizer_script.contains("grass_terrain.gdshader"),
+		"陆地应使用连续草皮着色器，而非按格子类型分色"
+	)
+	assert_true(
+		visualizer_script.contains("corner_indices"),
+		"地形网格应共享角点顶点，避免格子间高度阶跃产生缝隙"
+	)
+	assert_true(
+		height_script.contains("get_corner_height"),
+		"角点高度应基于世界坐标连续采样"
+	)

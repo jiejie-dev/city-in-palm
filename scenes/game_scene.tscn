@@ -23,6 +23,7 @@ fov = 45.0
 
 [node name="GridVisualizer" type="Node3D" parent="."]
 script = ExtResource("2")
+show_grid_lines = false
 
 [node name="BuildingPlacer" type="Node3D" parent="."]
 script = ExtResource("6")

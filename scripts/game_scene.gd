@@ -73,13 +73,19 @@ func _setup_world_environment() -> void:
 	sky.sky_material = sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.35
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.05
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.78, 0.86, 0.92)
-	env.fog_density = 0.0008
+	env.fog_density = 0.00055
 	world_env.environment = env
 	add_child(world_env)
+
+	if directional_light:
+		directional_light.light_energy = 1.45
+		directional_light.shadow_enabled = true
+		directional_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 
 
 func _process(delta: float) -> void:

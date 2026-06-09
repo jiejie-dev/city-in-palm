@@ -59,12 +59,11 @@ func _create_grid_visualization() -> void:
 	# 创建地面网格
 	_create_terrain_mesh()
 	_create_water_mesh()
-	_create_terrain_decorations()
 
 	# 创建地面碰撞体
 	_create_terrain_collision()
 
-	# 创建网格线
+	# 创建网格线（默认关闭，仅调试或设置中显式开启）
 	if show_grid_lines:
 		_create_grid_lines()
 
@@ -74,17 +73,50 @@ func _create_terrain_mesh() -> void:
 	var surface_tool := SurfaceTool.new()
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# 只渲染一定范围内的网格（性能优化）
 	var render_distance := 50
 	var center_x := GridManager.grid_width / 2
 	var center_y := GridManager.grid_height / 2
+	var x0 := maxi(0, center_x - render_distance)
+	var x1 := mini(GridManager.grid_width, center_x + render_distance)
+	var y0 := maxi(0, center_y - render_distance)
+	var y1 := mini(GridManager.grid_height, center_y + render_distance)
+
+	# 角点网格：相邻地块共享顶点，避免高度阶跃产生缝隙（白线）
+	var corner_indices: Dictionary = {}
 	var vertex_index := 0
 
-	for x in range(maxi(0, center_x - render_distance), mini(GridManager.grid_width, center_x + render_distance)):
-		for y in range(maxi(0, center_y - render_distance), mini(GridManager.grid_height, center_y + render_distance)):
+	for grid_x in range(x0, x1 + 1):
+		for grid_y in range(y0, y1 + 1):
+			var corner_key := Vector2i(grid_x, grid_y)
+			var height := TerrainHeight.get_corner_height(grid_x, grid_y)
+			var ref_tile := GridManager.get_tile_at(Vector2i(maxi(grid_x - 1, 0), maxi(grid_y - 1, 0)))
+			var color := _get_tile_color(grid_x, grid_y, ref_tile if ref_tile else GridTileData.create(corner_key, Constants.TileType.PLAIN))
+			var world_x := float(grid_x) * cell_size
+			var world_z := float(grid_y) * cell_size
+
+			surface_tool.set_color(color)
+			surface_tool.set_uv2(Vector2(world_x * 0.001, world_z * 0.001))
+			surface_tool.add_vertex(Vector3(world_x, height, world_z))
+			corner_indices[corner_key] = vertex_index
+			vertex_index += 1
+
+	for x in range(x0, x1):
+		for y in range(y0, y1):
 			var tile := GridManager.get_tile(x, y)
-			if tile:
-				vertex_index = _add_tile_to_mesh(surface_tool, x, y, tile, vertex_index)
+			if tile == null or not _should_render_land_tile(tile):
+				continue
+
+			var i00: int = corner_indices[Vector2i(x, y)]
+			var i10: int = corner_indices[Vector2i(x + 1, y)]
+			var i11: int = corner_indices[Vector2i(x + 1, y + 1)]
+			var i01: int = corner_indices[Vector2i(x, y + 1)]
+
+			surface_tool.add_index(i00)
+			surface_tool.add_index(i10)
+			surface_tool.add_index(i11)
+			surface_tool.add_index(i00)
+			surface_tool.add_index(i11)
+			surface_tool.add_index(i01)
 
 	surface_tool.generate_normals()
 	_grid_mesh = surface_tool.commit()
@@ -175,6 +207,11 @@ func _create_water_mesh() -> void:
 
 func _is_water_tile(tile: GridTileData) -> bool:
 	return tile.type == Constants.TileType.WATER or tile.is_river
+
+
+func _should_render_land_tile(tile: GridTileData) -> bool:
+	# 开放水域仅由水面层渲染；陆地统一草皮，不再按格子类型分色
+	return not _is_water_tile(tile)
 
 
 func _add_water_tile_to_mesh(
@@ -320,18 +357,29 @@ func _create_decoration_material() -> StandardMaterial3D:
 
 func _create_terrain_material() -> ShaderMaterial:
 	if _terrain_shader_material == null:
-		var shader := load("res://assets/shaders/terrain_landscape.gdshader")
+		var shader := load("res://assets/shaders/grass_terrain.gdshader")
 		_terrain_shader_material = ShaderMaterial.new()
 		_terrain_shader_material.shader = shader
+		_terrain_shader_material.set_shader_parameter("grass_tiling", 0.32)
+		if ResourceLoader.exists("res://assets/textures/terrain/grass_albedo.png"):
+			_terrain_shader_material.set_shader_parameter(
+				"grass_albedo",
+				load("res://assets/textures/terrain/grass_albedo.png")
+			)
+			if ResourceLoader.exists("res://assets/textures/terrain/grass_normal.png"):
+				_terrain_shader_material.set_shader_parameter(
+					"grass_normal",
+					load("res://assets/textures/terrain/grass_normal.png")
+				)
+			_terrain_shader_material.set_shader_parameter("use_grass_texture", 1.0)
 	_update_debug_shader_strength()
 	return _terrain_shader_material
 
 
 func _create_water_material() -> ShaderMaterial:
-	var shader := load("res://assets/shaders/terrain_landscape.gdshader")
+	var shader := load("res://assets/shaders/water_surface.gdshader")
 	var material := ShaderMaterial.new()
 	material.shader = shader
-	material.set_shader_parameter("debug_overlay_strength", 0.0)
 	material.set_shader_parameter("time_scale", 1.35)
 	return material
 
@@ -458,10 +506,9 @@ func cycle_debug_overlay_mode() -> String:
 
 func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
 	var visual_tile := _get_visual_tile(tile)
+	# 正常游戏：顶点色仅用于 H 键资源热力图，陆地统一草绿色
 	if debug_overlay_mode == "none":
-		if visual_tile.is_river:
-			return Color(0.15, 0.45, 0.82, 1.0)
-		return terrain_colors.get(visual_tile.type, Color.WHITE)
+		return Color(0.24, 0.44, 0.18, 1.0)
 	if debug_overlay_mode == "terrain":
 		if visual_tile.is_river:
 			return Color(0.1, 0.55, 0.95, 1.0)
@@ -537,7 +584,6 @@ func refresh_overlay() -> void:
 	add_child(_mesh_instance)
 	_create_terrain_mesh()
 	_create_water_mesh()
-	_create_terrain_decorations()
 
 
 ## 完整刷新网格可视化
