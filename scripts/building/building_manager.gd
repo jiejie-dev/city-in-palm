@@ -76,6 +76,17 @@ func get_build_placement_report(config_id: String, pos: Vector2i) -> Dictionary:
 			"building_name": config_id,
 		}
 
+	var unlock_reason := _get_building_unlock_block_reason(config)
+	if unlock_reason != "":
+		return {
+			"can_place": false,
+			"reason": unlock_reason,
+			"tiles": [],
+			"blocked_tiles": [],
+			"config_id": config_id,
+			"building_name": config.building_name,
+		}
+
 	var report: Dictionary = GridManager.get_building_placement_report(pos, config.size)
 	report["config_id"] = config_id
 	report["building_name"] = config.building_name
@@ -511,6 +522,27 @@ func get_buildings_by_category(category: Constants.BuildingCategory) -> Array:
 ## 检查是否有足够的建造资源
 func _has_build_cost(config: BuildingData) -> bool:
 	return config.has_build_cost()
+
+
+func _get_building_unlock_block_reason(config: BuildingData) -> String:
+	var city_level := GameManager.city_level if GameManager else 1
+	var researched_techs: Array = []
+	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("ResearchManager"):
+		researched_techs = ResearchManager.researched_techs
+
+	if BuildingDatabase.is_building_unlocked(config, city_level, researched_techs):
+		return ""
+
+	if config.required_city_level > city_level:
+		return "需要城市等级%d" % config.required_city_level
+
+	for tech_id in config.required_technologies:
+		if not researched_techs.has(tech_id):
+			var tech := TechDatabase.get_technology(tech_id)
+			var tech_name := tech.display_name if tech else tech_id
+			return "需要科技：%s" % tech_name
+
+	return "尚未解锁"
 
 
 func _get_missing_build_cost_reason(config: BuildingData) -> String:

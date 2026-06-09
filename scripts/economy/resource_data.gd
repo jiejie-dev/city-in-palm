@@ -59,3 +59,15 @@ class Ids:
 	const GOLD = "gold"
 	const DIAMOND = "diamond"
 	const CREDIT = "credit"
+
+	## 顶部 HUD 资源栏显示顺序（含金币与 Phase 1/2 早期基础资源）
+	const HUD_BASIC_RESOURCE_IDS := [
+		GOLD,
+		WOOD,
+		STONE,
+		IRON_ORE,
+		FOOD,
+		WATER,
+		ENERGY,
+		COAL,
+	]

@@ -98,6 +98,15 @@ static func get_available_buildings(city_level: int, researched_techs: Array) ->
 	return result
 
 
+## 检查建筑是否已解锁（城市等级 + 科技）
+static func is_building_unlocked(
+	config: BuildingData,
+	city_level: int,
+	researched_techs: Array
+) -> bool:
+	return _is_building_available(config, city_level, researched_techs)
+
+
 ## 检查建筑是否可用
 static func _is_building_available(config: BuildingData, city_level: int, researched_techs: Array) -> bool:
 	if config.required_city_level > city_level:

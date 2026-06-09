@@ -48,6 +48,7 @@ var objective_reward_label: Label = null
 var objectives_list: VBoxContainer = null
 var objectives_progress_bar: ProgressBar = null
 var placement_hint_label: UIPlacementHint = null
+var _resource_display_names: Dictionary = {}
 var production_banner: UIBanner = null
 
 var current_speed_index: int = 0
@@ -398,26 +399,32 @@ func _update_resource_display() -> void:
 		resource_bar.remove_child(child)
 		child.queue_free()
 
-	# 显示主要资源
-	var main_resources := [
-		ResourceManager.get_resource_amount(ResourceData.Ids.GOLD),
-		ResourceManager.get_resource_amount(ResourceData.Ids.WOOD),
-		ResourceManager.get_resource_amount(ResourceData.Ids.STONE),
-		ResourceManager.get_resource_amount(ResourceData.Ids.FOOD),
-		ResourceManager.get_resource_amount(ResourceData.Ids.WATER),
-		ResourceManager.get_resource_amount(ResourceData.Ids.ENERGY)
-	]
-
-	var resource_names := ["金币", "木材", "石材", "粮食", "水资源", "电力"]
-
 	var pop_chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
 	pop_chip.setup("人口", GameManager.population)
 	resource_bar.add_child(pop_chip)
 
-	for i in range(resource_names.size()):
+	for resource_id in ResourceData.Ids.HUD_BASIC_RESOURCE_IDS:
 		var chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
-		chip.setup(resource_names[i], main_resources[i])
+		chip.setup(
+			_get_resource_display_name(resource_id),
+			ResourceManager.get_resource_amount(resource_id)
+		)
 		resource_bar.add_child(chip)
+
+
+func _get_resource_display_name(resource_id: String) -> String:
+	if _resource_display_names.has(resource_id):
+		return _resource_display_names[resource_id]
+
+	var display_name := resource_id
+	var resource_path := "res://resources/resources/%s.tres" % resource_id
+	if ResourceLoader.exists(resource_path):
+		var config = load(resource_path)
+		if config is ResourceData and config.display_name != "":
+			display_name = config.display_name
+
+	_resource_display_names[resource_id] = display_name
+	return display_name
 
 
 ## 更新时间显示

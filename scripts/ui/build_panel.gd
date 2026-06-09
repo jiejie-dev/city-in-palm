@@ -43,12 +43,14 @@ func _ready() -> void:
 		close_button.pressed.connect(_on_close)
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.subscribe(GameEvents.CITY_LEVEL_UP, _on_city_level_up)
+	EventSystem.subscribe(GameEvents.TECH_RESEARCHED, _on_tech_researched)
 	_populate_categories()
 
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.unsubscribe(GameEvents.CITY_LEVEL_UP, _on_city_level_up)
+	EventSystem.unsubscribe(GameEvents.TECH_RESEARCHED, _on_tech_researched)
 
 
 func set_recommended_building_id(building_id: String) -> void:
@@ -408,12 +410,11 @@ func _add_locked_category_hint(tab: VBoxContainer, category_info: Dictionary) ->
 
 
 func _is_building_unlocked(building: BuildingData) -> bool:
-	if building.required_city_level > _get_city_level():
-		return false
-	for tech in building.required_technologies:
-		if not _get_researched_techs().has(tech):
-			return false
-	return true
+	return BuildingDatabase.is_building_unlocked(
+		building,
+		_get_city_level(),
+		_get_researched_techs()
+	)
 
 
 func _format_unlock_requirement(building: BuildingData) -> String:
@@ -448,6 +449,11 @@ func _get_researched_techs() -> Array:
 
 
 func _on_city_level_up(_data = null) -> void:
+	if visible:
+		_populate_categories(false, _current_category_filter)
+
+
+func _on_tech_researched(_data = null) -> void:
 	if visible:
 		_populate_categories(false, _current_category_filter)
 

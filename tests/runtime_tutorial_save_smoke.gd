@@ -96,9 +96,11 @@ func _hud_resource_bar_shows_v01_resources(hud: Node) -> bool:
 		_node_tree_contains_text(resource_bar, "金币")
 		and _node_tree_contains_text(resource_bar, "木材")
 		and _node_tree_contains_text(resource_bar, "石材")
+		and _node_tree_contains_text(resource_bar, "铁矿石")
 		and _node_tree_contains_text(resource_bar, "粮食")
 		and _node_tree_contains_text(resource_bar, "水资源")
 		and _node_tree_contains_text(resource_bar, "电力")
+		and _node_tree_contains_text(resource_bar, "煤炭")
 	)
 
 

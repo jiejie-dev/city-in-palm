@@ -266,8 +266,8 @@ func test_phase_one_food_and_energy_labels_are_specific() -> void:
 
 	assert_eq(food.display_name, "粮食", "Phase 1 中 food 应先以粮食表达农场产出")
 	assert_eq(energy.display_name, "电力", "Phase 1 中 energy 应先以电力表达建筑运营供给")
-	assert_true(hud_script.contains("\"粮食\""), "HUD 资源栏需要显示粮食")
-	assert_true(hud_script.contains("\"电力\""), "HUD 资源栏需要显示电力")
+	assert_true(hud_script.contains("ResourceData.Ids.HUD_BASIC_RESOURCE_IDS"), "HUD 资源栏应使用统一基础资源列表")
+	assert_true(hud_script.contains("_get_resource_display_name"), "HUD 资源栏应从配置读取显示名")
 
 
 func test_starting_resources_cover_basic_production_loop_with_surplus() -> void:
@@ -317,16 +317,16 @@ func test_coal_power_progression_unlocks_coal_mine_before_power_plant() -> void:
 	assert_true(basic_power_grid != null, "基础电网科技需要存在")
 
 	assert_true(
-		coal_mine.required_technologies.has("deep_mining"),
-		"煤矿场应依赖深层采矿"
+		coal_mine.required_city_level <= 2,
+		"煤矿场应在早期城市等级即可建造"
+	)
+	assert_true(
+		deep_mining.unlocks_buildings.has("coal_mine"),
+		"深层采矿应标注解锁煤矿场"
 	)
 	assert_true(
 		power_plant.required_technologies.has("basic_power_grid"),
 		"小型燃煤发电厂应依赖基础电网"
-	)
-	assert_true(
-		deep_mining.unlocks_buildings.has("coal_mine"),
-		"深层采矿应解锁煤矿场"
 	)
 	assert_true(
 		basic_power_grid.prerequisites.has("deep_mining"),

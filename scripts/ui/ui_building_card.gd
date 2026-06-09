@@ -112,10 +112,17 @@ func _format_size(size: Constants.BuildingSize) -> String:
 
 func _format_requirement(building: BuildingData) -> String:
 	var requirements: Array[String] = []
-	if building.required_city_level > 1:
+	var city_level := GameManager.city_level if GameManager else 1
+	var researched_techs: Array = []
+	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("ResearchManager"):
+		researched_techs = ResearchManager.researched_techs
+
+	if building.required_city_level > city_level:
 		requirements.append("城市等级%d" % building.required_city_level)
-	for tech in building.required_technologies:
-		requirements.append(tech)
+	for tech_id in building.required_technologies:
+		if not researched_techs.has(tech_id):
+			var tech := TechDatabase.get_technology(tech_id)
+			requirements.append(tech.display_name if tech else tech_id)
 	if requirements.is_empty():
 		return "未解锁"
 	return "需要%s" % " + ".join(requirements)

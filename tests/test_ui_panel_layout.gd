@@ -316,14 +316,27 @@ func test_hud_tool_buttons_open_mapped_build_categories() -> void:
 
 func test_hud_resource_bar_includes_all_v01_resources() -> void:
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	var expected_resource_ids := [
+		ResourceData.Ids.GOLD,
+		ResourceData.Ids.WOOD,
+		ResourceData.Ids.STONE,
+		ResourceData.Ids.IRON_ORE,
+		ResourceData.Ids.FOOD,
+		ResourceData.Ids.WATER,
+		ResourceData.Ids.ENERGY,
+		ResourceData.Ids.COAL,
+	]
 
-	assert_true(hud_script.contains("ResourceData.Ids.GOLD"), "资源栏需要显示金币")
-	assert_true(hud_script.contains("ResourceData.Ids.WOOD"), "资源栏需要显示木材")
-	assert_true(hud_script.contains("ResourceData.Ids.STONE"), "资源栏需要显示石材")
-	assert_true(hud_script.contains("ResourceData.Ids.FOOD"), "资源栏需要显示粮食")
-	assert_true(hud_script.contains("ResourceData.Ids.WATER"), "资源栏需要显示水资源")
-	assert_true(hud_script.contains("ResourceData.Ids.ENERGY"), "资源栏需要显示电力")
-	assert_true(hud_script.contains("\"水资源\""), "资源栏文案需要包含水资源")
+	assert_true(
+		hud_script.contains("ResourceData.Ids.HUD_BASIC_RESOURCE_IDS"),
+		"资源栏应使用统一的基础资源列表"
+	)
+	assert_true(hud_script.contains("_get_resource_display_name"), "资源栏应从配置读取显示名")
+	for resource_id in expected_resource_ids:
+		assert_true(
+			ResourceData.Ids.HUD_BASIC_RESOURCE_IDS.has(resource_id),
+			"HUD 基础资源列表需要包含：%s" % resource_id
+		)
 
 
 func test_hud_save_button_opens_slots_with_autosave_fallback() -> void:
