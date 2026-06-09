@@ -133,6 +133,8 @@ func start_new_game(p_city_name: String) -> void:
 	SaveSystem.clear_last_loaded_save_data()
 	BuildingManager.reset()
 	ProductionManager.reset()
+	ResearchManager.reset()
+	MarketManager.reset()
 	ResourceManager.initialize()
 	GridManager.initialize_grid()
 	change_state(Constants.GameState.PLAYING)

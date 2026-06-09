@@ -227,15 +227,24 @@ func get_production_record(resource_id: String) -> ProductionRecord:
 	return null
 
 
+## 获取资源当前市场价格
+func get_resource_price(resource_id: String) -> float:
+	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("MarketManager"):
+		return MarketManager.get_resource_price(resource_id)
+
+	var config := _get_resource_config(resource_id)
+	if config:
+		return config.base_price
+	return 1.0
+
+
 ## 获取所有资源的总价值
 func get_total_wealth() -> float:
 	var total_wealth: float = 0.0
 
 	for resource_id in _resources:
 		var instance: ResourceInstance = _resources[resource_id]
-		var config := _get_resource_config(resource_id)
-		if config:
-			total_wealth += instance.amount * config.base_price
+		total_wealth += instance.amount * get_resource_price(resource_id)
 
 	return total_wealth
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProductionChain" format=3]
+
+[ext_resource type="Script" path="res://scripts/production/production_chain.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "copper_mine_chain"
+chain_name = "铜矿采集"
+description = "开采铜矿"
+steps = [{
+"step_name": "采铜",
+"building_id": "copper_mine",
+"input": [],
+"output": [{"amount_per_cycle": 6, "resource_id": "copper"}],
+"production_time": 10.0,
+"base_efficiency": 1.0
+}]

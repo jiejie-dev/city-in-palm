@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "greenhouse_technology"
+display_name = "温室技术"
+description = "解锁温室建筑"
+category = 0
+research_cost = 400
+prerequisites = ["irrigation"]
+unlocks_buildings = ["greenhouse"]
+effects = {}

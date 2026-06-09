@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "copper_mine"
+building_name = "铜矿场"
+description = "开采铜矿，支撑电力与电子制造"
+category = 4
+size = 1
+subcategory = "资源采集"
+build_time = 14.0
+required_city_level = 4
+required_technologies = ["copper_refining"]
+max_workers = 5
+maintenance_cost = 20.0
+max_level = 3
+build_cost = [{"amount": 55, "resource_id": "wood"}, {"amount": 45, "resource_id": "stone"}, {"amount": 15, "resource_id": "iron_ore"}]
+output_resources = [{"amount_per_cycle": 6, "resource_id": "copper"}]
+upgrades = [{
+"level": 2,
+"cost": [{"amount": 70, "resource_id": "wood"}, {"amount": 50, "resource_id": "stone"}],
+"efficiency_bonus": 0.2
+}, {
+"level": 3,
+"cost": [{"amount": 100, "resource_id": "wood"}, {"amount": 70, "resource_id": "stone"}, {"amount": 25, "resource_id": "steel"}],
+"efficiency_bonus": 0.3
+}]

@@ -22,6 +22,8 @@ var parks_tool_button: Button = null
 var special_tool_button: Button = null
 var bulldozer_tool_button: Button = null
 var menu_button: Button = null
+var market_button: Button = null
+var tech_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
 var city_summary_label: Label = null
@@ -83,6 +85,10 @@ func _ready() -> void:
 		bulldozer_tool_button.pressed.connect(_on_bulldozer_pressed)
 	if menu_button and not menu_button.pressed.is_connected(open_system_menu):
 		menu_button.pressed.connect(open_system_menu)
+	if market_button and not market_button.pressed.is_connected(_on_market_pressed):
+		market_button.pressed.connect(_on_market_pressed)
+	if tech_button and not tech_button.pressed.is_connected(_on_tech_pressed):
+		tech_button.pressed.connect(_on_tech_pressed)
 	if save_slots_panel and not save_slots_panel.slot_selected.is_connected(_on_save_slot_selected):
 		save_slots_panel.slot_selected.connect(_on_save_slot_selected)
 	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
@@ -176,6 +182,10 @@ func _bind_nodes() -> void:
 		special_tool_button = get_node_or_null("BottomBar/SpecialToolButton") as Button
 	if not bulldozer_tool_button:
 		bulldozer_tool_button = get_node_or_null("BottomBar/BulldozerToolButton") as Button
+	if not market_button:
+		market_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/MarketButton") as Button
+	if not tech_button:
+		tech_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TechButton") as Button
 	if not menu_button:
 		menu_button = get_node_or_null("BottomBar/MenuButton") as Button
 	if not time_label:
@@ -595,6 +605,18 @@ func _on_category_tool_pressed(category: int) -> void:
 
 func _on_bulldozer_pressed() -> void:
 	bulldozer_requested.emit()
+
+
+func _on_market_pressed() -> void:
+	var market_panel := get_node_or_null("../MarketPanel")
+	if market_panel and market_panel.has_method("open_panel"):
+		market_panel.call("open_panel")
+
+
+func _on_tech_pressed() -> void:
+	var tech_panel := get_node_or_null("../TechTreePanel")
+	if tech_panel and tech_panel.has_method("open_panel"):
+		tech_panel.call("open_panel")
 
 
 ## 保存当前游戏

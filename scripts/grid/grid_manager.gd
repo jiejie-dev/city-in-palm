@@ -9,6 +9,8 @@ const EXTRACTION_LAYER_BY_BUILDING_ID := {
 	"quarry": "stone",
 	"water_well": "groundwater",
 	"iron_mine": "iron_ore",
+	"coal_mine": "coal",
+	"copper_mine": "copper",
 }
 const MIN_EXTRACTION_EFFICIENCY := 0.25
 const MAX_EXTRACTION_EFFICIENCY := 1.5
@@ -262,7 +264,7 @@ func _apply_map_definition_profile() -> void:
 
 func _generate_resource_layers(height_scores: Dictionary, offset_x: float, offset_y: float) -> void:
 	_resource_layers.clear()
-	for layer_id in ["forest", "stone", "groundwater", "iron_ore"]:
+	for layer_id in ["forest", "stone", "groundwater", "iron_ore", "coal", "copper"]:
 		_resource_layers[layer_id] = _create_empty_resource_layer()
 
 	for x in range(grid_width):
@@ -275,6 +277,8 @@ func _generate_resource_layers(height_scores: Dictionary, offset_x: float, offse
 			_set_resource_layer_value(pos, "stone", _calculate_stone_value(tile, height, resource_noise))
 			_set_resource_layer_value(pos, "groundwater", _calculate_groundwater_value(tile, height, resource_noise))
 			_set_resource_layer_value(pos, "iron_ore", _calculate_iron_ore_value(tile, height, resource_noise))
+			_set_resource_layer_value(pos, "coal", _calculate_coal_value(tile, height, resource_noise))
+			_set_resource_layer_value(pos, "copper", _calculate_copper_value(tile, height, resource_noise))
 
 
 func _create_empty_resource_layer() -> Array:
@@ -434,6 +438,16 @@ func get_river_proximity_strength(pos: Vector2i, size: Constants.BuildingSize) -
 func _calculate_iron_ore_value(tile: GridTileData, height: float, noise_value: float) -> float:
 	var mountain_bonus := 0.55 if tile and tile.type == Constants.TileType.MOUNTAIN else 0.0
 	return clampf(mountain_bonus + height * 0.25 + noise_value * 0.2, 0.0, 1.0)
+
+
+func _calculate_coal_value(tile: GridTileData, height: float, noise_value: float) -> float:
+	var mountain_bonus := 0.45 if tile and tile.type == Constants.TileType.MOUNTAIN else 0.0
+	return clampf(mountain_bonus + height * 0.2 + (1.0 - noise_value) * 0.15, 0.0, 1.0)
+
+
+func _calculate_copper_value(tile: GridTileData, height: float, noise_value: float) -> float:
+	var plain_bonus := 0.2 if tile and tile.type == Constants.TileType.PLAIN else 0.0
+	return clampf(plain_bonus + height * 0.18 + noise_value * 0.22, 0.0, 1.0)
 
 
 func get_resource_layer_value(pos: Vector2i, layer_id: String) -> float:

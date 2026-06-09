@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "nuclear_engineering"
+display_name = "核能工程"
+description = "解锁核电站"
+category = 7
+research_cost = 1200
+prerequisites = ["gas_turbine", "grid_storage"]
+unlocks_buildings = ["nuclear_power_plant"]
+effects = {}

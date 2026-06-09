@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hydraulic_engineering"
+display_name = "水利工程"
+description = "解锁小型水电站"
+category = 6
+research_cost = 400
+prerequisites = ["basic_power_grid"]
+unlocks_buildings = ["small_hydroelectric_plant"]
+effects = {}

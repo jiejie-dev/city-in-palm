@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "assembly_line"
+display_name = "流水线技术"
+description = "提升制造效率40%"
+category = 2
+research_cost = 400
+prerequisites = ["basic_manufacturing"]
+unlocks_buildings = []
+effects = {"manufacturing_efficiency": 0.4}

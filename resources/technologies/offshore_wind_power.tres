@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "offshore_wind_power"
+display_name = "海上风电"
+description = "提升风力发电效率20%"
+category = 7
+research_cost = 550
+prerequisites = ["wind_power"]
+unlocks_buildings = []
+effects = {"production_efficiency": 0.2}

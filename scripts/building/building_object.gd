@@ -3,6 +3,9 @@ extends Node3D
 ## 建筑对象组件 - 挂载在场景中的建筑对象上
 
 const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
+const BuildingEffectsScript = preload("res://scripts/visual/building_effects.gd")
+
+const PRODUCTION_SMOKE_NAME := "ProductionSmoke"
 
 var instance: BuildingInstance
 var construction_progress: float = 0.0
@@ -65,12 +68,15 @@ func _on_building_completed(data) -> void:
 		_restore_full_scale()
 		_restore_opaque_materials()
 		_show_completion_highlight()
+		_play_sound("build")
 		print("[BuildingObject] Construction completed: %s" % name)
 
 
 ## 建筑升级回调
 func _on_building_upgraded(data) -> void:
 	if data is BuildingInstance and data.id == instance.id:
+		_show_upgrade_burst()
+		_play_sound("upgrade")
 		print("[BuildingObject] Building upgraded: %s to level %d" % [name, data.level])
 
 
@@ -85,9 +91,14 @@ func _on_production_status_changed(data) -> void:
 	var missing_inputs = data.get("missing_inputs", {})
 	var has_missing_inputs := _has_missing_inputs(missing_inputs)
 
-	if status == "paused" and has_missing_inputs:
+	if status == "active" and not bool(data.get("is_paused", false)):
+		_show_production_smoke()
+		_remove_production_status_marker()
+	elif status == "paused" and has_missing_inputs:
+		_remove_production_smoke()
 		_show_production_status_marker()
 	else:
+		_remove_production_smoke()
 		_remove_production_status_marker()
 
 
@@ -254,6 +265,45 @@ func _get_aabb_corners(aabb: AABB) -> Array[Vector3]:
 
 func _has_missing_inputs(missing_inputs) -> bool:
 	return missing_inputs is Dictionary and not missing_inputs.is_empty()
+
+
+func _show_production_smoke() -> void:
+	var building_root := get_parent()
+	if not building_root or building_root.get_node_or_null(PRODUCTION_SMOKE_NAME):
+		return
+	var smoke := BuildingEffectsScript.create_production_smoke(building_root)
+	smoke.position = Vector3(0.0, _get_production_marker_height(building_root) * 0.7, 0.0)
+
+
+func _remove_production_smoke() -> void:
+	var building_root := get_parent()
+	if not building_root:
+		return
+	var smoke := building_root.get_node_or_null(PRODUCTION_SMOKE_NAME)
+	if smoke and is_instance_valid(smoke):
+		smoke.queue_free()
+
+
+func _show_upgrade_burst() -> void:
+	var building_root := get_parent()
+	if not building_root:
+		return
+	BuildingEffectsScript.create_upgrade_burst(building_root)
+
+
+func _play_sound(event_name: String) -> void:
+	if not Engine.get_main_loop() or not Engine.get_main_loop().root.has_node("SoundEffectsManager"):
+		return
+	var sfx: Node = Engine.get_main_loop().root.get_node("SoundEffectsManager")
+	match event_name:
+		"build":
+			if sfx.has_method("play_build"):
+				sfx.call("play_build")
+		"upgrade":
+			if sfx.has_method("play_upgrade"):
+				sfx.call("play_upgrade")
+		_:
+			pass
 
 
 func _set_node_alpha(node: Node, alpha: float) -> void:

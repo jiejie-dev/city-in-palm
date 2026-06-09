@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "basic_mining"
+display_name = "基础采矿"
+description = "解锁基础矿场"
+category = 1
+research_cost = 100
+prerequisites = []
+unlocks_buildings = ["quarry", "iron_mine"]
+effects = {}

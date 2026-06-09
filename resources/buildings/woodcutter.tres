@@ -15,4 +15,14 @@ required_city_level = 1
 max_workers = 4
 maintenance_cost = 10.0
 build_cost = [{"amount": 30, "resource_id": "wood"}, {"amount": 15, "resource_id": "stone"}]
+max_level = 3
 output_resources = [{"amount_per_cycle": 10, "resource_id": "wood"}]
+upgrades = [{
+"level": 2,
+"cost": [{"amount": 50, "resource_id": "wood"}, {"amount": 30, "resource_id": "stone"}],
+"efficiency_bonus": 0.2
+}, {
+"level": 3,
+"cost": [{"amount": 100, "resource_id": "wood"}, {"amount": 60, "resource_id": "stone"}, {"amount": 20, "resource_id": "steel"}],
+"efficiency_bonus": 0.35
+}]

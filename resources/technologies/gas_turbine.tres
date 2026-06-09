@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gas_turbine"
+display_name = "燃气轮机"
+description = "解锁燃气发电厂"
+category = 7
+research_cost = 350
+prerequisites = ["basic_power_grid"]
+unlocks_buildings = ["gas_power_plant"]
+effects = {}

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "traffic_engineering"
+display_name = "交通工程"
+description = "解锁步行街与综合交通枢纽"
+category = 5
+research_cost = 400
+prerequisites = ["rail_transport"]
+unlocks_buildings = ["pedestrian_street", "transport_hub"]
+effects = {}

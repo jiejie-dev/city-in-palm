@@ -183,6 +183,9 @@ func _create_save_data() -> Dictionary:
 		"buildings": [],
 		"grid": {},
 		"production_chains": [],
+		"researched_techs": [],
+		"research_state": {},
+		"market_state": {},
 		"tutorial_objectives": {},
 	}
 
@@ -204,6 +207,13 @@ func _create_save_data() -> Dictionary:
 		for chain in ProductionManager.get_all_active_chains().values():
 			chains.append(chain.to_dict())
 		data["production_chains"] = chains
+
+	if ResearchManager:
+		data["research_state"] = ResearchManager.get_research_save_data()
+		data["researched_techs"] = ResearchManager.researched_techs.duplicate()
+
+	if MarketManager:
+		data["market_state"] = MarketManager.get_market_save_data()
 
 	var tutorial_data := _get_tutorial_objectives_save_data()
 	if not tutorial_data.is_empty():
@@ -250,6 +260,17 @@ func _apply_save_data(save_data: Dictionary) -> void:
 	# 恢复生产链
 	if ProductionManager:
 		ProductionManager.load_from_array(save_data.get("production_chains", []))
+
+	if ResearchManager:
+		if save_data.has("research_state"):
+			ResearchManager.load_from_dict(save_data.get("research_state", {}))
+		elif save_data.has("researched_techs"):
+			ResearchManager.load_from_dict({
+				"researched_techs": save_data.get("researched_techs", []),
+			})
+
+	if MarketManager and save_data.has("market_state"):
+		MarketManager.load_from_dict(save_data.get("market_state", {}))
 
 
 ## 通知场景读档完成

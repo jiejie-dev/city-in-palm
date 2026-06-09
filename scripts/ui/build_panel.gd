@@ -440,11 +440,8 @@ func _get_city_level() -> int:
 
 
 func _get_researched_techs() -> Array:
-	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("GameManager"):
-		var game_manager: Node = Engine.get_main_loop().root.get_node("GameManager")
-		var value = game_manager.get("researched_techs")
-		if value is Array:
-			return value
+	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("ResearchManager"):
+		return ResearchManager.researched_techs.duplicate()
 	return []
 
 

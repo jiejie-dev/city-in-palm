@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "basic_manufacturing"
+display_name = "基础制造"
+description = "解锁木材加工厂"
+category = 2
+research_cost = 150
+prerequisites = []
+unlocks_buildings = ["lumber_mill"]
+effects = {}

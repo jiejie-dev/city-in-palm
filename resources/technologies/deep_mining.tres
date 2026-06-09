@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "deep_mining"
+display_name = "深层采矿"
+description = "提升采矿效率25%，解锁煤矿"
+category = 1
+research_cost = 300
+prerequisites = ["basic_mining"]
+unlocks_buildings = ["coal_mine"]
+effects = {"mining_efficiency": 0.25}

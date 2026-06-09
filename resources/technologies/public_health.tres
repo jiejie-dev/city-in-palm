@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "public_health"
+display_name = "公共卫生"
+description = "解锁公共卫生中心"
+category = 8
+research_cost = 300
+prerequisites = []
+unlocks_buildings = ["public_health_center"]
+effects = {}

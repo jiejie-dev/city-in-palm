@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechnologyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/tech/technology_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "port_engineering"
+display_name = "港口工程"
+description = "解锁港口"
+category = 5
+research_cost = 500
+prerequisites = ["freight_rail"]
+unlocks_buildings = ["harbor"]
+effects = {}

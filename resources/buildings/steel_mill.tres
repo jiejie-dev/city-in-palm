@@ -12,8 +12,19 @@ size = 1
 subcategory = "加工制造"
 build_time = 25.0
 required_city_level = 4
+required_technologies = ["blast_furnace"]
+max_level = 3
 max_workers = 12
 maintenance_cost = 45.0
 build_cost = [{"amount": 100, "resource_id": "stone"}, {"amount": 30, "resource_id": "iron_ore"}]
 input_resources = [{"amount_per_cycle": 8, "resource_id": "iron_ore"}, {"amount_per_cycle": 4, "resource_id": "coal"}, {"amount_per_cycle": 1, "resource_id": "rare_metal"}]
 output_resources = [{"amount_per_cycle": 5, "resource_id": "steel"}, {"amount_per_cycle": 1, "resource_id": "titanium_alloy"}]
+upgrades = [{
+"level": 2,
+"cost": [{"amount": 120, "resource_id": "stone"}, {"amount": 60, "resource_id": "steel"}, {"amount": 40, "resource_id": "coal"}],
+"efficiency_bonus": 0.2
+}, {
+"level": 3,
+"cost": [{"amount": 180, "resource_id": "stone"}, {"amount": 100, "resource_id": "steel"}, {"amount": 60, "resource_id": "coal"}],
+"efficiency_bonus": 0.35
+}]

@@ -12,7 +12,7 @@ const NIGHT_START_HOUR := 18.0
 const NIGHT_END_HOUR := 6.0
 const BASIC_EXTRACTION_SUBCATEGORY := "资源采集"
 const STRICT_SERVICE_SUBCATEGORIES := ["加工制造", "高级制造"]
-const BASIC_EXTRACTION_BUILDING_IDS := ["quarry", "woodcutter", "iron_mine"]
+const BASIC_EXTRACTION_BUILDING_IDS := ["quarry", "woodcutter", "iron_mine", "coal_mine", "copper_mine"]
 const STRICT_SERVICE_BUILDING_IDS := [
 	"lumber_mill",
 	"steel_mill",
@@ -603,11 +603,20 @@ func _calculate_instance_efficiency(
 	config: ProductionChain,
 	service_effect: Dictionary
 ) -> float:
+	var building_config := _get_building_config_for_chain(instance, config)
+	var category_hint := building_config.subcategory if building_config else ""
 	return (
 		_get_base_building_efficiency(instance)
 		* float(service_effect.get("efficiency_multiplier", 1.0))
 		* _get_map_efficiency_multiplier(instance, config)
+		* _get_tech_efficiency_multiplier(category_hint)
 	)
+
+
+func _get_tech_efficiency_multiplier(category_hint: String) -> float:
+	if not Engine.get_main_loop() or not Engine.get_main_loop().root.has_node("ResearchManager"):
+		return 1.0
+	return ResearchManager.get_production_efficiency_multiplier(category_hint)
 
 
 func _get_river_proximity_strength(instance: ProductionChainInstance, config: ProductionChain) -> float:

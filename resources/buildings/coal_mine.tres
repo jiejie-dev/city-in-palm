@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "coal_mine"
+building_name = "煤矿场"
+description = "开采煤炭，支撑火力发电与钢铁生产"
+category = 4
+size = 1
+subcategory = "资源采集"
+build_time = 14.0
+required_city_level = 3
+required_technologies = ["deep_mining"]
+max_workers = 6
+maintenance_cost = 22.0
+max_level = 3
+build_cost = [{"amount": 60, "resource_id": "wood"}, {"amount": 50, "resource_id": "stone"}, {"amount": 20, "resource_id": "iron_ore"}]
+output_resources = [{"amount_per_cycle": 8, "resource_id": "coal"}]
+upgrades = [{
+"level": 2,
+"cost": [{"amount": 80, "resource_id": "wood"}, {"amount": 60, "resource_id": "stone"}],
+"efficiency_bonus": 0.2
+}, {
+"level": 3,
+"cost": [{"amount": 120, "resource_id": "wood"}, {"amount": 80, "resource_id": "stone"}, {"amount": 30, "resource_id": "steel"}],
+"efficiency_bonus": 0.35
+}]
