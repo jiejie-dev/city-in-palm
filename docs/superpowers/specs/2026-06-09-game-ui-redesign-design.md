@@ -12,7 +12,10 @@
 |----|------|
 | 实现路径 | **主题先行（方案 A）**：先建 Theme + 组件库，再逐屏替换 |
 | 视觉方向 | **深色半透明玻璃 HUD**（借鉴城市建造类信息层级，不复制美术） |
-| 技术约束 | Godot 4.6、GL Compatibility；不用复杂 blur shader，用半透明 StyleBoxFlat |
+| HUD / 侧栏 | Godot 4.6、GL Compatibility；顶栏/底栏/右侧面板用半透明 `StyleBoxFlat`，**不做**实时模糊 |
+| 模态框遮罩 | **居中模态 + 毛玻璃模糊遮罩**：对话框外区域使用 frosted glass blur；对话框本体仍为玻璃面板 |
+| 系统菜单形态 | **保持居中模态框**，**不**改为侧边抽屉；与市场/设置/里程碑等同框架 |
+| 模态动效 | 打开/关闭整体 **淡入淡出**（遮罩 + 面板同步，约 200–250ms） |
 | 布局约束 | 保留 `tests/test_ui_panel_layout.gd` 全部断言（锚点、宽度、右侧面板堆叠） |
 
 ## 目标
@@ -145,7 +148,24 @@ scripts/ui/
 
 ### 模态面板（Phase UI-2/3）
 
-市场、科技、里程碑、设置、存档统一 `ui_modal_frame.tscn` 框架；本轮仅确保 Theme 全局生效。
+市场、科技、里程碑、设置、存档、**系统菜单**统一 `ui_modal_frame.tscn`（或继承其行为的模态组件）：
+
+| 元素 | 规格 |
+|------|------|
+| 布局 | 全屏根节点 + 居中 `ModalPanel`（宽 ~320px，系统菜单；宽 ~840px，市场/科技等） |
+| 遮罩 `Backdrop` | 覆盖视口；**毛玻璃模糊** + 深色半透明叠层（建议 `Color(0.02,0.03,0.05,0.45)` 叠在模糊之上） |
+| 面板本体 | `UIPanelStyles` 玻璃面板；无 blur（仅遮罩区模糊） |
+| 打开 | `open_modal()`：`Backdrop` 与 `ModalPanel` 同时 `fade_in`（modulate.a 0→1） |
+| 关闭 | `close_modal()`：先 `fade_out` 再 `visible = false`；点击遮罩 / 关闭按钮 / Esc 行为不变 |
+| 系统菜单 | 迁移自 HUD 内嵌 `SystemMenuPanel` → 全屏模态实例；暂停游戏逻辑不变 |
+
+**遮罩模糊实现（GL Compatibility）：**
+
+- `Backdrop` 下挂 `BackBufferCopy`（`COPY_MODE_VIEWPORT` 或 rect 覆盖）+ `ColorRect` + `ShaderMaterial`（简易高斯/盒式模糊 + 亮度压暗）
+- 模糊强度适中（radius 约 4–8px 等效），保证中端机可接受；模糊失败时回退为当前纯色半透明遮罩
+- 仅模态打开时启用 `BackBufferCopy`，关闭时停用以控性能
+
+**明确不做：** 系统菜单侧边抽屉、从底栏菜单按钮横向滑出的 Drawer 交互。
 
 ## 交互与反馈
 
@@ -160,9 +180,10 @@ scripts/ui/
 ### 动画
 
 - 快：150ms（hover）
-- 常：250ms（面板开关）
+- 常：250ms（面板开关、**模态淡入淡出**）
 - 慢：350ms（主菜单入场）
 - 禁止超过 400ms 的阻塞动画
+- 模态：**遮罩与面板同进同出**（`UIAnimations.fade_in` / `fade_out`），建造面板仍可用 `slide_up` 与模态区分
 
 ### 快捷键（Phase UI-3 完善）
 
@@ -175,7 +196,7 @@ scripts/ui/
 1. **Theme 注入**：`game_scene.gd` 或根节点 `_ready()` 设置 `get_tree().root.theme`
 2. **不改事件流**：`hud.gd`、`build_panel.gd` 仅改展示层与组件实例化
 3. **保留 `_bind_nodes()`**：兼容运行时节点查找与测试
-4. **GL Compatibility**：半透明 StyleBoxFlat，无 blur shader
+4. **GL Compatibility**：HUD 用半透明 StyleBoxFlat；**仅模态遮罩**允许轻量 blur shader + `BackBufferCopy`
 
 ## 分阶段交付
 
@@ -183,8 +204,8 @@ scripts/ui/
 |------|------|------|
 | UI-0 | Theme + 6 组件 + 图标 MVP | 主菜单一块区域应用新 Theme |
 | UI-1 | HUD 顶底栏、建造卡片、Toast、放置提示 | 教程建造全程无「调试面板」感 |
-| UI-2 | 目标/详情/系统菜单/ModalFrame | 右侧面板换肤，布局测试全绿 |
-| UI-3 | 市场/科技/里程碑、动效、音效 | 次要面板统一 |
+| UI-2 | 目标/详情/ModalFrame | 右侧面板换肤，布局测试全绿 |
+| UI-3 | 市场/科技/里程碑、系统菜单模态、毛玻璃遮罩、淡入淡出、Banner、音效 | 次要面板与系统菜单视觉统一 |
 | UI-4 | 移动端断点、安全区 | 手机可玩 |
 
 本轮实施计划覆盖 **UI-0 + UI-1**。

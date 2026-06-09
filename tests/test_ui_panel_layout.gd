@@ -8,6 +8,8 @@ const BUILD_PANEL_SCRIPT_PATH := "res://scripts/ui/build_panel.gd"
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
 const SAVE_SLOTS_SCENE_PATH := "res://scenes/ui/save_slots_panel.tscn"
 const SETTINGS_PANEL_SCENE_PATH := "res://scenes/ui/settings_panel.tscn"
+const GAME_SCENE_PATH := "res://scenes/game_scene.tscn"
+const SYSTEM_MENU_SCENE_PATH := "res://scenes/ui/system_menu_panel.tscn"
 
 
 func suite_name() -> String:
@@ -501,16 +503,22 @@ func test_hud_mounts_save_slots_panel_for_saving() -> void:
 func test_hud_return_main_menu_requires_confirmation() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
-	var confirm_dialog := hud.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog
+	var system_menu_scene: PackedScene = load(SYSTEM_MENU_SCENE_PATH)
+	var system_menu := system_menu_scene.instantiate()
+	var confirm_dialog := system_menu.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog
+	var system_menu_script := FileAccess.get_file_as_string("res://scripts/ui/system_menu_panel.gd")
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
+	assert_true(hud.get_node_or_null("%ReturnMainMenuConfirmDialog") == null, "确认弹窗应迁出 HUD")
 	assert_true(confirm_dialog != null, "返回主菜单前需要确认弹窗")
-	assert_true(hud_script.contains("_show_return_main_menu_confirmation"), "返回主菜单按钮应先打开确认弹窗")
-	assert_true(hud_script.contains("return_main_menu_confirm_dialog.confirmed.connect(_return_to_main_menu)"), "确认后才应真正返回主菜单")
-	assert_true(hud_script.contains("popup_centered"), "确认弹窗应以弹窗形式展示给玩家")
-	assert_true(hud_script.contains("change_scene_to_file(\"res://scenes/main_menu.tscn\")"), "确认后仍应切换到主菜单场景")
+	assert_true(system_menu_script.contains("_on_return_main_menu_pressed"), "返回主菜单按钮应先打开确认弹窗")
+	assert_true(system_menu_script.contains("return_main_menu_confirm_dialog.confirmed.connect(_on_return_confirmed)"), "确认后才应真正返回主菜单")
+	assert_true(system_menu_script.contains("popup_centered"), "确认弹窗应以弹窗形式展示给玩家")
+	assert_true(system_menu_script.contains("change_scene_to_file(\"res://scenes/main_menu.tscn\")"), "确认后仍应切换到主菜单场景")
+	assert_true(hud_script.contains("open_system_menu"), "HUD 应通过系统菜单模态提供返回主菜单入口")
 
 	hud.free()
+	system_menu.free()
 
 
 func test_hud_shows_building_placement_hint() -> void:
@@ -565,21 +573,25 @@ func test_hud_placement_hint_mentions_recommended_tile() -> void:
 	hud.free()
 
 
-func test_hud_exposes_system_menu_controls() -> void:
+func test_game_scene_exposes_system_menu_modal() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
-	var system_menu := hud.get_node_or_null("%SystemMenuPanel") as Control
+	var system_menu := hud.get_node_or_null("SystemMenuPanel") as Control
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	var system_menu_script := FileAccess.get_file_as_string("res://scripts/ui/system_menu_panel.gd")
 
-	assert_true(system_menu != null, "HUD 需要系统菜单面板")
+	assert_true(system_menu != null, "HUD 需要挂载系统菜单模态")
+	assert_true(system_menu.has_method("open_modal"), "系统菜单应继承模态框能力")
+	assert_true(system_menu.get_node_or_null("Backdrop/BackBufferCopy") != null, "系统菜单遮罩应有 BackBufferCopy")
 	assert_true(system_menu.get_node_or_null("%ResumeButton") != null, "系统菜单需要继续游戏按钮")
 	assert_true(system_menu.get_node_or_null("%MenuSaveButton") != null, "系统菜单需要保存入口")
 	assert_true(system_menu.get_node_or_null("%MenuLoadButton") != null, "系统菜单需要读取入口")
 	assert_true(system_menu.get_node_or_null("%ReturnMainMenuButton") != null, "系统菜单需要返回主菜单入口")
-	assert_true(system_menu.get_node_or_null("%SettingsButton") != null, "系统菜单需要可用设置入口")
-	assert_true(hud_script.contains("GameEvents.GAME_STATE_CHANGED"), "HUD 应根据游戏状态显示/隐藏系统菜单")
-	assert_true(hud_script.contains("change_scene_to_file(\"res://scenes/main_menu.tscn\")"), "返回主菜单应切换到主菜单场景")
-	assert_true(hud_script.contains("open_settings_panel"), "系统菜单设置按钮应打开设置面板")
+	assert_true(system_menu.get_node_or_null("%MenuSettingsButton") != null, "系统菜单需要可用设置入口")
+	assert_true(hud_script.contains("_get_system_menu"), "HUD 应通过子节点打开系统菜单")
+	assert_true(hud_script.contains("open_save_slots_from_menu"), "HUD 应为系统菜单提供存档入口")
+	assert_true(system_menu_script.contains("change_scene_to_file(\"res://scenes/main_menu.tscn\")"), "返回主菜单应切换到主菜单场景")
+	assert_true(system_menu_script.contains("open_settings_panel"), "系统菜单设置按钮应打开设置面板")
 
 	hud.free()
 

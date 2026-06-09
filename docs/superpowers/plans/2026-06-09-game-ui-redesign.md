@@ -638,13 +638,106 @@ git commit -m "feat(ui): add placement hint bar and panel slide animations"
 
 ---
 
-## Phase UI-2/3/4（后续计划，本轮不实施）
+## Phase UI-2/3/4（后续计划）
 
-| 阶段 | 关键任务 |
-|------|----------|
-| UI-2 | `ui_modal_frame`、ObjectivesPanel 卡片化、BuildingInfoPanel 换肤、系统菜单抽屉 |
-| UI-3 | 市场/科技/里程碑面板、Banner 停产警告、UI 音效、快捷键 |
-| UI-4 | `UIAdapter` 断点、安全区、移动端底栏折叠 |
+> **规格更新（2026-06-10）：** 系统菜单**不**做侧边抽屉，改为与市场/设置一致的**居中模态框**；遮罩区使用**毛玻璃模糊**，打开/关闭使用**淡入淡出**。详见 `docs/superpowers/specs/2026-06-09-game-ui-redesign-design.md` § 模态面板。
+
+### 阶段总览
+
+| 阶段 | 关键任务 | 状态 |
+|------|----------|------|
+| UI-2 | `ui_modal_frame`、ObjectivesPanel 卡片化、BuildingInfoPanel 换肤 | ✅ 已完成 |
+| UI-3 | 市场/科技/里程碑模态统一、停产 Banner、HUD 音效、Esc 关闭、顶栏图标化、主菜单入场动画 | ✅ 大部分已完成 |
+| UI-3 余 | **模态毛玻璃遮罩**、**模态淡入淡出**、**系统菜单迁入 UIModalFrame** | ✅ 已完成 |
+| UI-4 | `UIAdapter` 断点、安全区、移动端底栏折叠 | ⏳ 待实施 |
+
+---
+
+### Task 8: 模态毛玻璃遮罩 + 淡入淡出（UIModalFrame 增强）
+
+**Files:**
+- Create: `assets/shaders/modal_backdrop_blur.gdshader`（或等效轻量模糊）
+- Modify: `scripts/ui/ui_modal_frame.gd` — 遮罩模糊、双向 fade
+- Modify: `scripts/ui/ui_animations.gd` — 补充 `fade_out()`
+- Modify: `scenes/ui/market_panel.tscn`、`tech_tree_panel.tscn`、`settings_panel.tscn`、`milestone_panel.tscn` — `Backdrop` 节点结构
+- Test: `tests/test_ui_modal_frame.gd` — 打开/关闭不破坏布局断言
+
+- [x] **Step 1: 遮罩模糊 shader**
+
+`Backdrop` 子结构建议：
+
+```
+Backdrop (Control, full rect)
+├── BackBufferCopy (COPY_MODE_VIEWPORT)
+└── BlurRect (ColorRect + modal_backdrop_blur.gdshader)
+    └── 叠色 ColorRect（可选，压暗 rgba(2,3,5,0.45)）
+```
+
+模糊失败时回退：仅纯色半透明 `ColorRect`（与当前行为一致）。
+
+- [x] **Step 2: UIModalFrame 淡入淡出**
+
+```gdscript
+func open_modal() -> void:
+    visible = true
+    var backdrop := get_node_or_null("Backdrop")
+    var panel := _get_modal_panel()
+    if backdrop:
+        UIAnimations.fade_in(backdrop, 0.22)
+    if panel:
+        UIAnimations.fade_in(panel, 0.22)
+
+func close_modal() -> void:
+    # await fade_out 完成后再 visible = false
+    ...
+```
+
+关闭时遮罩与面板**同步**淡出，时长 200–250ms。
+
+- [x] **Step 3: 运行 `test_ui_modal_frame` + `test_ui_panel_layout`**
+
+Expected: PASS ✅（2026-06-09 验证通过）
+
+---
+
+### Task 9: 系统菜单模态化（非抽屉）
+
+**Files:**
+- Create: `scenes/ui/system_menu_panel.tscn`（继承 `UIModalFrame` 结构）
+- Create: `scripts/ui/system_menu_panel.gd`
+- Modify: `scenes/ui/hud.tscn` — 移除内嵌居中 `SystemMenuPanel`
+- Modify: `scripts/ui/hud.gd` — `open_system_menu()` 改为打开模态场景实例
+- Modify: `scenes/game_scene.tscn` — 挂载 `SystemMenuPanel` 与 Market/Tech 同级
+
+**约束：**
+
+- **保持居中模态**，不从屏幕边缘滑入（非 Drawer）
+- 打开时：暂停游戏（现有逻辑）+ 毛玻璃遮罩淡入 + 菜单面板淡入
+- 关闭时：淡出后 `resume_game()`（Esc / 继续 / 点遮罩）
+- 按钮列表不变：继续、保存、读取、设置、返回主菜单
+- 保留 `tests/test_ui_panel_layout.gd` 对 `SystemMenuPanel` 节点路径的断言——迁移后更新为 `game_scene` 子节点路径
+
+- [x] **Step 1: 从 `hud.tscn` 抽取系统菜单为独立模态场景**
+
+- [x] **Step 2: 接入 Task 8 的 blur + fade**
+
+- [x] **Step 3: 更新布局测试中的节点查找路径**
+
+- [ ] **Step 4: Commit**
+
+```bash
+git commit -m "feat(ui): migrate system menu to blurred modal with fade transitions"
+```
+
+---
+
+### Task 10: UI-4 移动端（后续）
+
+| 项 | 说明 |
+|----|------|
+| `UIAdapter` | 断点检测、底栏折叠 |
+| 安全区 | iOS/Android notch inset |
+| 模态宽度 | 小屏下系统菜单模态改为近全宽（仍居中，非抽屉） |
 
 ---
 

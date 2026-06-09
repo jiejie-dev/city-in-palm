@@ -5,7 +5,15 @@ extends RefCounted
 static func fade_in(node: CanvasItem, duration: float = 0.25) -> Tween:
 	node.modulate.a = 0.0
 	var tween := node.create_tween()
+	tween.set_ignore_time_scale(true)
 	tween.tween_property(node, "modulate:a", 1.0, duration)
+	return tween
+
+
+static func fade_out(node: CanvasItem, duration: float = 0.22) -> Tween:
+	var tween := node.create_tween()
+	tween.set_ignore_time_scale(true)
+	tween.tween_property(node, "modulate:a", 0.0, duration)
 	return tween
 
 

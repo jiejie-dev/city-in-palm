@@ -558,7 +558,7 @@ func _hud_system_menu_can_pause_and_resume(hud: Node) -> bool:
 	if int(_game_manager.get("current_state")) != Constants.GameState.PAUSED:
 		return false
 
-	var resume_button := hud.get_node_or_null("%ResumeButton") as Button
+	var resume_button := system_menu.get_node_or_null("%ResumeButton") as Button
 	if not resume_button:
 		return false
 	resume_button.pressed.emit()
@@ -574,15 +574,15 @@ func _hud_return_main_menu_requires_confirmation(hud: Node) -> bool:
 	if not is_instance_valid(hud) or not hud.has_method("open_system_menu"):
 		return false
 
-	var game_scene := hud.get_parent()
 	hud.call("open_system_menu")
 	await process_frame
 	if not is_instance_valid(hud):
 		return false
 
+	var game_scene := hud.get_parent()
 	var system_menu := hud.get_node_or_null("SystemMenuPanel")
-	var return_button := hud.get_node_or_null("%ReturnMainMenuButton") as Button
-	var confirm_dialog := hud.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog
+	var return_button := system_menu.get_node_or_null("%ReturnMainMenuButton") as Button if system_menu else null
+	var confirm_dialog := system_menu.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog if system_menu else null
 	if not system_menu or not return_button or not confirm_dialog:
 		return false
 
