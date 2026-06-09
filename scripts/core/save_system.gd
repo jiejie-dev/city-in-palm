@@ -244,7 +244,9 @@ func _apply_save_data(save_data: Dictionary) -> void:
 	# 恢复游戏时间
 	GameManager.game_time = save_data.get("game_time", 0.0)
 	GameManager.city_name = save_data.get("city_name", "")
-	GameManager.city_level = save_data.get("city_level", 1)
+	GameManager.city_level = CityLevelManager.migrate_legacy_city_level(
+		int(save_data.get("city_level", 1))
+	)
 	GameManager.population = save_data.get("population", 0)
 	GameManager.max_population = save_data.get("max_population", 0)
 	GameManager._last_maintenance_day = save_data.get("last_maintenance_day", -1)

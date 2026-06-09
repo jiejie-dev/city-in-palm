@@ -35,7 +35,7 @@ func _run() -> void:
 		await process_frame
 
 	var xp_after: int = int(city_level_manager.get("development_xp"))
-	_check(xp_after > 0, "土路完工后发展度应大于 0 (got %d)" % xp_after)
+	_check(xp_after >= 160, "土路完工后发展度应至少 160 (got %d)" % xp_after)
 
 	_finish()
 

@@ -193,17 +193,17 @@ func _select_category_tab(category: int) -> void:
 func get_category_definitions() -> Array:
 	return [
 		{"name": "道路", "category": Constants.BuildingCategory.ROAD, "min_city_level": 1},
-		{"name": "交通", "category": Constants.BuildingCategory.TRANSPORTATION, "min_city_level": 3},
+		{"name": "交通", "category": Constants.BuildingCategory.TRANSPORTATION, "min_city_level": 5},
 		{"name": "住宅", "category": Constants.BuildingCategory.RESIDENTIAL, "min_city_level": 1},
 		{"name": "商业", "category": Constants.BuildingCategory.COMMERCIAL, "min_city_level": 1},
 		{"name": "工业", "category": Constants.BuildingCategory.INDUSTRIAL, "min_city_level": 1},
 		{"name": "农业", "category": Constants.BuildingCategory.AGRICULTURE, "min_city_level": 1},
-		{"name": "医疗", "category": Constants.BuildingCategory.HEALTHCARE, "min_city_level": 2},
-		{"name": "教育", "category": Constants.BuildingCategory.EDUCATION, "min_city_level": 2},
-		{"name": "市政", "category": Constants.BuildingCategory.CIVIC, "min_city_level": 2},
+		{"name": "医疗", "category": Constants.BuildingCategory.HEALTHCARE, "min_city_level": 3},
+		{"name": "教育", "category": Constants.BuildingCategory.EDUCATION, "min_city_level": 3},
+		{"name": "市政", "category": Constants.BuildingCategory.CIVIC, "min_city_level": 3},
 		{"name": "水利", "category": Constants.BuildingCategory.WATER, "min_city_level": 1},
-		{"name": "电力", "category": Constants.BuildingCategory.POWER, "min_city_level": 2},
-		{"name": "物流", "category": Constants.BuildingCategory.LOGISTICS, "min_city_level": 2},
+		{"name": "电力", "category": Constants.BuildingCategory.POWER, "min_city_level": 3},
+		{"name": "物流", "category": Constants.BuildingCategory.LOGISTICS, "min_city_level": 3},
 		{"name": "公园", "category": Constants.BuildingCategory.PARKS, "min_city_level": 1},
 		{"name": "特殊", "category": Constants.BuildingCategory.SPECIAL, "min_city_level": 1},
 	]

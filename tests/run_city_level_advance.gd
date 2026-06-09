@@ -14,17 +14,17 @@ func _run() -> void:
 	var game_manager: Node = root.get_node_or_null("GameManager")
 
 	game_manager.set("city_level", 1)
-	game_manager.set("population", 100)
-	city_level_manager.set("development_xp", 266)
+	game_manager.set("population", 500)
+	city_level_manager.set("development_xp", 900)
 
-	var evaluation: Dictionary = city_level_manager.call("evaluate_level", 2)
-	_check(evaluation.get("can_upgrade", false), "Lv.2 条件应满足")
+	var evaluation2: Dictionary = city_level_manager.call("evaluate_level", 2)
+	_check(evaluation2.get("can_upgrade", false), "Lv.2 条件应满足")
 
 	var evaluation3: Dictionary = city_level_manager.call("evaluate_level", 3)
 	_check(evaluation3.get("can_upgrade", false), "Lv.3 条件应满足")
 
 	var evaluation4: Dictionary = city_level_manager.call("evaluate_level", 4)
-	_check(not evaluation4.get("can_upgrade", false), "Lv.4 发展度不足时不应晋升")
+	_check(not evaluation4.get("can_upgrade", false), "Lv.4 人口/发展度不足时不应晋升")
 
 	city_level_manager.call("sync_and_try_advance")
 	_check(int(game_manager.get("city_level")) == 3, "应晋升至 Lv.3 (got %d)" % int(game_manager.get("city_level")))

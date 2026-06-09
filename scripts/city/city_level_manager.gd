@@ -1,9 +1,30 @@
 extends Node
-## 城市里程碑管理器 — 参考 CS1 人口门槛 + CS2 发展度（XP）双轨解锁
+## 城市里程碑管理器 — CS1 人口门槛 + CS2 发展度（XP）双轨，20 级里程碑
 
-const MAX_CITY_LEVEL := 12
+const MAX_CITY_LEVEL := 20
 
-## 里程碑定义：人口门槛参考天际线1量级缩放，发展度参考天际线2主动/被动积累
+## 旧 12 级原型 → 新 20 级映射（存档与建筑门槛迁移）
+const LEGACY_CITY_LEVEL_MAP: Dictionary = {
+	1: 1,
+	2: 3,
+	3: 5,
+	4: 7,
+	5: 9,
+	6: 11,
+	7: 13,
+	8: 15,
+	9: 17,
+	10: 18,
+	11: 19,
+	12: 20,
+}
+
+const DEVELOPMENT_XP_BUILDING_SCALE := 20
+const POPULATION_GROWTH_XP_MULTIPLIER := 20
+const BUILD_COST_XP_DIVISOR := 4
+const LEGACY_DEVELOPMENT_XP_THRESHOLD := 50_000
+const LEGACY_DEVELOPMENT_XP_SCALE := 300
+
 const MILESTONES: Array[Dictionary] = [
 	{
 		"level": 1,
@@ -18,100 +39,172 @@ const MILESTONES: Array[Dictionary] = [
 		"level": 2,
 		"name": "小村庄",
 		"tier": "村庄",
-		"min_population": 30,
-		"min_development_xp": 80,
-		"reward_gold": 200,
-		"unlock_summary": "铁矿场、污水排放、诊所、小学、仓库",
+		"min_population": 200,
+		"min_development_xp": 400,
+		"reward_gold": 5000,
+		"unlock_summary": "诊所、小学、污水排放、铁矿",
 	},
 	{
 		"level": 3,
 		"name": "村庄",
 		"tier": "村庄",
-		"min_population": 60,
-		"min_development_xp": 180,
-		"reward_gold": 350,
-		"unlock_summary": "警察消防、风力发电、木材加工、公交站",
+		"min_population": 500,
+		"min_development_xp": 900,
+		"reward_gold": 10000,
+		"unlock_summary": "警察消防、仓库、木材加工",
 	},
 	{
 		"level": 4,
-		"name": "集镇",
-		"tier": "小镇",
-		"min_population": 100,
-		"min_development_xp": 320,
-		"reward_gold": 500,
-		"unlock_summary": "研究所、钢铁厂、燃气发电、净水厂",
+		"name": "大村庄",
+		"tier": "村庄",
+		"min_population": 1000,
+		"min_development_xp": 1600,
+		"reward_gold": 15000,
+		"unlock_summary": "风力发电、公交站、牧场渔场",
 	},
 	{
 		"level": 5,
 		"name": "小镇",
 		"tier": "小镇",
-		"min_population": 150,
-		"min_development_xp": 500,
-		"reward_gold": 700,
-		"unlock_summary": "客运铁路、太阳能、家具厂、物流中心",
+		"min_population": 2000,
+		"min_development_xp": 2800,
+		"reward_gold": 25000,
+		"unlock_summary": "燃气发电、净水厂、食品市场",
 	},
 	{
 		"level": 6,
-		"name": "繁荣小镇",
+		"name": "兴起小镇",
 		"tier": "小镇",
-		"min_population": 220,
-		"min_development_xp": 750,
-		"reward_gold": 1000,
-		"unlock_summary": "医院、六车道道路、货运铁路、蓄电池站",
+		"min_population": 3500,
+		"min_development_xp": 4500,
+		"reward_gold": 35000,
+		"unlock_summary": "研究所、钢铁厂、石板路",
 	},
 	{
 		"level": 7,
-		"name": "小城市",
-		"tier": "城市",
-		"min_population": 300,
-		"min_development_xp": 1050,
-		"reward_gold": 1400,
-		"unlock_summary": "港口、地热发电、交易中心、体育馆",
+		"name": "繁忙小镇",
+		"tier": "小镇",
+		"min_population": 5500,
+		"min_development_xp": 7000,
+		"reward_gold": 50000,
+		"unlock_summary": "警察局、消防局、客运铁路",
 	},
 	{
 		"level": 8,
-		"name": "城市",
-		"tier": "城市",
-		"min_population": 400,
-		"min_development_xp": 1400,
-		"reward_gold": 1800,
-		"unlock_summary": "大学、机场、汽车厂、高级污水厂",
+		"name": "大镇",
+		"tier": "小镇",
+		"min_population": 8000,
+		"min_development_xp": 10500,
+		"reward_gold": 70000,
+		"unlock_summary": "医院前置、六车道、物流中心",
 	},
 	{
 		"level": 9,
-		"name": "大城市",
-		"tier": "城市",
-		"min_population": 520,
-		"min_development_xp": 1850,
-		"reward_gold": 2300,
-		"unlock_summary": "芯片厂、核能前置科技建筑、地下电缆",
+		"name": "繁荣小镇",
+		"tier": "小镇",
+		"min_population": 12000,
+		"min_development_xp": 15000,
+		"reward_gold": 90000,
+		"unlock_summary": "太阳能、家具厂、中学",
 	},
 	{
 		"level": 10,
-		"name": "都会",
-		"tier": "大都会",
-		"min_population": 660,
-		"min_development_xp": 2400,
-		"reward_gold": 3000,
-		"unlock_summary": "核电站、全球交易所、快速路",
+		"name": "小城市",
+		"tier": "城市",
+		"min_population": 18000,
+		"min_development_xp": 22000,
+		"reward_gold": 120000,
+		"unlock_summary": "公寓楼、化工厂、港口前置",
 	},
 	{
 		"level": 11,
-		"name": "大都市",
-		"tier": "大都会",
-		"min_population": 820,
-		"min_development_xp": 3100,
-		"reward_gold": 3800,
-		"unlock_summary": "纪念建筑、高级市政与物流网络",
+		"name": "城市",
+		"tier": "城市",
+		"min_population": 26000,
+		"min_development_xp": 32000,
+		"reward_gold": 160000,
+		"unlock_summary": "大学前置、机场前置、汽车厂",
 	},
 	{
 		"level": 12,
-		"name": "超级都会",
+		"name": "大城市",
+		"tier": "城市",
+		"min_population": 38000,
+		"min_development_xp": 48000,
+		"reward_gold": 220000,
+		"unlock_summary": "芯片厂、地热、货运铁路",
+	},
+	{
+		"level": 13,
+		"name": "特大城",
+		"tier": "城市",
+		"min_population": 55000,
+		"min_development_xp": 70000,
+		"reward_gold": 300000,
+		"unlock_summary": "高级污水、地下电缆、体育馆",
+	},
+	{
+		"level": 14,
+		"name": "巨大城市",
+		"tier": "城市",
+		"min_population": 80000,
+		"min_development_xp": 105000,
+		"reward_gold": 400000,
+		"unlock_summary": "核电站前置、全球交易所前置",
+	},
+	{
+		"level": 15,
+		"name": "都会",
 		"tier": "大都会",
-		"min_population": 1000,
-		"min_development_xp": 4000,
-		"reward_gold": 5000,
-		"unlock_summary": "飞机制造厂与顶级地标建筑",
+		"min_population": 120000,
+		"min_development_xp": 160000,
+		"reward_gold": 550000,
+		"unlock_summary": "快速路、地标建筑、高密度商业",
+	},
+	{
+		"level": 16,
+		"name": "繁荣都会",
+		"tier": "大都会",
+		"min_population": 180000,
+		"min_development_xp": 240000,
+		"reward_gold": 750000,
+		"unlock_summary": "综合枢纽、高级市政",
+	},
+	{
+		"level": 17,
+		"name": "兴盛都会",
+		"tier": "大都会",
+		"min_population": 270000,
+		"min_development_xp": 360000,
+		"reward_gold": 1000000,
+		"unlock_summary": "飞机制造前置、纪念建筑",
+	},
+	{
+		"level": 18,
+		"name": "广袤都会",
+		"tier": "大都会",
+		"min_population": 400000,
+		"min_development_xp": 520000,
+		"reward_gold": 1300000,
+		"unlock_summary": "超大规模物流、政策槽位扩展",
+	},
+	{
+		"level": 19,
+		"name": "巨型都会",
+		"tier": "大都会",
+		"min_population": 600000,
+		"min_development_xp": 800000,
+		"reward_gold": 1800000,
+		"unlock_summary": "顶级地标、跨区贸易加成",
+	},
+	{
+		"level": 20,
+		"name": "超级都市",
+		"tier": "超级都市",
+		"min_population": 1000000,
+		"min_development_xp": 1200000,
+		"reward_gold": 2500000,
+		"unlock_summary": "终局内容：巨型都市圈、最高级生产链",
 	},
 ]
 
@@ -155,6 +248,28 @@ func _on_game_started(_data = null) -> void:
 
 func reset() -> void:
 	development_xp = 0
+
+
+static func migrate_legacy_city_level(level: int) -> int:
+	if level <= 0:
+		return 1
+	if level > MAX_CITY_LEVEL:
+		return MAX_CITY_LEVEL
+	if LEGACY_CITY_LEVEL_MAP.has(level):
+		return int(LEGACY_CITY_LEVEL_MAP[level])
+	return level
+
+
+static func migrate_legacy_building_level(level: int) -> int:
+	return migrate_legacy_city_level(level)
+
+
+static func migrate_legacy_development_xp(xp: int) -> int:
+	if xp <= 0:
+		return 0
+	if xp >= LEGACY_DEVELOPMENT_XP_THRESHOLD:
+		return xp
+	return xp * LEGACY_DEVELOPMENT_XP_SCALE
 
 
 func get_milestone(level: int) -> Dictionary:
@@ -325,7 +440,7 @@ func add_development_xp(amount: int, reason: String = "") -> void:
 func on_population_grew(growth_amount: int) -> void:
 	if growth_amount <= 0:
 		return
-	add_development_xp(growth_amount * 2, "population_growth")
+	add_development_xp(growth_amount * POPULATION_GROWTH_XP_MULTIPLIER, "population_growth")
 
 
 func on_daily_passive_tick() -> void:
@@ -360,10 +475,9 @@ func get_save_data() -> Dictionary:
 
 
 func load_from_dict(data: Dictionary) -> void:
-	development_xp = int(data.get("development_xp", 0))
+	development_xp = migrate_legacy_development_xp(int(data.get("development_xp", 0)))
 
 
-## 旧存档无发展度字段时，根据已建成建筑估算发展度
 func recalculate_from_existing_city() -> void:
 	development_xp = 0
 	for building in BuildingManager.get_all_buildings().values():
@@ -404,7 +518,7 @@ func _get_building_completion_xp(config: BuildingData) -> int:
 	var cost_bonus := 0
 	for cost in config.build_cost:
 		cost_bonus += int(cost.get("amount", 0))
-	return base + int(cost_bonus / 20)
+	return base * DEVELOPMENT_XP_BUILDING_SCALE + int(cost_bonus / BUILD_COST_XP_DIVISOR)
 
 
 func _grant_milestone_reward(evaluation: Dictionary) -> void:

@@ -62,7 +62,7 @@ size_flags_vertical = 3
 [node name="MilestoneScroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/Content"]
 layout_mode = 2
 size_flags_vertical = 3
-custom_minimum_size = Vector2(0, 420)
+custom_minimum_size = Vector2(0, 480)
 
 [node name="MilestoneList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Content/MilestoneScroll"]
 unique_name_in_owner = true

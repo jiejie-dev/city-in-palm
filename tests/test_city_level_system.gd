@@ -35,10 +35,16 @@ func test_development_xp_from_building_category() -> void:
 	var previous_xp := CityLevelManager.development_xp
 	CityLevelManager.development_xp = 0
 
-	var road_xp: int = int(CityLevelManager.XP_BY_CATEGORY.get(Constants.BuildingCategory.ROAD, 0))
-	assert_true(road_xp > 0, "道路分类应有发展度奖励")
+	var road_base: int = int(CityLevelManager.XP_BY_CATEGORY.get(Constants.BuildingCategory.ROAD, 0))
+	var road_xp: int = road_base * CityLevelManager.DEVELOPMENT_XP_BUILDING_SCALE
+	assert_true(road_xp >= 160, "道路完工发展度应随 20 级标尺放大")
 
 	CityLevelManager.add_development_xp(road_xp)
 	assert_eq(CityLevelManager.development_xp, road_xp, "发展度应正确累加")
 
 	CityLevelManager.development_xp = previous_xp
+
+
+func test_legacy_city_level_migration() -> void:
+	assert_eq(CityLevelManager.migrate_legacy_city_level(12), 20, "旧12级应映射到新20级")
+	assert_eq(CityLevelManager.migrate_legacy_city_level(2), 3, "旧2级应映射到新3级")
