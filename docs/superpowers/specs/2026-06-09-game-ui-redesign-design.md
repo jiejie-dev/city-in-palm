@@ -15,7 +15,7 @@
 | HUD / 侧栏 | Godot 4.6、GL Compatibility；顶栏/底栏/右侧面板用半透明 `StyleBoxFlat`，**不做**实时模糊 |
 | 模态框遮罩 | **居中模态 + 毛玻璃模糊遮罩**：对话框外区域使用 frosted glass blur；对话框本体仍为玻璃面板 |
 | 系统菜单形态 | **保持居中模态框**，**不**改为侧边抽屉；与市场/设置/里程碑等同框架 |
-| 模态动效 | 打开/关闭整体 **淡入淡出**（遮罩 + 面板同步，约 200–250ms） |
+| 模态动效 | 打开/关闭整体 **淡入淡出**（遮罩 + 面板同步，约 200–250ms）；Tween 须 `set_ignore_time_scale(true)`，避免暂停时 alpha 卡在 0 |
 | 布局约束 | 保留 `tests/test_ui_panel_layout.gd` 全部断言（锚点、宽度、右侧面板堆叠） |
 
 ## 目标
@@ -28,10 +28,22 @@
 ## 非目标
 
 1. 不重构 `EventSystem` 订阅或玩法逻辑。
-2. 不在本轮完成市场/科技/里程碑面板的深度视觉（Phase UI-3）。
-3. 不在本轮完成移动端断点适配（Phase UI-4）。
-4. 不要求本轮接入全部 85 栋建筑的独立缩略图（先用分类占位图）。
-5. 不购买外包 UI Kit；图标 MVP 用占位 + 后续 MiniMax/素材补全。
+2. 不要求本轮接入全部 85 栋建筑的独立缩略图（先用分类占位图）。
+3. 不购买外包 UI Kit；图标 MVP 用占位 + 后续 MiniMax/素材补全。
+
+## 实施状态（截至 2026-06-09）
+
+| 阶段 | 状态 | 说明 |
+|------|------|------|
+| UI-0 | ✅ | Theme、6 组件、图标 MVP |
+| UI-1 | ✅ | HUD 顶底栏、建造卡片、Toast、放置提示 |
+| UI-2 | ✅ | 目标/详情换肤、`UIModalFrame` 基类 |
+| UI-3 | ✅ | 市场/科技/里程碑/系统菜单模态、毛玻璃遮罩、淡入淡出、Banner、HUD 音效、Esc 关闭 |
+| UI-4 | ⏳ | 移动端断点、安全区、底栏折叠 |
+
+**UI-3 关键提交：** `7a21bf1` — 系统菜单毛玻璃模态 + 暂停时 UI 动画忽略 `time_scale`。
+
+**模态挂载约定：** 全屏模态（系统菜单、市场、科技、里程碑、设置、存档）统一作为 `HUD`（`CanvasLayer` layer 10）子节点，避免被 HUD 遮挡；`game_scene` 仅保留 3D 与 `BuildPanel`/`BuildingInfoPanel` 等非全屏覆盖 UI。
 
 ## 设计系统
 
@@ -157,7 +169,8 @@ scripts/ui/
 | 面板本体 | `UIPanelStyles` 玻璃面板；无 blur（仅遮罩区模糊） |
 | 打开 | `open_modal()`：`Backdrop` 与 `ModalPanel` 同时 `fade_in`（modulate.a 0→1） |
 | 关闭 | `close_modal()`：先 `fade_out` 再 `visible = false`；点击遮罩 / 关闭按钮 / Esc 行为不变 |
-| 系统菜单 | 迁移自 HUD 内嵌 `SystemMenuPanel` → 全屏模态实例；暂停游戏逻辑不变 |
+| 系统菜单 | 独立 `system_menu_panel.tscn` 实例，挂于 `HUD` 子节点；暂停游戏逻辑不变 |
+| 挂载层级 | 全屏模态均为 `HUD`（`CanvasLayer`）子节点，**不**挂 `game_scene` 根下 |
 
 **遮罩模糊实现（GL Compatibility）：**
 
@@ -208,7 +221,7 @@ scripts/ui/
 | UI-3 | 市场/科技/里程碑、系统菜单模态、毛玻璃遮罩、淡入淡出、Banner、音效 | 次要面板与系统菜单视觉统一 |
 | UI-4 | 移动端断点、安全区 | 手机可玩 |
 
-本轮实施计划覆盖 **UI-0 + UI-1**。
+**UI-0 ~ UI-3 已交付**；下一轮实施 **UI-4**（`UIAdapter`、安全区、小屏模态宽度）。
 
 ## 测试策略
 

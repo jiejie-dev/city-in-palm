@@ -9,6 +9,7 @@ const TOAST_SCENE := preload("res://resources/ui/components/ui_toast.tscn")
 const OBJECTIVE_ROW_SCENE := preload("res://resources/ui/components/ui_objective_row.tscn")
 const MAX_TOASTS := 3
 const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
+const HUD_MODAL_NAMES := ["MarketPanel", "TechTreePanel", "MilestonePanel"]
 
 var resource_bar: HBoxContainer = null
 var bottom_bar: HBoxContainer = null
@@ -289,8 +290,8 @@ func _try_close_top_overlay() -> bool:
 		settings_panel.close_settings_panel()
 		return true
 
-	for panel_path in ["../MarketPanel", "../TechTreePanel", "../MilestonePanel"]:
-		var panel := get_node_or_null(panel_path)
+	for modal_name in HUD_MODAL_NAMES:
+		var panel := _get_hud_modal(modal_name)
 		if panel and panel.visible and panel.has_method("close_modal"):
 			panel.close_modal()
 			return true
@@ -692,14 +693,14 @@ func _on_bulldozer_pressed() -> void:
 
 func _on_market_pressed() -> void:
 	_play_ui_click()
-	var market_panel := get_node_or_null("../MarketPanel")
+	var market_panel := _get_hud_modal("MarketPanel")
 	if market_panel and market_panel.has_method("open_panel"):
 		market_panel.call("open_panel")
 
 
 func _on_tech_pressed() -> void:
 	_play_ui_click()
-	var tech_panel := get_node_or_null("../TechTreePanel")
+	var tech_panel := _get_hud_modal("TechTreePanel")
 	if tech_panel and tech_panel.has_method("open_panel"):
 		tech_panel.call("open_panel")
 
@@ -710,7 +711,7 @@ func _on_development_xp_changed(_data = null) -> void:
 
 func _on_milestone_pressed() -> void:
 	_play_ui_click()
-	var milestone_panel := get_node_or_null("../MilestonePanel")
+	var milestone_panel := _get_hud_modal("MilestonePanel")
 	if milestone_panel and milestone_panel.has_method("open_panel"):
 		milestone_panel.call("open_panel")
 
@@ -790,6 +791,10 @@ func open_system_menu() -> void:
 
 func _get_system_menu() -> Node:
 	return get_node_or_null("SystemMenuPanel")
+
+
+func _get_hud_modal(node_name: String) -> Node:
+	return get_node_or_null(node_name)
 
 
 func open_save_slots_from_menu(action: String) -> void:

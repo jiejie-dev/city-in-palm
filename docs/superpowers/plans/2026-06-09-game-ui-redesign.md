@@ -647,8 +647,8 @@ git commit -m "feat(ui): add placement hint bar and panel slide animations"
 | 阶段 | 关键任务 | 状态 |
 |------|----------|------|
 | UI-2 | `ui_modal_frame`、ObjectivesPanel 卡片化、BuildingInfoPanel 换肤 | ✅ 已完成 |
-| UI-3 | 市场/科技/里程碑模态统一、停产 Banner、HUD 音效、Esc 关闭、顶栏图标化、主菜单入场动画 | ✅ 大部分已完成 |
-| UI-3 余 | **模态毛玻璃遮罩**、**模态淡入淡出**、**系统菜单迁入 UIModalFrame** | ✅ 已完成 |
+| UI-3 | 市场/科技/里程碑模态统一、停产 Banner、HUD 音效、Esc 关闭、顶栏图标化、主菜单入场动画、毛玻璃遮罩、淡入淡出、系统菜单模态化 | ✅ 已完成（`7a21bf1`） |
+| UI-3 余 | 次级模态迁入 HUD `CanvasLayer`（修复层级遮挡） | ✅ 已完成 |
 | UI-4 | `UIAdapter` 断点、安全区、移动端底栏折叠 | ⏳ 待实施 |
 
 ---
@@ -698,6 +698,8 @@ func close_modal() -> void:
 
 Expected: PASS ✅（2026-06-09 验证通过）
 
+> 市场/设置等既有模态的 `ColorRect` 遮罩在运行时由 `_migrate_colorrect_backdrop()` 自动升级为模糊结构，无需逐个改 `.tscn`。
+
 ---
 
 ### Task 9: 系统菜单模态化（非抽屉）
@@ -707,7 +709,7 @@ Expected: PASS ✅（2026-06-09 验证通过）
 - Create: `scripts/ui/system_menu_panel.gd`
 - Modify: `scenes/ui/hud.tscn` — 移除内嵌居中 `SystemMenuPanel`
 - Modify: `scripts/ui/hud.gd` — `open_system_menu()` 改为打开模态场景实例
-- Modify: `scenes/game_scene.tscn` — 挂载 `SystemMenuPanel` 与 Market/Tech 同级
+- Modify: `scenes/ui/hud.tscn` — 挂载 `SystemMenuPanel` 实例（与存档/设置同级）
 
 **约束：**
 
@@ -715,7 +717,7 @@ Expected: PASS ✅（2026-06-09 验证通过）
 - 打开时：暂停游戏（现有逻辑）+ 毛玻璃遮罩淡入 + 菜单面板淡入
 - 关闭时：淡出后 `resume_game()`（Esc / 继续 / 点遮罩）
 - 按钮列表不变：继续、保存、读取、设置、返回主菜单
-- 保留 `tests/test_ui_panel_layout.gd` 对 `SystemMenuPanel` 节点路径的断言——迁移后更新为 `game_scene` 子节点路径
+- 保留 `tests/test_ui_panel_layout.gd` 对 `SystemMenuPanel` 节点路径的断言——迁移后更新为 `HUD` 子节点路径
 
 - [x] **Step 1: 从 `hud.tscn` 抽取系统菜单为独立模态场景**
 
@@ -723,11 +725,25 @@ Expected: PASS ✅（2026-06-09 验证通过）
 
 - [x] **Step 3: 更新布局测试中的节点查找路径**
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit** — `7a21bf1`
 
-```bash
-git commit -m "feat(ui): migrate system menu to blurred modal with fade transitions"
-```
+---
+
+### Task 11: 次级模态迁入 HUD CanvasLayer
+
+**背景：** 市场/科技/里程碑模态若挂在 `game_scene`（`Node3D` 子节点、canvas layer 0），会被 HUD `CanvasLayer`（layer 10）遮挡，与系统菜单迁移前同类问题。
+
+**Files:**
+- Modify: `scenes/ui/hud.tscn` — 实例化 `MarketPanel`、`TechTreePanel`、`MilestonePanel`
+- Modify: `scenes/game_scene.tscn` — 移除上述三个面板
+- Modify: `scripts/ui/hud.gd` — `HUD_MODAL_NAMES` + `_get_hud_modal()`
+- Test: `tests/test_ui_modal_frame.gd` — `test_hud_mounts_secondary_modal_overlays`
+
+- [x] **Step 1: 迁移场景挂载点**
+
+- [x] **Step 2: 更新 HUD 打开/Esc 关闭路径**
+
+- [x] **Step 3: 运行 `test_ui_modal_frame`**
 
 ---
 

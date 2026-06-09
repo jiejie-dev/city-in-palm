@@ -50,6 +50,22 @@ func test_system_menu_panel_uses_modal_frame() -> void:
 	panel.queue_free()
 
 
+func test_hud_mounts_secondary_modal_overlays() -> void:
+	var hud_scene: PackedScene = load("res://scenes/ui/hud.tscn")
+	var hud := hud_scene.instantiate()
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	for modal_name in ["MarketPanel", "TechTreePanel", "MilestonePanel"]:
+		var panel := hud.get_node_or_null(modal_name)
+		assert_true(panel != null, "HUD 应挂载 %s" % modal_name)
+		assert_true(panel.has_method("open_modal"), "%s 应继承模态框能力" % modal_name)
+
+	assert_true(hud_script.contains("HUD_MODAL_NAMES"), "HUD 应集中管理模态名称")
+	assert_true(hud_script.contains("_get_hud_modal"), "HUD 应通过子节点打开次级模态")
+
+	hud.free()
+
+
 func test_hud_objectives_use_progress_bar_and_rows() -> void:
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 	assert_true(hud_script.contains("OBJECTIVE_ROW_SCENE"), "HUD 应使用目标行组件")
