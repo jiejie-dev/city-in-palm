@@ -37,12 +37,14 @@ func _ready() -> void:
 		demolish_confirm_dialog.confirmed.connect(_confirm_demolish)
 	EventSystem.subscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
+	EventSystem.subscribe(GameEvents.DEVELOPMENT_XP_CHANGED, _on_development_xp_changed)
 	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
+	EventSystem.unsubscribe(GameEvents.DEVELOPMENT_XP_CHANGED, _on_development_xp_changed)
 	EventSystem.unsubscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
@@ -98,6 +100,12 @@ func _on_building_completed(instance) -> void:
 	if instance.id != current_instance.id:
 		return
 	current_instance = instance
+	refresh_selected_building()
+
+
+func _on_development_xp_changed(_data = null) -> void:
+	if not visible or not current_instance:
+		return
 	refresh_selected_building()
 
 
@@ -247,6 +255,11 @@ func _format_seconds_ceiled(seconds: float) -> String:
 
 func _format_management_summary(instance: BuildingInstance) -> String:
 	var config := _get_building_config(instance.config_id)
+	if config and (config.id == "city_hall" or config.effect_type == "administration"):
+		return CityLevelManager.format_progress_text(
+			CityLevelManager.get_progress_report(GameManager.city_level)
+		)
+
 	var max_workers := config.max_workers if config else _get_configured_max_workers(instance.config_id)
 	var worker_text := "无" if max_workers <= 0 else "%d/%d" % [instance.current_workers, max_workers]
 	return "工人: %s | 效率: %d%%" % [

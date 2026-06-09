@@ -43,6 +43,10 @@ const ACHIEVEMENT_UNLOCKED: String = "achievement_unlocked"
 const TECH_RESEARCHED: String = "tech_researched"
 const TECH_UNLOCKED: String = "tech_unlocked"
 
+# 城市等级事件
+const CITY_LEVEL_UP: String = "city_level_up"
+const DEVELOPMENT_XP_CHANGED: String = "development_xp_changed"
+
 # 社交事件
 const FRIEND_REQUEST: String = "friend_request"
 const ALLIANCE_INVITE: String = "alliance_invite"

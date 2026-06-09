@@ -186,6 +186,7 @@ func _create_save_data() -> Dictionary:
 		"researched_techs": [],
 		"research_state": {},
 		"market_state": {},
+		"city_level_state": {},
 		"tutorial_objectives": {},
 	}
 
@@ -214,6 +215,9 @@ func _create_save_data() -> Dictionary:
 
 	if MarketManager:
 		data["market_state"] = MarketManager.get_market_save_data()
+
+	if CityLevelManager:
+		data["city_level_state"] = CityLevelManager.get_save_data()
 
 	var tutorial_data := _get_tutorial_objectives_save_data()
 	if not tutorial_data.is_empty():
@@ -271,6 +275,13 @@ func _apply_save_data(save_data: Dictionary) -> void:
 
 	if MarketManager and save_data.has("market_state"):
 		MarketManager.load_from_dict(save_data.get("market_state", {}))
+
+	if CityLevelManager:
+		if save_data.has("city_level_state"):
+			CityLevelManager.load_from_dict(save_data.get("city_level_state", {}))
+		else:
+			CityLevelManager.recalculate_from_existing_city()
+		CityLevelManager.sync_and_try_advance()
 
 
 ## 通知场景读档完成

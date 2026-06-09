@@ -30,6 +30,7 @@ func _ready() -> void:
 	Engine.max_fps = 60
 	EventSystem.subscribe(GameEvents.BUILDING_PLACED, _on_building_changed)
 	EventSystem.subscribe(GameEvents.BUILDING_REMOVED, _on_building_changed)
+	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed_for_city_level)
 
 
 func _process(delta: float) -> void:
@@ -134,6 +135,7 @@ func start_new_game(p_city_name: String) -> void:
 	BuildingManager.reset()
 	ProductionManager.reset()
 	ResearchManager.reset()
+	CityLevelManager.reset()
 	MarketManager.reset()
 	ResourceManager.initialize()
 	GridManager.initialize_grid()
@@ -172,12 +174,23 @@ func save_game(save_id: String = "") -> void:
 func _grow_population() -> void:
 	if population < max_population:
 		var growth: int = maxi(1, max_population / 10)
+		var previous_population := population
 		population = mini(population + growth, max_population)
+		var actual_growth := population - previous_population
 		print("[GameManager] Population grew to %d / %d" % [population, max_population])
+		CityLevelManager.on_population_grew(actual_growth)
+	else:
+		# 人口已满时仍需检查里程碑（发展度可能后来才达标）
+		CityLevelManager.sync_and_try_advance()
 
 
 ## 建筑变更回调 - 更新人口上限
 func _on_building_changed(_data = null) -> void:
+	_recalculate_max_population()
+	CityLevelManager.sync_and_try_advance()
+
+
+func _on_building_completed_for_city_level(_data = null) -> void:
 	_recalculate_max_population()
 
 
@@ -207,6 +220,9 @@ func _collect_maintenance() -> void:
 		var config := BuildingDatabase.get_building_config(instance.config_id)
 		if config and config.maintenance_cost > 0:
 			total_cost += config.maintenance_cost
+
+	CityLevelManager.on_daily_passive_tick()
+	# on_daily_passive_tick 经 add_development_xp 已触发晋升检查
 
 	if total_cost <= 0:
 		return

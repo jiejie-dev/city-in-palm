@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/game_scene.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/grid/grid_visualizer.gd" id="2"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/heatmap_legend_overlay.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/ui/market_panel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/tech_tree_panel.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/milestone_panel.tscn" id="11"]
 
 [node name="GameScene" type="Node3D"]
 script = ExtResource("1")
@@ -44,3 +45,5 @@ script = ExtResource("7")
 [node name="MarketPanel" parent="." instance=ExtResource("9")]
 
 [node name="TechTreePanel" parent="." instance=ExtResource("10")]
+
+[node name="MilestonePanel" parent="." instance=ExtResource("11")]

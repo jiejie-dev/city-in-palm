@@ -337,6 +337,8 @@ func _complete_construction(instance: BuildingInstance) -> void:
 	# 自动启动生产链
 	_try_start_production(instance)
 
+	CityLevelManager.on_building_completed(instance)
+
 	# 发布建造完成事件
 	EventSystem.publish(GameEvents.BUILDING_COMPLETED, instance)
 
@@ -439,6 +441,8 @@ func upgrade_building(building_id: String) -> bool:
 	instance.level += 1
 
 	print("[BuildingManager] Building %s upgraded to level %d" % [building_id, instance.level])
+
+	CityLevelManager.on_building_upgraded(instance)
 
 	# 发布升级事件
 	EventSystem.publish(GameEvents.BUILDING_UPGRADED, instance)

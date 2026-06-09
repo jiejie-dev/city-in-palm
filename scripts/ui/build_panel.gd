@@ -37,11 +37,13 @@ func _ready() -> void:
 	if close_button and not close_button.pressed.is_connected(_on_close):
 		close_button.pressed.connect(_on_close)
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+	EventSystem.subscribe(GameEvents.CITY_LEVEL_UP, _on_city_level_up)
 	_populate_categories()
 
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
+	EventSystem.unsubscribe(GameEvents.CITY_LEVEL_UP, _on_city_level_up)
 
 
 func set_recommended_building_id(building_id: String) -> void:
@@ -443,6 +445,11 @@ func _get_researched_techs() -> Array:
 	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("ResearchManager"):
 		return ResearchManager.researched_techs.duplicate()
 	return []
+
+
+func _on_city_level_up(_data = null) -> void:
+	if visible:
+		_populate_categories(false, _current_category_filter)
 
 
 ## 点击建造

@@ -24,6 +24,7 @@ var bulldozer_tool_button: Button = null
 var menu_button: Button = null
 var market_button: Button = null
 var tech_button: Button = null
+var milestone_button: Button = null
 var time_label: Label = null
 var speed_button: Button = null
 var city_summary_label: Label = null
@@ -89,6 +90,8 @@ func _ready() -> void:
 		market_button.pressed.connect(_on_market_pressed)
 	if tech_button and not tech_button.pressed.is_connected(_on_tech_pressed):
 		tech_button.pressed.connect(_on_tech_pressed)
+	if milestone_button and not milestone_button.pressed.is_connected(_on_milestone_pressed):
+		milestone_button.pressed.connect(_on_milestone_pressed)
 	if save_slots_panel and not save_slots_panel.slot_selected.is_connected(_on_save_slot_selected):
 		save_slots_panel.slot_selected.connect(_on_save_slot_selected)
 	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
@@ -117,6 +120,8 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.subscribe(GameEvents.GAME_SAVED, _on_game_saved)
 	EventSystem.subscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
+	EventSystem.subscribe(GameEvents.CITY_LEVEL_UP, _on_city_level_up)
+	EventSystem.subscribe(GameEvents.DEVELOPMENT_XP_CHANGED, _on_development_xp_changed)
 
 	# 初始化显示
 	_sync_tutorial_from_current_game()
@@ -141,6 +146,8 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVED, _on_game_saved)
 	EventSystem.unsubscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
+	EventSystem.unsubscribe(GameEvents.CITY_LEVEL_UP, _on_city_level_up)
+	EventSystem.unsubscribe(GameEvents.DEVELOPMENT_XP_CHANGED, _on_development_xp_changed)
 
 
 func _process(delta: float) -> void:
@@ -186,6 +193,8 @@ func _bind_nodes() -> void:
 		market_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/MarketButton") as Button
 	if not tech_button:
 		tech_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TechButton") as Button
+	if not milestone_button:
+		milestone_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/MilestoneButton") as Button
 	if not menu_button:
 		menu_button = get_node_or_null("BottomBar/MenuButton") as Button
 	if not time_label:
@@ -301,12 +310,13 @@ func _update_city_summary_display() -> void:
 	if not city_summary_label:
 		return
 
-	city_summary_label.text = "%s Lv.%d | 人口 %d/%d | 建筑 %d" % [
+	city_summary_label.text = "%s | %s Lv.%d | 人口 %d/%d | 发展度 %d" % [
 		GameManager.city_name if GameManager.city_name != "" else "未命名城市",
+		CityLevelManager.get_milestone_name(GameManager.city_level),
 		GameManager.city_level,
 		GameManager.population,
 		GameManager.max_population,
-		BuildingManager.get_all_buildings().size(),
+		CityLevelManager.development_xp,
 	]
 
 
@@ -376,6 +386,7 @@ func _on_building_completed(instance) -> void:
 	var config := BuildingDatabase.get_building_config(instance.config_id)
 	var building_name: String = config.building_name if config else instance.config_id
 	show_notification(_feedback_formatter.format_building_completed(building_name))
+	_update_city_summary_display()
 	_handle_tutorial_completion(_tutorial_objectives.mark_building_completed(instance.config_id))
 
 
@@ -617,6 +628,36 @@ func _on_tech_pressed() -> void:
 	var tech_panel := get_node_or_null("../TechTreePanel")
 	if tech_panel and tech_panel.has_method("open_panel"):
 		tech_panel.call("open_panel")
+
+
+func _on_development_xp_changed(_data = null) -> void:
+	_update_city_summary_display()
+
+
+func _on_milestone_pressed() -> void:
+	var milestone_panel := get_node_or_null("../MilestonePanel")
+	if milestone_panel and milestone_panel.has_method("open_panel"):
+		milestone_panel.call("open_panel")
+
+
+func _on_city_level_up(data = null) -> void:
+	_update_city_summary_display()
+	var milestone_name := CityLevelManager.get_milestone_name(GameManager.city_level)
+	var reward_gold := 0
+	if data is Dictionary:
+		if data.has("milestone_name"):
+			milestone_name = str(data.get("milestone_name", milestone_name))
+		var report = data.get("report", {})
+		if report is Dictionary:
+			reward_gold = int(report.get("reward_gold", 0))
+	var reward_text := ""
+	if reward_gold > 0:
+		reward_text = "\n奖励金币 %d" % reward_gold
+	show_notification("里程碑达成：%s（Lv.%d）%s" % [
+		milestone_name,
+		GameManager.city_level,
+		reward_text,
+	], 5.0)
 
 
 ## 保存当前游戏
