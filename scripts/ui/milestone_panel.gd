@@ -1,4 +1,4 @@
-extends PanelContainer
+extends UIModalFrame
 ## 城市里程碑面板 — 参考天际线发展度界面
 
 var close_button: Button = null
@@ -8,9 +8,9 @@ var milestone_list: VBoxContainer = null
 
 
 func _ready() -> void:
+	super._ready()
 	_bind_nodes()
-	if close_button and not close_button.pressed.is_connected(_on_close_pressed):
-		close_button.pressed.connect(_on_close_pressed)
+	set_modal_title("城市里程碑")
 
 	EventSystem.subscribe(GameEvents.CITY_LEVEL_UP, _on_progress_changed)
 	EventSystem.subscribe(GameEvents.DEVELOPMENT_XP_CHANGED, _on_progress_changed)
@@ -28,21 +28,19 @@ func _exit_tree() -> void:
 
 func open_panel() -> void:
 	_bind_nodes()
-	visible = true
+	open_modal()
 	_refresh_display()
 
 
 func _bind_nodes() -> void:
 	if not close_button:
-		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
+		close_button = get_node_or_null("%CloseButton") as Button
 	if not summary_label:
-		summary_label = get_node_or_null("MarginContainer/VBoxContainer/SummaryLabel") as Label
+		summary_label = get_node_or_null("%SummaryLabel") as Label
 	if not progress_bar:
-		progress_bar = get_node_or_null("MarginContainer/VBoxContainer/ProgressBar") as ProgressBar
+		progress_bar = get_node_or_null("%ProgressBar") as ProgressBar
 	if not milestone_list:
-		milestone_list = get_node_or_null(
-			"MarginContainer/VBoxContainer/Content/MilestoneScroll/MilestoneList"
-		) as VBoxContainer
+		milestone_list = get_node_or_null("%MilestoneList") as VBoxContainer
 
 
 func _refresh_display() -> void:
@@ -137,7 +135,3 @@ func _create_milestone_row(milestone: Dictionary) -> Control:
 
 func _on_progress_changed(_data = null) -> void:
 	_refresh_display()
-
-
-func _on_close_pressed() -> void:
-	hide()

@@ -1,0 +1,28 @@
+{
+  "asset_slug": "build",
+  "task_id": "",
+  "prompt": "Calm productive city builder, light percussion, steady rhythm, unobtrusive loop, instrumental background music for modern realistic city builder game, loopable feel, no vocals, balanced mix, suitable for mobile and desktop, no sudden loud peaks, polished production, calm productive atmosphere, light percussion, steady rhythm for building and management",
+  "preset": "bgm_gameplay",
+  "preset_display_name": "游戏内 BGM",
+  "used_by": "MusicManager.gameplay_theme",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/audio/music",
+  "output_res_dir": "res://assets/audio/music",
+  "saved_files": [
+    {
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/audio/music/gameplay_theme.mp3",
+      "res_path": "res://assets/audio/music/gameplay_theme.mp3"
+    }
+  ],
+  "generation": {
+    "model": "music-2.6",
+    "prompt": "Calm productive city builder, light percussion, steady rhythm, unobtrusive loop, instrumental background music for modern realistic city builder game, loopable feel, no vocals, balanced mix, suitable for mobile and desktop, no sudden loud peaks, polished production, calm productive atmosphere, light percussion, steady rhythm for building and management",
+    "is_instrumental": true,
+    "has_lyrics": false,
+    "output_format": "url",
+    "audio_setting": {
+      "sample_rate": 44100,
+      "bitrate": 256000,
+      "format": "mp3"
+    }
+  }
+}

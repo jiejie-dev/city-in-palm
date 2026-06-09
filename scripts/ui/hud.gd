@@ -53,6 +53,7 @@ var objective_reward_label: Label = null
 var objectives_list: VBoxContainer = null
 var objectives_progress_bar: ProgressBar = null
 var placement_hint_label: UIPlacementHint = null
+var production_banner: UIBanner = null
 
 var current_speed_index: int = 0
 var speed_options: Array[float] = [0.5, 1.0, 2.0, 3.0]
@@ -66,6 +67,7 @@ func _ready() -> void:
 	_apply_top_bar_pill_styles()
 	_apply_objectives_panel_style()
 	_setup_category_tool_buttons()
+	_setup_top_bar_action_buttons()
 	if road_tool_button and not road_tool_button.pressed.is_connected(_on_category_tool_pressed):
 		road_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD))
 	if transportation_tool_button and not transportation_tool_button.pressed.is_connected(_on_category_tool_pressed):
@@ -167,6 +169,12 @@ func _process(delta: float) -> void:
 	_update_city_summary_display()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("cancel"):
+		if _try_close_top_overlay():
+			get_viewport().set_input_as_handled()
+
+
 ## 绑定场景节点
 func _bind_nodes() -> void:
 	if not resource_bar:
@@ -253,6 +261,8 @@ func _bind_nodes() -> void:
 		objectives_progress_bar = get_node_or_null("%ObjectivesProgressBar") as ProgressBar
 	if not placement_hint_label:
 		placement_hint_label = get_node_or_null("PlacementHintLabel") as UIPlacementHint
+	if not production_banner:
+		production_banner = get_node_or_null("%ProductionBanner") as UIBanner
 
 
 func _setup_category_tool_buttons() -> void:
@@ -299,6 +309,43 @@ func _apply_top_bar_pill_styles() -> void:
 		if not pill:
 			continue
 		pill.add_theme_stylebox_override("panel", UIPanelStyles.make_hud_pill())
+
+
+func _setup_top_bar_action_buttons() -> void:
+	for button in [market_button, tech_button, milestone_button, speed_button, menu_button, bulldozer_tool_button]:
+		if button:
+			button.add_theme_font_size_override("font_size", 18)
+
+
+func _play_ui_click() -> void:
+	SoundEffectsManager.play_ui_click()
+
+
+func _try_close_top_overlay() -> bool:
+	if settings_panel and settings_panel.visible and settings_panel.has_method("close_settings_panel"):
+		settings_panel.close_settings_panel()
+		return true
+
+	for panel_path in ["../MarketPanel", "../TechTreePanel", "../MilestonePanel"]:
+		var panel := get_node_or_null(panel_path)
+		if panel and panel.visible and panel.has_method("close_modal"):
+			panel.close_modal()
+			return true
+
+	if save_slots_panel and save_slots_panel.visible and save_slots_panel.has_method("close"):
+		save_slots_panel.close()
+		return true
+
+	if system_menu_panel and system_menu_panel.visible:
+		GameManager.resume_game()
+		return true
+
+	var build_panel := get_node_or_null("../BuildPanel")
+	if build_panel and build_panel.visible:
+		build_panel.hide()
+		return true
+
+	return false
 
 
 func _apply_objectives_panel_style() -> void:
@@ -458,6 +505,7 @@ func _on_production_status_changed(data) -> void:
 	if not data is Dictionary:
 		return
 
+	_bind_nodes()
 	var building_id: String = data.get("building_id", "")
 	var building_name := _get_building_name(building_id)
 	var status: String = data.get("status", "")
@@ -476,6 +524,17 @@ func _on_production_status_changed(data) -> void:
 		status,
 		reason
 	)
+
+	if status == "paused" and notification_text != "":
+		if production_banner:
+			production_banner.show_banner(notification_text, UIBanner.BannerLevel.WARNING)
+		return
+
+	if status == "active" or status == "running":
+		if production_banner:
+			production_banner.clear_dismissed()
+			production_banner.hide_banner()
+
 	if notification_text != "":
 		show_notification(notification_text, 4.0)
 
@@ -664,6 +723,7 @@ func _sync_build_panel_recommendation(build_panel: Node) -> void:
 
 
 func _on_category_tool_pressed(category: int) -> void:
+	_play_ui_click()
 	var build_panel := get_node_or_null("../BuildPanel")
 	if build_panel and build_panel.has_method("open_category"):
 		_sync_build_panel_recommendation(build_panel)
@@ -672,17 +732,20 @@ func _on_category_tool_pressed(category: int) -> void:
 
 
 func _on_bulldozer_pressed() -> void:
+	_play_ui_click()
 	_update_tool_selection(-1)
 	bulldozer_requested.emit()
 
 
 func _on_market_pressed() -> void:
+	_play_ui_click()
 	var market_panel := get_node_or_null("../MarketPanel")
 	if market_panel and market_panel.has_method("open_panel"):
 		market_panel.call("open_panel")
 
 
 func _on_tech_pressed() -> void:
+	_play_ui_click()
 	var tech_panel := get_node_or_null("../TechTreePanel")
 	if tech_panel and tech_panel.has_method("open_panel"):
 		tech_panel.call("open_panel")
@@ -693,6 +756,7 @@ func _on_development_xp_changed(_data = null) -> void:
 
 
 func _on_milestone_pressed() -> void:
+	_play_ui_click()
 	var milestone_panel := get_node_or_null("../MilestonePanel")
 	if milestone_panel and milestone_panel.has_method("open_panel"):
 		milestone_panel.call("open_panel")
@@ -764,6 +828,7 @@ func _get_save_slot_label(save_id: String) -> String:
 
 
 func open_system_menu() -> void:
+	_play_ui_click()
 	if GameManager.current_state == Constants.GameState.PLAYING:
 		GameManager.pause_game()
 	else:
@@ -815,6 +880,7 @@ func _return_to_main_menu() -> void:
 
 ## 切换游戏速度
 func _on_speed_pressed() -> void:
+	_play_ui_click()
 	current_speed_index = (current_speed_index + 1) % speed_options.size()
 	GameManager.set_time_scale(speed_options[current_speed_index])
 

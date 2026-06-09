@@ -1,6 +1,8 @@
 extends Control
 ## 主菜单界面
 
+const UI_ANIMATIONS := preload("res://scripts/ui/ui_animations.gd")
+
 @onready var new_game_btn: Button = %NewGameButton
 @onready var load_game_btn: Button = %LoadGameButton
 @onready var save_info_label: Label = %SaveInfoLabel
@@ -8,6 +10,8 @@ extends Control
 @onready var quit_btn: Button = %QuitButton
 @onready var save_slots_panel: Control = %SaveSlotsPanel
 @onready var settings_panel: Control = %SettingsPanel
+@onready var title_label: Label = $VBoxContainer/Title
+@onready var subtitle_label: Label = $VBoxContainer/Subtitle
 
 
 func _ready() -> void:
@@ -15,13 +19,47 @@ func _ready() -> void:
 	if game_theme:
 		get_tree().root.theme = game_theme
 
-	new_game_btn.pressed.connect(_on_new_game)
-	load_game_btn.pressed.connect(_on_load_game)
-	settings_btn.pressed.connect(_on_settings)
-	quit_btn.pressed.connect(_on_quit)
+	_wire_menu_button(new_game_btn, _on_new_game)
+	_wire_menu_button(load_game_btn, _on_load_game)
+	_wire_menu_button(settings_btn, _on_settings)
+	_wire_menu_button(quit_btn, _on_quit)
 	save_slots_panel.slot_selected.connect(_on_load_slot_selected)
 
+	MusicManager.play_main_menu()
 	_update_continue_game_state()
+	_play_entrance_animation()
+
+
+func _play_entrance_animation() -> void:
+	if title_label:
+		UI_ANIMATIONS.fade_in(title_label, 0.35)
+	if subtitle_label:
+		subtitle_label.modulate.a = 0.0
+		var subtitle_tween := subtitle_label.create_tween()
+		subtitle_tween.tween_interval(0.12)
+		subtitle_tween.tween_property(subtitle_label, "modulate:a", 1.0, 0.3)
+
+	var buttons: Array[Button] = [
+		new_game_btn,
+		load_game_btn,
+		settings_btn,
+		quit_btn,
+	]
+	for index in buttons.size():
+		var button := buttons[index]
+		if button == null:
+			continue
+		button.modulate.a = 0.0
+		var tween := button.create_tween()
+		tween.tween_interval(0.2 + float(index) * 0.08)
+		tween.tween_property(button, "modulate:a", 1.0, 0.25)
+
+
+func _wire_menu_button(button: Button, callback: Callable) -> void:
+	button.pressed.connect(func() -> void:
+		SoundEffectsManager.play_ui_click()
+		callback.call()
+	)
 
 
 func _on_new_game() -> void:

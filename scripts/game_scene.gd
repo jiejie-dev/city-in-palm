@@ -34,6 +34,8 @@ func _ready() -> void:
 	if game_theme:
 		get_tree().root.theme = game_theme
 
+	MusicManager.play_gameplay()
+
 	# 初始化游戏系统
 	if GameManager.current_state == Constants.GameState.MAIN_MENU:
 		GameManager.start_new_game("新城市")

@@ -1,0 +1,21 @@
+{
+  "asset_slug": "bgm_main_menu",
+  "task_id": "067771e0a40eeefa471a807a62dfac30",
+  "prompt": "Warm piano, soft strings, hopeful city planning, gentle loop, modern realistic city builder",
+  "preset": "bgm_main_menu",
+  "preset_display_name": "主菜单 BGM",
+  "used_by": "MusicManager.main_menu_theme（docs/09-art-style-guide.md）",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/audio/music",
+  "output_res_dir": "res://assets/audio/music",
+  "saved_files": [
+    {
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/audio/music/main_menu_theme.mp3",
+      "res_path": "res://assets/audio/music/main_menu_theme.mp3"
+    }
+  ],
+  "generation": {
+    "model": "music-2.6",
+    "prompt": "Warm piano, soft strings, hopeful city planning, gentle loop, modern realistic city builder",
+    "is_instrumental": true
+  }
+}

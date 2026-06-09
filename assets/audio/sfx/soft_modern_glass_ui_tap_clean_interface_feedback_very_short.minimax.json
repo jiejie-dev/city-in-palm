@@ -1,0 +1,28 @@
+{
+  "asset_slug": "soft_modern_glass_ui_tap_clean_interface_feedback_very_short",
+  "task_id": "",
+  "prompt": "Soft modern glass UI tap, clean interface feedback, very short, short game sound effect, crisp and clear, single event not a full song, no vocals, suitable for UI or gameplay feedback, under 5 seconds feel, soft modern UI click, subtle glass tap, clean interface feedback",
+  "preset": "sfx_ui_click",
+  "preset_display_name": "UI 点击音效",
+  "used_by": "SoundEffects.button_click",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/audio/sfx",
+  "output_res_dir": "res://assets/audio/sfx",
+  "saved_files": [
+    {
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/audio/sfx/button_click.mp3",
+      "res_path": "res://assets/audio/sfx/button_click.mp3"
+    }
+  ],
+  "generation": {
+    "model": "music-2.6",
+    "prompt": "Soft modern glass UI tap, clean interface feedback, very short, short game sound effect, crisp and clear, single event not a full song, no vocals, suitable for UI or gameplay feedback, under 5 seconds feel, soft modern UI click, subtle glass tap, clean interface feedback",
+    "is_instrumental": true,
+    "has_lyrics": false,
+    "output_format": "url",
+    "audio_setting": {
+      "sample_rate": 44100,
+      "bitrate": 256000,
+      "format": "mp3"
+    }
+  }
+}

@@ -26,6 +26,8 @@ Thumbs.db
 user://
 .superpowers/
 .worktrees/
+
+*.pyc
 # START AI Agent Symlinks
 .agents/skills/*.bak
 .claude/commands
@@ -66,5 +68,3 @@ user://
 /OPENCODE.md.bak
 /opencode.json
 # END AI Agent Symlinks
-
-*.pyc

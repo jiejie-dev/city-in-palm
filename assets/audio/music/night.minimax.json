@@ -1,0 +1,28 @@
+{
+  "asset_slug": "night",
+  "task_id": "",
+  "prompt": "Quiet night city, soft synth pads, relaxed contemplative, very low energy, loopable, instrumental background music for modern realistic city builder game, loopable feel, no vocals, balanced mix, suitable for mobile and desktop, no sudden loud peaks, polished production, quiet night city, soft pads, distant subtle lights, relaxed and contemplative",
+  "preset": "bgm_night",
+  "preset_display_name": "夜间 BGM",
+  "used_by": "MusicManager.night_theme",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/audio/music",
+  "output_res_dir": "res://assets/audio/music",
+  "saved_files": [
+    {
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/audio/music/night_theme.mp3",
+      "res_path": "res://assets/audio/music/night_theme.mp3"
+    }
+  ],
+  "generation": {
+    "model": "music-2.6",
+    "prompt": "Quiet night city, soft synth pads, relaxed contemplative, very low energy, loopable, instrumental background music for modern realistic city builder game, loopable feel, no vocals, balanced mix, suitable for mobile and desktop, no sudden loud peaks, polished production, quiet night city, soft pads, distant subtle lights, relaxed and contemplative",
+    "is_instrumental": true,
+    "has_lyrics": false,
+    "output_format": "url",
+    "audio_setting": {
+      "sample_rate": 44100,
+      "bitrate": 256000,
+      "format": "mp3"
+    }
+  }
+}

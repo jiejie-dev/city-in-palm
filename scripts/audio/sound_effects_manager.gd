@@ -1,7 +1,15 @@
 extends Node
-## 程序化音效管理器 - 无外部音频资产时使用合成提示音
+## 音效管理器 - 优先使用音频资产，缺失时回退到合成提示音
+
+const BUTTON_CLICK_PATH := "res://assets/audio/sfx/button_click.mp3"
+const BUILD_SOUND_PATH := "res://assets/audio/sfx/build_confirm.mp3"
+const MAX_UI_CLICK_DURATION := 2.0
+const MAX_SFX_DURATION := 3.0
 
 var _player: AudioStreamPlayer
+var _ui_player: AudioStreamPlayer
+var _ui_click_stream: AudioStream
+var _build_stream: AudioStream
 
 
 func _ready() -> void:
@@ -9,8 +17,17 @@ func _ready() -> void:
 	_player.bus = "Master"
 	add_child(_player)
 
+	_ui_player = AudioStreamPlayer.new()
+	_ui_player.bus = "Master"
+	add_child(_ui_player)
+
+	_ui_click_stream = _load_stream(BUTTON_CLICK_PATH)
+	_build_stream = _load_stream(BUILD_SOUND_PATH)
+
 
 func play_build() -> void:
+	if _play_stream(_build_stream, _player, MAX_SFX_DURATION, true):
+		return
 	_play_tone(440.0, 0.12, 0.25)
 
 
@@ -28,6 +45,36 @@ func play_production_tick() -> void:
 
 func play_trade() -> void:
 	_play_tone(780.0, 0.1, 0.2)
+
+
+func play_ui_click() -> void:
+	if _play_stream(_ui_click_stream, _ui_player, MAX_UI_CLICK_DURATION, true):
+		return
+	_play_tone(880.0, 0.05, 0.18)
+
+
+func _load_stream(path: String) -> AudioStream:
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as AudioStream
+
+
+func _play_stream(
+	stream: AudioStream,
+	player: AudioStreamPlayer,
+	max_duration: float,
+	allow_interrupt: bool = false,
+) -> bool:
+	if stream == null or player == null:
+		return false
+	var duration := stream.get_length()
+	if duration <= 0.0 or duration > max_duration:
+		return false
+	if player.playing and not allow_interrupt:
+		return false
+	player.stream = stream
+	player.play()
+	return true
 
 
 func _play_tone(frequency: float, duration: float, volume: float) -> void:

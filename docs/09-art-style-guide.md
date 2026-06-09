@@ -410,6 +410,8 @@ extends Resource
 
 ## 音频设计
 
+完整资产清单与生成进度见 [`docs/audio-asset-inventory.md`](audio-asset-inventory.md)。
+
 ### 音乐
 
 ```gdscript

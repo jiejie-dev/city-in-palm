@@ -1,0 +1,28 @@
+{
+  "asset_slug": "positive_construction_confirm_light_hammer_and_wood_tap_single_satisfying_hit_very_brief",
+  "task_id": "",
+  "prompt": "Positive construction confirm, light hammer and wood tap, single satisfying hit, very brief, short game sound effect, crisp and clear, single event not a full song, no vocals, suitable for UI or gameplay feedback, under 5 seconds feel, positive construction confirm, hammer and wood tap, satisfying placement",
+  "preset": "sfx_build",
+  "preset_display_name": "建造确认音效",
+  "used_by": "SoundEffects.build_sound、SoundEffectsManager.play_build()",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/audio/sfx",
+  "output_res_dir": "res://assets/audio/sfx",
+  "saved_files": [
+    {
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/audio/sfx/build_confirm.mp3",
+      "res_path": "res://assets/audio/sfx/build_confirm.mp3"
+    }
+  ],
+  "generation": {
+    "model": "music-2.6",
+    "prompt": "Positive construction confirm, light hammer and wood tap, single satisfying hit, very brief, short game sound effect, crisp and clear, single event not a full song, no vocals, suitable for UI or gameplay feedback, under 5 seconds feel, positive construction confirm, hammer and wood tap, satisfying placement",
+    "is_instrumental": true,
+    "has_lyrics": false,
+    "output_format": "url",
+    "audio_setting": {
+      "sample_rate": 44100,
+      "bitrate": 256000,
+      "format": "mp3"
+    }
+  }
+}
