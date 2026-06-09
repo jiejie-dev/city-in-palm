@@ -4,8 +4,15 @@ extends CanvasLayer
 signal bulldozer_requested
 
 const TutorialObjectivesScript = preload("res://scripts/ui/tutorial_objectives.gd")
+const RESOURCE_CHIP_SCENE := preload("res://resources/ui/components/ui_resource_chip.tscn")
+const TOAST_SCENE := preload("res://resources/ui/components/ui_toast.tscn")
+const OBJECTIVE_ROW_SCENE := preload("res://resources/ui/components/ui_objective_row.tscn")
+const MAX_TOASTS := 3
+const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
 
 var resource_bar: HBoxContainer = null
+var bottom_bar: HBoxContainer = null
+var category_tools_hbox: HBoxContainer = null
 var road_tool_button: Button = null
 var transportation_tool_button: Button = null
 var residential_tool_button: Button = null
@@ -20,6 +27,7 @@ var water_tool_button: Button = null
 var logistics_tool_button: Button = null
 var parks_tool_button: Button = null
 var special_tool_button: Button = null
+var _active_tool_category: int = -1
 var bulldozer_tool_button: Button = null
 var menu_button: Button = null
 var market_button: Button = null
@@ -43,7 +51,8 @@ var objective_stage_label: Label = null
 var objectives_hint_label: Label = null
 var objective_reward_label: Label = null
 var objectives_list: VBoxContainer = null
-var placement_hint_label: Label = null
+var objectives_progress_bar: ProgressBar = null
+var placement_hint_label: UIPlacementHint = null
 
 var current_speed_index: int = 0
 var speed_options: Array[float] = [0.5, 1.0, 2.0, 3.0]
@@ -54,6 +63,9 @@ var _save_slots_action: String = "save"
 
 func _ready() -> void:
 	_bind_nodes()
+	_apply_top_bar_pill_styles()
+	_apply_objectives_panel_style()
+	_setup_category_tool_buttons()
 	if road_tool_button and not road_tool_button.pressed.is_connected(_on_category_tool_pressed):
 		road_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD))
 	if transportation_tool_button and not transportation_tool_button.pressed.is_connected(_on_category_tool_pressed):
@@ -159,34 +171,38 @@ func _process(delta: float) -> void:
 func _bind_nodes() -> void:
 	if not resource_bar:
 		resource_bar = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityMetricsPill/MarginContainer/ResourceBar") as HBoxContainer
+	if not bottom_bar:
+		bottom_bar = get_node_or_null("BottomBar") as HBoxContainer
+	if not category_tools_hbox:
+		category_tools_hbox = get_node_or_null("%s" % CATEGORY_TOOLS_PATH) as HBoxContainer
 	if not road_tool_button:
-		road_tool_button = get_node_or_null("BottomBar/RoadToolButton") as Button
+		road_tool_button = get_node_or_null("%s/RoadToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not transportation_tool_button:
-		transportation_tool_button = get_node_or_null("BottomBar/TransportationToolButton") as Button
+		transportation_tool_button = get_node_or_null("%s/TransportationToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not residential_tool_button:
-		residential_tool_button = get_node_or_null("BottomBar/ResidentialToolButton") as Button
+		residential_tool_button = get_node_or_null("%s/ResidentialToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not commercial_tool_button:
-		commercial_tool_button = get_node_or_null("BottomBar/CommercialToolButton") as Button
+		commercial_tool_button = get_node_or_null("%s/CommercialToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not industrial_tool_button:
-		industrial_tool_button = get_node_or_null("BottomBar/IndustrialToolButton") as Button
+		industrial_tool_button = get_node_or_null("%s/IndustrialToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not agriculture_tool_button:
-		agriculture_tool_button = get_node_or_null("BottomBar/AgricultureToolButton") as Button
+		agriculture_tool_button = get_node_or_null("%s/AgricultureToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not healthcare_tool_button:
-		healthcare_tool_button = get_node_or_null("BottomBar/HealthcareToolButton") as Button
+		healthcare_tool_button = get_node_or_null("%s/HealthcareToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not education_tool_button:
-		education_tool_button = get_node_or_null("BottomBar/EducationToolButton") as Button
+		education_tool_button = get_node_or_null("%s/EducationToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not civic_tool_button:
-		civic_tool_button = get_node_or_null("BottomBar/CivicToolButton") as Button
+		civic_tool_button = get_node_or_null("%s/CivicToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not power_tool_button:
-		power_tool_button = get_node_or_null("BottomBar/PowerToolButton") as Button
+		power_tool_button = get_node_or_null("%s/PowerToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not water_tool_button:
-		water_tool_button = get_node_or_null("BottomBar/WaterToolButton") as Button
+		water_tool_button = get_node_or_null("%s/WaterToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not logistics_tool_button:
-		logistics_tool_button = get_node_or_null("BottomBar/LogisticsToolButton") as Button
+		logistics_tool_button = get_node_or_null("%s/LogisticsToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not parks_tool_button:
-		parks_tool_button = get_node_or_null("BottomBar/ParksToolButton") as Button
+		parks_tool_button = get_node_or_null("%s/ParksToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not special_tool_button:
-		special_tool_button = get_node_or_null("BottomBar/SpecialToolButton") as Button
+		special_tool_button = get_node_or_null("%s/SpecialToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not bulldozer_tool_button:
 		bulldozer_tool_button = get_node_or_null("BottomBar/BulldozerToolButton") as Button
 	if not market_button:
@@ -233,8 +249,66 @@ func _bind_nodes() -> void:
 		objective_reward_label = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/ObjectiveRewardLabel") as Label
 	if not objectives_list:
 		objectives_list = get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList") as VBoxContainer
+	if not objectives_progress_bar:
+		objectives_progress_bar = get_node_or_null("%ObjectivesProgressBar") as ProgressBar
 	if not placement_hint_label:
-		placement_hint_label = get_node_or_null("PlacementHintLabel") as Label
+		placement_hint_label = get_node_or_null("PlacementHintLabel") as UIPlacementHint
+
+
+func _setup_category_tool_buttons() -> void:
+	var tool_entries: Array = [
+		[road_tool_button, "道路", Constants.BuildingCategory.ROAD],
+		[transportation_tool_button, "交通", Constants.BuildingCategory.TRANSPORTATION],
+		[residential_tool_button, "住宅", Constants.BuildingCategory.RESIDENTIAL],
+		[commercial_tool_button, "商业", Constants.BuildingCategory.COMMERCIAL],
+		[industrial_tool_button, "工业", Constants.BuildingCategory.INDUSTRIAL],
+		[agriculture_tool_button, "农业", Constants.BuildingCategory.AGRICULTURE],
+		[healthcare_tool_button, "医疗", Constants.BuildingCategory.HEALTHCARE],
+		[education_tool_button, "教育", Constants.BuildingCategory.EDUCATION],
+		[civic_tool_button, "市政", Constants.BuildingCategory.CIVIC],
+		[water_tool_button, "水利", Constants.BuildingCategory.WATER],
+		[power_tool_button, "电力", Constants.BuildingCategory.POWER],
+		[logistics_tool_button, "物流", Constants.BuildingCategory.LOGISTICS],
+		[parks_tool_button, "公园", Constants.BuildingCategory.PARKS],
+		[special_tool_button, "特殊", Constants.BuildingCategory.SPECIAL],
+	]
+	for entry in tool_entries:
+		var tool_button: Button = entry[0]
+		if tool_button and tool_button.has_method("setup"):
+			tool_button.call("setup", null, entry[1], entry[2])
+
+
+func _update_tool_selection(active_category: int) -> void:
+	_bind_nodes()
+	_active_tool_category = active_category
+	if not category_tools_hbox:
+		return
+	for child in category_tools_hbox.get_children():
+		if child is Button and child.has_method("set_selected"):
+			child.call("set_selected", child.get("category_id") == active_category)
+
+
+func _apply_top_bar_pill_styles() -> void:
+	var pill_paths := [
+		"TopBar/MarginContainer/HBoxContainer/CityStatusPill",
+		"TopBar/MarginContainer/HBoxContainer/CityMetricsPill",
+		"TopBar/MarginContainer/HBoxContainer/TimeControlPill",
+	]
+	for pill_path in pill_paths:
+		var pill := get_node_or_null(pill_path) as PanelContainer
+		if not pill:
+			continue
+		pill.add_theme_stylebox_override("panel", UIPanelStyles.make_hud_pill())
+
+
+func _apply_objectives_panel_style() -> void:
+	var panel := get_node_or_null("ObjectivesPanel") as PanelContainer
+	if panel:
+		UIPanelStyles.apply_panel_style(panel)
+	var title := get_node_or_null("ObjectivesPanel/MarginContainer/VBoxContainer/Header/Title") as Label
+	if title:
+		title.add_theme_font_size_override("font_size", 18)
+		title.add_theme_color_override("font_color", UIColorPalette.get_text_primary())
 
 
 ## 更新资源显示
@@ -260,34 +334,14 @@ func _update_resource_display() -> void:
 
 	var resource_names := ["金币", "木材", "石材", "粮食", "水资源", "电力"]
 
-	# 人口显示
-	var pop_hbox := HBoxContainer.new()
-	pop_hbox.add_theme_constant_override("separation", 5)
-	var pop_name := Label.new()
-	pop_name.text = "人口:"
-	pop_name.add_theme_font_size_override("font_size", 16)
-	pop_hbox.add_child(pop_name)
-	var pop_value := Label.new()
-	pop_value.text = "%d/%d" % [GameManager.population, GameManager.max_population]
-	pop_value.add_theme_font_size_override("font_size", 16)
-	pop_hbox.add_child(pop_value)
-	resource_bar.add_child(pop_hbox)
+	var pop_chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
+	pop_chip.setup("人口", GameManager.population)
+	resource_bar.add_child(pop_chip)
 
 	for i in range(resource_names.size()):
-		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 5)
-
-		var name_label := Label.new()
-		name_label.text = resource_names[i] + ":"
-		name_label.add_theme_font_size_override("font_size", 16)
-		hbox.add_child(name_label)
-
-		var value_label := Label.new()
-		value_label.text = str(main_resources[i])
-		value_label.add_theme_font_size_override("font_size", 16)
-		hbox.add_child(value_label)
-
-		resource_bar.add_child(hbox)
+		var chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
+		chip.setup(resource_names[i], main_resources[i])
+		resource_bar.add_child(chip)
 
 
 ## 更新时间显示
@@ -448,22 +502,26 @@ func _on_placement_feedback(data) -> void:
 		]
 
 	if can_place_here:
-		placement_hint_label.text = "%s 可建造 | 地块 %d,%d%s" % [
-			building_name,
-			grid_position.x,
-			grid_position.y,
-			recommendation_text,
-		]
-		placement_hint_label.modulate = Color(0.55, 1.0, 0.62)
+		placement_hint_label.set_hint(
+			"%s 可建造 | 地块 %d,%d%s" % [
+				building_name,
+				grid_position.x,
+				grid_position.y,
+				recommendation_text,
+			],
+			UIPlacementHint.HintState.OK
+		)
 	else:
-		placement_hint_label.text = "%s 不可建造：%s | 地块 %d,%d%s" % [
-			building_name,
-			reason if reason != "" else "请选择可建造地块",
-			grid_position.x,
-			grid_position.y,
-			recommendation_text,
-		]
-		placement_hint_label.modulate = Color(1.0, 0.48, 0.38)
+		placement_hint_label.set_hint(
+			"%s 不可建造：%s | 地块 %d,%d%s" % [
+				building_name,
+				reason if reason != "" else "请选择可建造地块",
+				grid_position.x,
+				grid_position.y,
+				recommendation_text,
+			],
+			UIPlacementHint.HintState.ERROR
+		)
 
 	placement_hint_label.visible = true
 
@@ -559,11 +617,13 @@ func _update_tutorial_display() -> void:
 	if not objectives_list:
 		return
 
+	var completed_count := _tutorial_objectives.get_completed_count()
+	var total_count := _tutorial_objectives.get_total_count()
 	if objectives_progress_label:
-		objectives_progress_label.text = "%d/%d" % [
-			_tutorial_objectives.get_completed_count(),
-			_tutorial_objectives.get_total_count(),
-		]
+		objectives_progress_label.text = "%d/%d" % [completed_count, total_count]
+	if objectives_progress_bar and total_count > 0:
+		objectives_progress_bar.max_value = float(total_count)
+		objectives_progress_bar.value = float(completed_count)
 	if objective_stage_label:
 		objective_stage_label.text = _tutorial_objectives.get_current_stage_title()
 	if objectives_hint_label:
@@ -576,13 +636,9 @@ func _update_tutorial_display() -> void:
 		child.queue_free()
 
 	for objective in _tutorial_objectives.get_display_rows():
-		var row := Label.new()
-		var done: bool = objective.get("completed", false)
+		var row: UIObjectiveRow = OBJECTIVE_ROW_SCENE.instantiate()
 		row.custom_minimum_size = Vector2(296, 0)
-		row.text = "%s %s" % ["[x]" if done else "[ ]", objective.get("text", "")]
-		row.add_theme_font_size_override("font_size", 13)
-		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.modulate = Color(0.65, 0.9, 0.65) if done else Color(0.92, 0.92, 0.92)
+		row.setup(objective.get("text", ""), bool(objective.get("completed", false)))
 		objectives_list.add_child(row)
 
 	_sync_visible_build_panel_recommendation()
@@ -612,9 +668,11 @@ func _on_category_tool_pressed(category: int) -> void:
 	if build_panel and build_panel.has_method("open_category"):
 		_sync_build_panel_recommendation(build_panel)
 		build_panel.call("open_category", category)
+	_update_tool_selection(category)
 
 
 func _on_bulldozer_pressed() -> void:
+	_update_tool_selection(-1)
 	bulldozer_requested.emit()
 
 
@@ -767,22 +825,11 @@ func show_notification(text: String, duration: float = 3.0) -> void:
 	if not notification_panel:
 		return
 
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 18)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	notification_panel.add_child(label)
+	while notification_panel.get_child_count() >= MAX_TOASTS:
+		var oldest := notification_panel.get_child(0)
+		notification_panel.remove_child(oldest)
+		oldest.queue_free()
 
-	var cleanup_timer := Timer.new()
-	cleanup_timer.one_shot = true
-	cleanup_timer.wait_time = duration
-	cleanup_timer.timeout.connect(_remove_notification_label.bind(label))
-	label.add_child(cleanup_timer)
-	cleanup_timer.start()
-
-
-func _remove_notification_label(label: Label) -> void:
-	if is_instance_valid(label):
-		if is_instance_valid(notification_panel) and label.get_parent() == notification_panel:
-			notification_panel.remove_child(label)
-		label.queue_free()
+	var toast: UIToast = TOAST_SCENE.instantiate()
+	notification_panel.add_child(toast)
+	toast.show_message(text, duration)

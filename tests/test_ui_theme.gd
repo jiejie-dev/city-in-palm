@@ -1,0 +1,33 @@
+@tool
+extends McpTestSuite
+
+
+func suite_name() -> String:
+	return "ui_theme"
+
+
+func test_color_palette_exposes_core_tokens() -> void:
+	var palette_script: Script = load("res://scripts/ui/ui_color_palette.gd")
+	assert_true(palette_script != null, "UIColorPalette 脚本应存在")
+	var palette = palette_script.new()
+	assert_true(palette.has_method("get_primary_blue"), "需要 primary_blue")
+	assert_true(palette.has_method("get_hud_background"), "需要 hud_background")
+	palette.free()
+
+
+func test_game_theme_resource_exists() -> void:
+	var theme: Theme = load("res://resources/ui/theme/game_theme.tres")
+	assert_true(theme != null, "game_theme.tres 应存在")
+	assert_true(theme.get_stylebox("panel", "PanelContainer") != null, "PanelContainer 需要 panel 样式")
+	assert_true(theme.get_stylebox("normal", "Button") != null, "Button 需要 normal 样式")
+
+
+func test_main_menu_uses_game_theme() -> void:
+	var scene: PackedScene = load("res://scenes/main_menu.tscn")
+	var menu := scene.instantiate()
+	var theme: Theme = load("res://resources/ui/theme/game_theme.tres")
+	menu.theme = theme
+	var new_game := menu.get_node_or_null("%NewGameButton") as Button
+	assert_true(new_game != null, "主菜单应有新游戏按钮")
+	assert_true(new_game.custom_minimum_size.y >= 48, "主按钮高度至少 48px")
+	menu.free()

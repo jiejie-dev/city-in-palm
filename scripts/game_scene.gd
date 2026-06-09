@@ -30,6 +30,10 @@ const MAGNIFY_MAX_DELTA := 0.04  ## 单次捏合事件最大缩放比例，避�
 
 
 func _ready() -> void:
+	var game_theme: Theme = load("res://resources/ui/theme/game_theme.tres")
+	if game_theme:
+		get_tree().root.theme = game_theme
+
 	# 初始化游戏系统
 	if GameManager.current_state == Constants.GameState.MAIN_MENU:
 		GameManager.start_new_game("新城市")

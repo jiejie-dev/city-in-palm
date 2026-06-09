@@ -13,6 +13,7 @@ var upgrade_button: Button = null
 var demolish_button: Button = null
 var demolish_confirm_dialog: ConfirmationDialog = null
 var close_button: Button = null
+var status_dot: ColorRect = null
 
 const FIXED_PANEL_WIDTH := 320.0
 const MIN_PANEL_HEIGHT := 300.0
@@ -25,6 +26,7 @@ var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 func _ready() -> void:
 	_bind_nodes()
+	_apply_visual_style()
 	set_process(true)
 	hide()
 	if close_button and not close_button.pressed.is_connected(_on_close):
@@ -67,7 +69,9 @@ func _bind_nodes() -> void:
 	if not management_summary_label:
 		management_summary_label = get_node_or_null("MarginContainer/VBoxContainer/ManagementSummaryLabel") as Label
 	if not status_label:
-		status_label = get_node_or_null("MarginContainer/VBoxContainer/StatusLabel") as Label
+		status_label = get_node_or_null("MarginContainer/VBoxContainer/StatusRow/StatusLabel") as Label
+	if not status_dot:
+		status_dot = get_node_or_null("%StatusDot") as ColorRect
 	if not construction_remaining_label:
 		construction_remaining_label = get_node_or_null("MarginContainer/VBoxContainer/ConstructionRemainingLabel") as Label
 	if not progress_bar:
@@ -145,10 +149,11 @@ func _update_display() -> void:
 
 	# 状态
 	status_label.text = _format_building_status(current_instance)
+	var chains := _get_active_chains_for_building(current_instance.id)
+	_update_status_dot(current_instance, chains)
 	_update_construction_remaining_label(current_instance)
 
 	# 生产信息
-	var chains := _get_active_chains_for_building(current_instance.id)
 	if chains.size() > 0:
 		var chain: ProductionChainInstance = chains[0]
 		var chain_config: ProductionChain = _get_production_chain_config(chain.config_id)
@@ -217,6 +222,32 @@ func _update_construction_remaining_label(instance: BuildingInstance) -> void:
 	var remaining_text := _format_construction_remaining_time(instance)
 	construction_remaining_label.text = remaining_text
 	construction_remaining_label.visible = remaining_text != ""
+
+
+func _apply_visual_style() -> void:
+	UIPanelStyles.apply_panel_style(self)
+	if name_label:
+		name_label.add_theme_font_size_override("font_size", 22)
+		name_label.add_theme_color_override("font_color", UIColorPalette.get_text_primary())
+	if close_button:
+		close_button.add_theme_font_size_override("font_size", 16)
+	if upgrade_button:
+		upgrade_button.add_theme_stylebox_override("normal", UIPanelStyles.make_primary_button())
+	if demolish_button:
+		demolish_button.add_theme_stylebox_override("normal", UIPanelStyles.make_danger_button())
+
+
+func _update_status_dot(instance: BuildingInstance, chains: Array) -> void:
+	if not status_dot:
+		return
+	if instance.is_under_construction:
+		status_dot.color = UIColorPalette.get_warning_orange()
+		return
+	for chain in chains:
+		if chain is ProductionChainInstance and chain.is_paused:
+			status_dot.color = UIColorPalette.get_danger_red()
+			return
+	status_dot.color = UIColorPalette.get_primary_green()
 
 
 func _format_building_status(instance: BuildingInstance) -> String:

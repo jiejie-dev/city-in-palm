@@ -10,6 +10,8 @@ var _current_category_filter := -1
 var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
+const BUILDING_CARD_SCENE := preload("res://resources/ui/components/ui_building_card.tscn")
+
 const TECH_DISPLAY_NAMES := {
 	"blast_furnace": "高炉技术",
 	"irrigation": "灌溉技术",
@@ -60,6 +62,7 @@ func open_category(category: int) -> void:
 	_populate_categories(recommended_building_id != "", category)
 	if category_tabs and category_tabs.get_child_count() > 0:
 		category_tabs.current_tab = 0
+	preload("res://scripts/ui/ui_animations.gd").slide_up(self)
 
 
 ## 绑定场景节点，兼容唯一名称引用失效的运行时情况
@@ -255,18 +258,18 @@ func _add_building_buttons(
 	grid.add_theme_constant_override("v_separation", 8)
 	tab.add_child(grid)
 	for building in buildings:
-		var btn := Button.new()
-		btn.text = _format_building_button_text(building)
-		btn.custom_minimum_size = Vector2(112, 112)
-		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.tooltip_text = _format_building_detail_tooltip(building)
-		btn.mouse_entered.connect(_on_building_hovered.bind(building))
-		btn.pressed.connect(_on_building_build_requested.bind(building))
-		_apply_building_button_style(btn, building)
-		_apply_recommended_button_style(btn, building)
-		grid.add_child(btn)
+		var card: UIBuildingCard = BUILDING_CARD_SCENE.instantiate()
+		card.setup_from_building_data(
+			building,
+			_is_building_unlocked(building),
+			_is_recommended_building(building)
+		)
+		card.tooltip_text = _format_building_detail_tooltip(building)
+		if _is_recommended_building(building):
+			card.tooltip_text = "%s\n当前目标推荐建造" % card.tooltip_text
+		card.mouse_entered.connect(_on_building_hovered.bind(building))
+		card.card_pressed.connect(_on_building_build_requested.bind(building))
+		grid.add_child(card)
 
 		if _is_recommended_building(building):
 			result = {
@@ -322,22 +325,6 @@ func _format_building_detail_tooltip(building: BuildingData) -> String:
 	else:
 		lines.append("暂不可建造：查看解锁条件或资源缺口")
 	return "\n".join(lines)
-
-
-func _apply_building_button_style(button: Button, building: BuildingData) -> void:
-	if _is_building_unlocked(building):
-		return
-	button.modulate = Color(0.72, 0.72, 0.72)
-	button.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
-
-
-func _apply_recommended_button_style(button: Button, building: BuildingData) -> void:
-	if not _is_recommended_building(building):
-		return
-	button.tooltip_text = "%s\n当前目标推荐建造" % button.tooltip_text
-	button.add_theme_color_override("font_color", Color(1.0, 0.88, 0.28))
-	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.55))
-	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.96, 0.55))
 
 
 func _select_recommended_building(building: BuildingData, tab_index: int) -> void:

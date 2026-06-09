@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots_panel.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_tool_button.tscn" id="4"]
+[ext_resource type="Script" path="res://scripts/ui/ui_placement_hint.gd" id="5"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -120,90 +122,87 @@ grow_vertical = 0
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="RoadToolButton" type="Button" parent="BottomBar"]
+[node name="CategoryToolsScroll" type="ScrollContainer" parent="BottomBar"]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "道路"
+size_flags_horizontal = 3
+horizontal_scroll_mode = 2
+vertical_scroll_mode = 0
 
-[node name="TransportationToolButton" type="Button" parent="BottomBar"]
+[node name="CategoryToolsHBox" type="HBoxContainer" parent="BottomBar/CategoryToolsScroll"]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "交通"
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
-[node name="ResidentialToolButton" type="Button" parent="BottomBar"]
+[node name="RoadToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+layout_mode = 2
+caption_text = "道路"
+category_id = 0
+
+[node name="TransportationToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+layout_mode = 2
+caption_text = "交通"
+category_id = 1
+
+[node name="ResidentialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "住宅"
+caption_text = "住宅"
+category_id = 2
 
-[node name="CommercialToolButton" type="Button" parent="BottomBar"]
+[node name="CommercialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "商业"
+caption_text = "商业"
+category_id = 3
 
-[node name="IndustrialToolButton" type="Button" parent="BottomBar"]
+[node name="IndustrialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "工业"
+caption_text = "工业"
+category_id = 4
 
-[node name="AgricultureToolButton" type="Button" parent="BottomBar"]
+[node name="AgricultureToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "农业"
+caption_text = "农业"
+category_id = 5
 
-[node name="HealthcareToolButton" type="Button" parent="BottomBar"]
+[node name="HealthcareToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "医疗"
+caption_text = "医疗"
+category_id = 6
 
-[node name="EducationToolButton" type="Button" parent="BottomBar"]
+[node name="EducationToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "教育"
+caption_text = "教育"
+category_id = 7
 
-[node name="CivicToolButton" type="Button" parent="BottomBar"]
+[node name="CivicToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "市政"
+caption_text = "市政"
+category_id = 8
 
-[node name="WaterToolButton" type="Button" parent="BottomBar"]
+[node name="WaterToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "水利"
+caption_text = "水利"
+category_id = 9
 
-[node name="PowerToolButton" type="Button" parent="BottomBar"]
+[node name="PowerToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "电力"
+caption_text = "电力"
+category_id = 10
 
-[node name="LogisticsToolButton" type="Button" parent="BottomBar"]
+[node name="LogisticsToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "物流"
+caption_text = "物流"
+category_id = 11
 
-[node name="ParksToolButton" type="Button" parent="BottomBar"]
+[node name="ParksToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "公园"
+caption_text = "公园"
+category_id = 12
 
-[node name="SpecialToolButton" type="Button" parent="BottomBar"]
+[node name="SpecialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
-theme_override_font_sizes/font_size = 15
-text = "特殊"
+caption_text = "特殊"
+category_id = 13
 
 [node name="BulldozerToolButton" type="Button" parent="BottomBar"]
 unique_name_in_owner = true
@@ -221,7 +220,7 @@ tooltip_text = "打开系统菜单"
 theme_override_font_sizes/font_size = 15
 text = "菜单"
 
-[node name="PlacementHintLabel" type="Label" parent="."]
+[node name="PlacementHintLabel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 12
@@ -232,10 +231,33 @@ offset_top = -148.0
 offset_bottom = -112.0
 grow_horizontal = 2
 grow_vertical = 0
+script = ExtResource("5")
+
+[node name="MarginContainer" type="MarginContainer" parent="PlacementHintLabel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="HBoxContainer" type="HBoxContainer" parent="PlacementHintLabel/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="AccentBar" type="ColorRect" parent="PlacementHintLabel/MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(4, 0)
+layout_mode = 2
+color = Color(0.3, 0.7, 0.4, 1)
+
+[node name="MessageLabel" type="Label" parent="PlacementHintLabel/MarginContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 18
 text = "石砌小屋 可建造 | 地块 50,50"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 3
 
 [node name="NotificationPanel" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
@@ -288,6 +310,13 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "0/4"
+
+[node name="ObjectivesProgressBar" type="ProgressBar" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 10)
+max_value = 4.0
+show_percentage = false
 
 [node name="ObjectiveStageLabel" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
 unique_name_in_owner = true

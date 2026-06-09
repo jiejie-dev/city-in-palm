@@ -155,7 +155,7 @@ func _placement_mode_shows_recommended_tile(game_scene: Node) -> bool:
 	build_panel.call("_on_build_pressed")
 	await process_frame
 
-	var placement_hint := hud.get_node_or_null("%PlacementHintLabel") as Label
+	var placement_hint: Node = hud.get_node_or_null("%PlacementHintLabel")
 	var recommendation_root := placer.get_node_or_null("RecommendedFootprintFeedback")
 	var feedback: Dictionary = placer.call("get_current_placement_feedback")
 	var recommended_position: Vector2i = feedback.get("recommended_grid_position", Vector2i.ZERO)
@@ -166,8 +166,8 @@ func _placement_mode_shows_recommended_tile(game_scene: Node) -> bool:
 		and recommended_position == Vector2i(50, 50)
 		and placement_hint != null
 		and placement_hint.visible
-		and placement_hint.text.contains("推荐地块")
-		and placement_hint.text.contains("50,50")
+		and str(placement_hint.get("text")).contains("推荐地块")
+		and str(placement_hint.get("text")).contains("50,50")
 	)
 
 	placer.call("cancel_placement")
@@ -437,7 +437,7 @@ func _hud_placement_feedback_updates_hint(hud: Node) -> bool:
 	if not hud:
 		return false
 
-	var placement_hint := hud.get_node_or_null("%PlacementHintLabel") as Label
+	var placement_hint: Node = hud.get_node_or_null("%PlacementHintLabel")
 	if not placement_hint:
 		return false
 
@@ -451,8 +451,8 @@ func _hud_placement_feedback_updates_hint(hud: Node) -> bool:
 
 	var showed_reason := (
 		placement_hint.visible
-		and placement_hint.text.contains("石砌小屋")
-		and placement_hint.text.contains("已有建筑占用")
+		and str(placement_hint.get("text")).contains("石砌小屋")
+		and str(placement_hint.get("text")).contains("已有建筑占用")
 	)
 
 	_event_system.call("publish", GameEvents.BUILDING_PLACEMENT_FEEDBACK, {"is_placing": false})

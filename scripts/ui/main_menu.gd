@@ -11,6 +11,10 @@ extends Control
 
 
 func _ready() -> void:
+	var game_theme: Theme = load("res://resources/ui/theme/game_theme.tres")
+	if game_theme:
+		get_tree().root.theme = game_theme
+
 	new_game_btn.pressed.connect(_on_new_game)
 	load_game_btn.pressed.connect(_on_load_game)
 	settings_btn.pressed.connect(_on_settings)

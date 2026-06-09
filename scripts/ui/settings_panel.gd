@@ -1,4 +1,4 @@
-extends PanelContainer
+extends UIModalFrame
 ## 设置面板 - 调整本地偏好并立即持久化
 
 @onready var master_volume_slider: HSlider = %MasterVolumeSlider
@@ -11,22 +11,22 @@ var _syncing := false
 
 
 func _ready() -> void:
-	close_button.pressed.connect(close_settings_panel)
+	super._ready()
 	master_volume_slider.value_changed.connect(_on_setting_changed.unbind(1))
 	camera_drag_slider.value_changed.connect(_on_setting_changed.unbind(1))
 	camera_zoom_slider.value_changed.connect(_on_setting_changed.unbind(1))
 	auto_save_toggle.toggled.connect(_on_setting_changed.unbind(1))
-	visible = false
+	set_modal_title("设置")
 	sync_from_settings()
 
 
 func open_settings_panel() -> void:
 	sync_from_settings()
-	visible = true
+	open_modal()
 
 
 func close_settings_panel() -> void:
-	visible = false
+	close_modal()
 
 
 func sync_from_settings() -> void:

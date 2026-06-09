@@ -1,4 +1,4 @@
-extends PanelContainer
+extends UIModalFrame
 ## 本地市场面板
 
 var close_button: Button = null
@@ -8,9 +8,9 @@ var summary_label: Label = null
 
 
 func _ready() -> void:
+	super._ready()
 	_bind_nodes()
-	if close_button and not close_button.pressed.is_connected(_on_close_pressed):
-		close_button.pressed.connect(_on_close_pressed)
+	set_modal_title("本地市场")
 	if auto_trade_toggle and not auto_trade_toggle.toggled.is_connected(_on_auto_trade_toggled):
 		auto_trade_toggle.toggled.connect(_on_auto_trade_toggled)
 
@@ -30,19 +30,24 @@ func _exit_tree() -> void:
 
 func open_panel() -> void:
 	_bind_nodes()
-	visible = true
+	open_modal()
 	_refresh_display()
+
+
+const _MODAL_CONTENT_ROOT := "ModalPanel/MarginContainer/VBoxContainer"
 
 
 func _bind_nodes() -> void:
 	if not close_button:
-		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
+		close_button = get_node_or_null("%CloseButton") as Button
 	if not market_list:
-		market_list = get_node_or_null("MarginContainer/VBoxContainer/Content/MarketScroll/MarketList") as VBoxContainer
+		market_list = get_node_or_null(
+			"%s/Content/MarketScroll/MarketList" % _MODAL_CONTENT_ROOT
+		) as VBoxContainer
 	if not auto_trade_toggle:
-		auto_trade_toggle = get_node_or_null("MarginContainer/VBoxContainer/Controls/AutoTradeToggle") as CheckButton
+		auto_trade_toggle = get_node_or_null("%s/Controls/AutoTradeToggle" % _MODAL_CONTENT_ROOT) as CheckButton
 	if not summary_label:
-		summary_label = get_node_or_null("MarginContainer/VBoxContainer/Controls/SummaryLabel") as Label
+		summary_label = get_node_or_null("%s/Controls/SummaryLabel" % _MODAL_CONTENT_ROOT) as Label
 
 
 func _refresh_display() -> void:
@@ -130,4 +135,4 @@ func _on_market_updated(_data = null) -> void:
 
 
 func _on_close_pressed() -> void:
-	hide()
+	close_modal()

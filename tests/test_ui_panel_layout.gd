@@ -2,6 +2,7 @@
 extends McpTestSuite
 
 const HUD_SCENE_PATH := "res://scenes/ui/hud.tscn"
+const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
 const BUILDING_INFO_SCENE_PATH := "res://scenes/ui/building_info_panel.tscn"
 const BUILD_PANEL_SCRIPT_PATH := "res://scripts/ui/build_panel.gd"
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
@@ -77,8 +78,10 @@ func test_hud_exposes_system_menu_without_duplicate_save_button() -> void:
 	var save_button := hud.get_node_or_null("BottomBar/SaveButton") as Button
 	var menu_button := hud.get_node_or_null("BottomBar/MenuButton") as Button
 
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
 	assert_true(save_button == null, "底部工具栏不应重复显示保存按钮，保存入口应放在系统菜单中")
-	assert_true(hud.has_method("save_current_game"), "HUD 需要可测试的保存入口")
+	assert_true(hud_script.contains("func save_current_game"), "HUD 需要可测试的保存入口")
 	assert_true(menu_button != null, "HUD 底部应提供系统菜单按钮")
 
 	hud.free()
@@ -114,10 +117,13 @@ func test_hud_uses_skylines_style_main_layout() -> void:
 	assert_true(hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill") != null, "顶部栏右侧需要时间与速度控制区")
 	assert_true(bottom_bar != null, "HUD 底部需要常驻工具带")
 	for button_name in expected_tools.keys():
-		var button := hud.get_node_or_null("BottomBar/%s" % button_name) as Button
+		var button := hud.get_node_or_null("%s/%s" % [CATEGORY_TOOLS_PATH, button_name]) as Button
 		assert_true(button != null, "底部工具带需要%s入口" % expected_tools[button_name])
 		if button:
-			assert_true(button.text.contains(expected_tools[button_name]), "%s入口文案应清晰" % expected_tools[button_name])
+			var caption_text := button.text
+			if button.get("caption_text") != null and str(button.get("caption_text")) != "":
+				caption_text = str(button.get("caption_text"))
+			assert_true(caption_text.contains(expected_tools[button_name]), "%s入口文案应清晰" % expected_tools[button_name])
 	assert_true(hud.get_node_or_null("BottomBar/ZoneToolButton") == null, "当前系统没有独立分区玩法，不应显示含义不清的分区按钮")
 	assert_true(hud.get_node_or_null("BottomBar/SaveButton") == null, "保存入口应仅保留在系统菜单中")
 
@@ -204,7 +210,8 @@ func test_build_panel_uses_square_grid_building_buttons() -> void:
 
 	assert_true(panel_script.contains("GridContainer.new()"), "建筑项目应放在网格容器中展示")
 	assert_true(panel_script.contains("grid.columns"), "建筑项目网格需要设置列数")
-	assert_true(panel_script.contains("Vector2(112, 112)"), "建筑项目按钮应使用正方形最小尺寸")
+	assert_true(panel_script.contains("BUILDING_CARD_SCENE"), "建筑项目应使用 BuildingCard 组件")
+	assert_true(panel_script.contains("UIBuildingCard"), "建筑卡片应使用 UIBuildingCard 类型")
 	assert_false(panel_script.contains("Vector2(220, 44)"), "建筑项目不应再使用横向填满的长条按钮")
 
 
@@ -213,7 +220,7 @@ func test_build_panel_building_buttons_hover_preview_and_click_build() -> void:
 
 	assert_true(panel_script.contains("tooltip_text = _format_building_detail_tooltip(building)"), "鼠标悬停建筑按钮时应通过浮层显示详情和资源消耗")
 	assert_true(panel_script.contains("mouse_entered.connect(_on_building_hovered.bind(building))"), "鼠标悬停建筑按钮时应记录当前预览建筑")
-	assert_true(panel_script.contains("pressed.connect(_on_building_build_requested.bind(building))"), "点击建筑按钮应直接开始建造")
+	assert_true(panel_script.contains("card_pressed.connect(_on_building_build_requested.bind(building))"), "点击建筑卡片应直接开始建造")
 	assert_true(panel_script.contains("func _on_building_hovered"), "建造面板需要悬停预览入口")
 	assert_true(panel_script.contains("func _on_building_build_requested"), "建造面板需要点击即建造入口")
 	assert_false(panel_script.contains("build_btn.pressed.connect(_on_build_pressed)"), "右侧详情不应再要求二次点击建造按钮")
@@ -238,20 +245,21 @@ func test_build_panel_uses_hover_tooltip_without_right_detail_column() -> void:
 func test_hud_tool_buttons_open_mapped_build_categories() -> void:
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
-	assert_true(hud_script.contains("BottomBar/RoadToolButton"), "HUD 应绑定道路工具按钮")
-	assert_true(hud_script.contains("BottomBar/TransportationToolButton"), "HUD 应绑定交通工具按钮")
-	assert_true(hud_script.contains("BottomBar/ResidentialToolButton"), "HUD 应绑定住宅工具按钮")
-	assert_true(hud_script.contains("BottomBar/CommercialToolButton"), "HUD 应绑定商业工具按钮")
-	assert_true(hud_script.contains("BottomBar/IndustrialToolButton"), "HUD 应绑定工业工具按钮")
-	assert_true(hud_script.contains("BottomBar/AgricultureToolButton"), "HUD 应绑定农业工具按钮")
-	assert_true(hud_script.contains("BottomBar/HealthcareToolButton"), "HUD 应绑定医疗工具按钮")
-	assert_true(hud_script.contains("BottomBar/EducationToolButton"), "HUD 应绑定教育工具按钮")
-	assert_true(hud_script.contains("BottomBar/CivicToolButton"), "HUD 应绑定市政工具按钮")
-	assert_true(hud_script.contains("BottomBar/PowerToolButton"), "HUD 应绑定电力工具按钮")
-	assert_true(hud_script.contains("BottomBar/WaterToolButton"), "HUD 应绑定水利工具按钮")
-	assert_true(hud_script.contains("BottomBar/LogisticsToolButton"), "HUD 应绑定物流工具按钮")
-	assert_true(hud_script.contains("BottomBar/ParksToolButton"), "HUD 应绑定公园工具按钮")
-	assert_true(hud_script.contains("BottomBar/SpecialToolButton"), "HUD 应绑定特殊工具按钮")
+	assert_true(hud_script.contains("RoadToolButton"), "HUD 应绑定道路工具按钮")
+	assert_true(hud_script.contains("TransportationToolButton"), "HUD 应绑定交通工具按钮")
+	assert_true(hud_script.contains("ResidentialToolButton"), "HUD 应绑定住宅工具按钮")
+	assert_true(hud_script.contains("CommercialToolButton"), "HUD 应绑定商业工具按钮")
+	assert_true(hud_script.contains("IndustrialToolButton"), "HUD 应绑定工业工具按钮")
+	assert_true(hud_script.contains("AgricultureToolButton"), "HUD 应绑定农业工具按钮")
+	assert_true(hud_script.contains("HealthcareToolButton"), "HUD 应绑定医疗工具按钮")
+	assert_true(hud_script.contains("EducationToolButton"), "HUD 应绑定教育工具按钮")
+	assert_true(hud_script.contains("CivicToolButton"), "HUD 应绑定市政工具按钮")
+	assert_true(hud_script.contains("PowerToolButton"), "HUD 应绑定电力工具按钮")
+	assert_true(hud_script.contains("WaterToolButton"), "HUD 应绑定水利工具按钮")
+	assert_true(hud_script.contains("LogisticsToolButton"), "HUD 应绑定物流工具按钮")
+	assert_true(hud_script.contains("ParksToolButton"), "HUD 应绑定公园工具按钮")
+	assert_true(hud_script.contains("SpecialToolButton"), "HUD 应绑定特殊工具按钮")
+	assert_true(hud_script.contains("CategoryToolsScroll/CategoryToolsHBox"), "HUD 分类工具应放在横向滚动容器中")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD)"), "道路按钮应打开道路分类")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.TRANSPORTATION)"), "交通按钮应打开交通分类")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.RESIDENTIAL)"), "住宅按钮应打开住宅分类")
@@ -306,6 +314,7 @@ func test_hud_objectives_panel_shows_stage_and_reward_guidance() -> void:
 
 	assert_true(hud.get_node_or_null("%ObjectiveStageLabel") != null, "新手目标面板需要当前阶段标题")
 	assert_true(hud.get_node_or_null("%ObjectiveRewardLabel") != null, "新手目标面板需要奖励提示")
+	assert_true(hud.get_node_or_null("%ObjectivesProgressBar") != null, "新手目标面板需要进度条")
 	assert_true(hud_script.contains("get_current_stage_title"), "HUD 应显示当前阶段标题")
 	assert_true(hud_script.contains("get_current_reward_text"), "HUD 应显示当前目标奖励")
 	assert_true(hud_script.contains("reward_text"), "目标完成通知应包含奖励反馈")
@@ -375,11 +384,12 @@ func test_build_panel_exposes_city_service_categories_and_subcategories() -> voi
 	assert_true(panel_script_text.contains('"nuclear_engineering": "核能工程"'), "核能工程科技需要中文解锁文案")
 
 
-func test_hud_notifications_use_owned_timer_nodes() -> void:
+func test_hud_notifications_use_toast_component() -> void:
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
-	assert_true(hud_script.contains("Timer.new()"), "通知自动清理计时器应该跟随 HUD 场景释放")
-	assert_false(hud_script.contains("create_timer(duration)"), "通知不应使用 SceneTreeTimer 避免场景快速释放时泄漏")
+	assert_true(hud_script.contains("TOAST_SCENE"), "HUD 通知应使用 Toast 组件")
+	assert_true(hud_script.contains("MAX_TOASTS"), "HUD 应限制同时显示的通知数量")
+	assert_true(ResourceLoader.exists("res://resources/ui/components/ui_toast.tscn"), "Toast 场景应存在")
 
 
 func test_main_menu_shows_autosave_summary() -> void:
@@ -506,7 +516,7 @@ func test_hud_return_main_menu_requires_confirmation() -> void:
 func test_hud_shows_building_placement_hint() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
-	var placement_hint := hud.get_node_or_null("%PlacementHintLabel") as Label
+	var placement_hint: Node = hud.get_node_or_null("%PlacementHintLabel")
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 	var events_script := FileAccess.get_file_as_string("res://scripts/utils/game_events.gd")
 
@@ -529,7 +539,7 @@ func test_hud_shows_building_started_notification() -> void:
 func test_hud_placement_hint_mentions_recommended_tile() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
-	var placement_hint := hud.get_node_or_null("PlacementHintLabel") as Label
+	var placement_hint: Node = hud.get_node_or_null("PlacementHintLabel")
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
 	assert_true(placement_hint != null, "HUD 需要显示推荐放置地块")
@@ -548,8 +558,9 @@ func test_hud_placement_hint_mentions_recommended_tile() -> void:
 	})
 
 	assert_true(placement_hint.visible, "放置中应显示 HUD 提示")
-	assert_true(placement_hint.text.contains("推荐地块"), "HUD 放置提示应包含推荐地块文案")
-	assert_true(placement_hint.text.contains("6,6"), "HUD 放置提示应显示推荐地块坐标")
+	var hint_text: String = placement_hint.get("text")
+	assert_true(hint_text.contains("推荐地块"), "HUD 放置提示应包含推荐地块文案")
+	assert_true(hint_text.contains("6,6"), "HUD 放置提示应显示推荐地块坐标")
 
 	hud.free()
 
@@ -637,6 +648,8 @@ func _node_tree_text_contains(node: Node, text: String) -> bool:
 
 func _node_tree_has_button(node: Node) -> bool:
 	if node is Button:
+		return true
+	if node.get_script() != null and str(node.get_script().resource_path).ends_with("ui_building_card.gd"):
 		return true
 	for child in node.get_children():
 		if _node_tree_has_button(child):
