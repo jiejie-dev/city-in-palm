@@ -10,6 +10,11 @@ extends Node3D
 const DEBUG_OVERLAY_MODES := ["none", "terrain", "rivers", "forest", "stone", "groundwater", "iron_ore"]
 const RIVER_OVERLAY_SEARCH_DISTANCE := 3
 
+## 陆地遮罩灰度：0=不渲染（水域/道路），0.66=建筑占地垫层，1=草皮
+const LAND_COVER_DISCARD := 0.0
+const LAND_COVER_BUILDING_PAD := 0.66
+const LAND_COVER_GRASS := 1.0
+
 @export var debug_overlay_mode: String = "none"
 
 # 地形颜色
@@ -234,12 +239,24 @@ func _is_water_tile(tile: GridTileData) -> bool:
 
 
 func _should_render_land_tile(tile: GridTileData) -> bool:
-	# 开放水域、道路、建筑格不铺草皮，避免遮挡道路与建筑
+	# 开放水域、道路不铺地面；建筑格使用占地垫层而非草皮
 	if _is_water_tile(tile):
 		return false
-	if tile.type == Constants.TileType.ROAD or tile.type == Constants.TileType.BUILDING:
+	if tile.type == Constants.TileType.ROAD:
 		return false
 	return true
+
+
+func _get_land_cover_mask_value(tile: GridTileData) -> float:
+	if tile == null:
+		return LAND_COVER_GRASS
+	if _is_water_tile(tile):
+		return LAND_COVER_DISCARD
+	if tile.type == Constants.TileType.ROAD:
+		return LAND_COVER_DISCARD
+	if tile.type == Constants.TileType.BUILDING:
+		return LAND_COVER_BUILDING_PAD
+	return LAND_COVER_GRASS
 
 
 func _add_water_tile_to_mesh(
@@ -393,6 +410,8 @@ func _create_terrain_material() -> ShaderMaterial:
 		_terrain_shader_material.set_shader_parameter("uv_distortion", 0.18)
 		_terrain_shader_material.set_shader_parameter("texture_strength", 0.82)
 		_terrain_shader_material.set_shader_parameter("brightness_boost", 0.06)
+		_terrain_shader_material.set_shader_parameter("pad_texture_strength", 0.38)
+		_terrain_shader_material.set_shader_parameter("pad_brightness_boost", 0.14)
 		_apply_grass_textures_if_ready(_terrain_shader_material)
 	_update_debug_shader_strength()
 	return _terrain_shader_material
@@ -483,8 +502,8 @@ func _update_land_cover_mask() -> void:
 	for x in range(width):
 		for y in range(height):
 			var tile := GridManager.get_tile(x, y)
-			var should_cover := tile != null and _should_render_land_tile(tile)
-			image.set_pixel(x, y, Color.WHITE if should_cover else Color.BLACK)
+			var mask_value := _get_land_cover_mask_value(tile)
+			image.set_pixel(x, y, Color(mask_value, mask_value, mask_value))
 
 	if _land_cover_mask_texture == null:
 		_land_cover_mask_texture = ImageTexture.create_from_image(image)
@@ -683,7 +702,7 @@ func refresh_overlay() -> void:
 	refresh_water_mesh()
 
 
-## 仅更新陆地遮罩（水域/道路/建筑格不铺草皮）
+## 仅更新陆地遮罩（水域/道路不渲染；建筑格使用占地垫层）
 func refresh_land_cover() -> void:
 	_update_land_cover_mask()
 

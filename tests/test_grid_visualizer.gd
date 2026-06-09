@@ -145,8 +145,12 @@ func test_land_terrain_uses_single_plane_and_world_sampling() -> void:
 		"草皮 UV 应由固定世界坐标推导，缩放时不应随相机变化"
 	)
 	assert_true(
-		grass_shader.contains("land_cover_mask"),
-		"草皮着色器应读取陆地遮罩并在非陆地格 discard"
+		visualizer_script.contains("land_cover_mask"),
+		"草皮着色器应读取陆地遮罩并在水域/道路格 discard"
+	)
+	assert_true(
+		visualizer_script.contains("LAND_COVER_BUILDING_PAD"),
+		"建筑占地应使用独立垫层遮罩值而非留空"
 	)
 	assert_false(
 		grass_shader.contains("const float TAU"),
@@ -167,7 +171,7 @@ func test_land_cover_refresh_is_deferred_and_lightweight() -> void:
 	)
 	assert_true(
 		visualizer_script.contains("land_cover_mask"),
-		"草皮应通过遮罩跳过水域/道路/建筑格"
+		"草皮应通过遮罩区分草皮/建筑垫层，并跳过水域与道路"
 	)
 	assert_true(
 		visualizer_script.contains("_update_land_cover_mask"),

@@ -13,11 +13,15 @@ uniform float brightness_boost : hint_range(0.0, 0.4) = 0.06;
 uniform vec4 grass_base : source_color = vec4(0.30, 0.52, 0.24, 1.0);
 uniform vec4 grass_dark : source_color = vec4(0.22, 0.42, 0.18, 1.0);
 uniform vec4 grass_light : source_color = vec4(0.38, 0.62, 0.30, 1.0);
+uniform vec4 pad_base : source_color = vec4(0.74, 0.68, 0.52, 1.0);
+uniform vec4 pad_light : source_color = vec4(0.86, 0.80, 0.62, 1.0);
 uniform sampler2D grass_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D debug_tile_map : source_color, filter_nearest;
 uniform sampler2D land_cover_mask : source_color, filter_nearest;
 uniform float use_grass_texture : hint_range(0.0, 1.0) = 0.0;
 uniform float use_land_cover_mask : hint_range(0.0, 1.0) = 0.0;
+uniform float pad_texture_strength : hint_range(0.0, 1.0) = 0.38;
+uniform float pad_brightness_boost : hint_range(0.0, 0.4) = 0.14;
 
 varying vec3 world_pos;
 
@@ -79,6 +83,15 @@ vec3 procedural_grass(vec2 world_xz) {
 	return color;
 }
 
+vec3 procedural_building_pad(vec2 world_xz) {
+	vec2 macro_uv = world_xz * 0.016;
+	float macro = fbm(macro_uv);
+	float detail = fbm(macro_uv * 2.4 + vec2(6.0, 11.0));
+	vec3 color = mix(pad_base.rgb, pad_light.rgb, macro);
+	color += vec3(detail * 0.035);
+	return color;
+}
+
 vec3 sample_grass_texture(vec2 world_xz, float tile_meters, float distort) {
 	vec2 uv_a = world_grass_uv(world_xz, tile_meters, vec2(3.0, 7.0), distort, 0.31);
 	vec2 uv_b = world_grass_uv(world_xz, tile_meters * 1.618, vec2(41.0, 13.0), distort * 0.92, 1.07);
@@ -110,13 +123,13 @@ vec3 sample_debug_tile_color(vec2 world_xz) {
 	return texture(debug_tile_map, tile_uv).rgb;
 }
 
-bool should_render_grass(vec2 world_xz) {
+float get_land_cover(vec2 world_xz) {
 	vec2 tile_coord = floor(world_xz / cell_size);
 	vec2 tile_uv = (tile_coord + vec2(0.5)) / grid_size;
 	if (tile_uv.x < 0.0 || tile_uv.y < 0.0 || tile_uv.x > 1.0 || tile_uv.y > 1.0) {
-		return false;
+		return 0.0;
 	}
-	return texture(land_cover_mask, tile_uv).r > 0.5;
+	return texture(land_cover_mask, tile_uv).r;
 }
 
 void vertex() {
@@ -125,20 +138,31 @@ void vertex() {
 
 void fragment() {
 	vec2 world_xz = world_pos.xz;
+	float cover = 1.0;
 
-	if (use_land_cover_mask > 0.5 && !should_render_grass(world_xz)) {
-		discard;
+	if (use_land_cover_mask > 0.5) {
+		cover = get_land_cover(world_xz);
+		if (cover < 0.05) {
+			discard;
+		}
 	}
 
-	vec3 proc = procedural_grass(world_xz);
+	bool is_building_pad = cover < 0.85;
+	vec3 proc = is_building_pad ? procedural_building_pad(world_xz) : procedural_grass(world_xz);
 	vec3 grass = proc;
 
 	if (use_grass_texture > 0.5) {
 		vec3 tex = sample_grass_texture(world_xz, meters_per_tile, uv_distortion);
-		grass = mix(proc, tex, texture_strength);
+		if (is_building_pad) {
+			vec3 warm_tex = mix(tex, pad_light.rgb, 0.62);
+			grass = mix(proc, warm_tex, pad_texture_strength);
+		} else {
+			grass = mix(proc, tex, texture_strength);
+		}
 	}
 
-	grass *= 1.0 + brightness_boost;
+	float boost = is_building_pad ? pad_brightness_boost : brightness_boost;
+	grass *= 1.0 + boost;
 
 	vec3 debug_color = grass;
 	if (use_debug_tile_map > 0.5) {
