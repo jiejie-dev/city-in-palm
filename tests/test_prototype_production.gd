@@ -253,7 +253,7 @@ func test_production_status_report_includes_map_efficiency_multiplier() -> void:
 	manager.set("_chain_configs", {"woodcutter_chain": chain_config})
 
 	GridManager.initialize_grid_with_size(8, 8)
-	GridManager.call("restore_building_occupancy", "map_efficiency_building", Vector2i(2, 2), Constants.BuildingSize.SMALL)
+	GridManager.call("restore_building_occupancy", "map_efficiency_building", Vector2i(2, 2), woodcutter.size)
 	GridManager.call("set_resource_layer_value_for_test", Vector2i(2, 2), "forest", 1.0)
 
 	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("woodcutter_chain", "map_efficiency_building")

@@ -448,16 +448,65 @@ func test_extraction_efficiency_uses_building_resource_layer() -> void:
 	var water_well: BuildingData = load("res://resources/buildings/water_well.tres")
 
 	grid_manager.call("set_resource_layer_value_for_test", Vector2i(2, 2), "forest", 1.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(3, 2), "forest", 1.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(2, 3), "forest", 1.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(3, 3), "forest", 1.0)
 	grid_manager.call("set_resource_layer_value_for_test", Vector2i(4, 4), "forest", 0.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(5, 4), "forest", 0.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(4, 5), "forest", 0.0)
+	grid_manager.call("set_resource_layer_value_for_test", Vector2i(5, 5), "forest", 0.0)
 	grid_manager.call("set_resource_layer_value_for_test", Vector2i(3, 3), "groundwater", 1.0)
 
-	var rich_forest_multiplier: float = grid_manager.call("get_extraction_efficiency", Vector2i(2, 2), Constants.BuildingSize.SMALL, woodcutter)
-	var poor_forest_multiplier: float = grid_manager.call("get_extraction_efficiency", Vector2i(4, 4), Constants.BuildingSize.SMALL, woodcutter)
-	var water_multiplier: float = grid_manager.call("get_extraction_efficiency", Vector2i(3, 3), Constants.BuildingSize.SMALL, water_well)
+	var rich_forest_multiplier: float = grid_manager.call(
+		"get_extraction_efficiency", Vector2i(2, 2), woodcutter.size, woodcutter
+	)
+	var poor_forest_multiplier: float = grid_manager.call(
+		"get_extraction_efficiency", Vector2i(4, 4), woodcutter.size, woodcutter
+	)
+	var water_multiplier: float = grid_manager.call(
+		"get_extraction_efficiency", Vector2i(3, 3), water_well.size, water_well
+	)
 
 	assert_gt(rich_forest_multiplier, poor_forest_multiplier, "森林资源越高，伐木场效率倍率应越高")
 	assert_gt(water_multiplier, 1.0, "高地下水区域应提高水井效率")
 	assert_gt(poor_forest_multiplier, 0.24, "低资源区也应保留可诊断的最低倍率")
+
+	grid_manager.free()
+
+
+func test_large_quarry_blocked_on_mountain_anchor_tile() -> void:
+	var grid_manager_script: Script = ResourceLoader.load(
+		GRID_MANAGER_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var tile_data_script: Script = ResourceLoader.load(
+		TILE_DATA_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+	var grid_manager: Node = grid_manager_script.new()
+	grid_manager.call("initialize_grid_with_size", 6, 6)
+
+	var grid: Array = grid_manager.get("_grid")
+	grid[2][2] = tile_data_script.call("create", Vector2i(2, 2), Constants.TileType.MOUNTAIN)
+	grid_manager.set("_grid", grid)
+
+	var report: Dictionary = grid_manager.call(
+		"get_building_placement_report",
+		Vector2i(2, 2),
+		Constants.BuildingSize.LARGE
+	)
+
+	assert_false(report.get("can_place", true), "3×3 采石场不应以山地格为锚点建造")
+	assert_eq(report.get("reason", ""), "地形不支持该尺寸", "山地锚点应提示尺寸限制")
+
+	var medium_report: Dictionary = grid_manager.call(
+		"get_building_placement_report",
+		Vector2i(2, 2),
+		Constants.BuildingSize.MEDIUM
+	)
+	assert_true(medium_report.get("can_place", false), "2×2 建筑应可在山地锚点建造")
 
 	grid_manager.free()
 

@@ -825,8 +825,8 @@ id = "woodcutter"
 building_name = "伐木场"
 description = "砍伐木材的基础建筑"
 category = 4
-size = 0
-build_time = 5.0
+size = 1
+build_time = 8.0
 max_workers = 4
 output_resources = [{"resource_id": "wood", "amount": 10}]
 ```

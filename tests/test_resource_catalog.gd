@@ -126,6 +126,12 @@ const BASIC_LOOP_BUILDING_IDS := [
 	"quarry",
 	"water_well",
 ]
+const EXTRACTION_BUILDING_SIZES := {
+	"woodcutter": Constants.BuildingSize.MEDIUM,
+	"quarry": Constants.BuildingSize.LARGE,
+	"iron_mine": Constants.BuildingSize.MEDIUM,
+	"water_well": Constants.BuildingSize.SMALL,
+}
 const BASIC_LOOP_DIRT_ROAD_TILES := 10
 const BASIC_LOOP_MIN_SURPLUS := {
 	ResourceData.Ids.WOOD: 80,
@@ -197,6 +203,22 @@ func test_documented_buildings_have_buildable_configs() -> void:
 		_assert_resource_list_has_configs(config.build_cost, resource_configs, "建造成本", building_id)
 		_assert_resource_list_has_configs(config.input_resources, resource_configs, "建筑输入", building_id)
 		_assert_resource_list_has_configs(config.output_resources, resource_configs, "建筑输出", building_id)
+
+
+func test_extraction_buildings_match_documented_footprints() -> void:
+	var building_configs := _load_configs("res://resources/buildings/")
+
+	for building_id in EXTRACTION_BUILDING_SIZES:
+		assert_true(building_configs.has(building_id), "采集建筑需要配置：%s" % building_id)
+		if not building_configs.has(building_id):
+			continue
+
+		var config: BuildingData = building_configs[building_id]
+		assert_eq(
+			config.size,
+			EXTRACTION_BUILDING_SIZES[building_id],
+			"采集建筑占地需与设计文档一致：%s" % building_id
+		)
 
 
 func test_production_buildings_have_complete_auto_chains() -> void:
