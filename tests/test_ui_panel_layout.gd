@@ -325,11 +325,11 @@ func test_build_panel_accepts_tutorial_recommendation() -> void:
 	if panel_script == null:
 		return
 	var panel = panel_script.new()
-	var house := BuildingData.new()
+	var stone_cottage := BuildingData.new()
 	var farm := BuildingData.new()
 
-	house.id = "house"
-	house.building_name = "简易住宅"
+	stone_cottage.id = "stone_cottage"
+	stone_cottage.building_name = "石砌小屋"
 	farm.id = "farm"
 	farm.building_name = "农场"
 
@@ -342,8 +342,8 @@ func test_build_panel_accepts_tutorial_recommendation() -> void:
 		panel.free()
 		return
 
-	panel.call("set_recommended_building_id", "house")
-	assert_true(panel.call("_format_building_button_text", house).contains("推荐"), "当前目标建筑按钮应显示推荐标记")
+	panel.call("set_recommended_building_id", "stone_cottage")
+	assert_true(panel.call("_format_building_button_text", stone_cottage).contains("推荐"), "当前目标建筑按钮应显示推荐标记")
 	assert_eq(panel.call("_format_building_button_text", farm), "农场", "非推荐建筑不应被额外标记")
 
 	panel.free()
@@ -538,7 +538,7 @@ func test_hud_placement_hint_mentions_recommended_tile() -> void:
 
 	hud.call("_on_placement_feedback", {
 		"is_placing": true,
-		"building_name": "简易住宅",
+		"building_name": "石砌小屋",
 		"grid_position": Vector2i.ZERO,
 		"can_place": false,
 		"reason": "将鼠标移到地图上",

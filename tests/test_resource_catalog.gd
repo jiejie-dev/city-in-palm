@@ -13,6 +13,7 @@ const BASIC_RESOURCE_IDS := [
 const DOCUMENTED_BUILDING_IDS := [
 	"house",
 	"stone_cottage",
+	"detached_villa",
 	"apartment",
 	"premium_apartment",
 	"luxury_residence",

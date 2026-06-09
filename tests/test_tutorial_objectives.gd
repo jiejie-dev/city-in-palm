@@ -21,11 +21,11 @@ func test_tracks_v01_onboarding_objectives_from_events() -> void:
 
 	assert_eq(objectives.get_completed_count(), 0, "新游戏开始时目标应全部未完成")
 	assert_eq(objectives.get_total_count(), 4, "v0.1 只需要少量早期目标")
-	assert_eq(objectives.get_current_hint(), "先建造一栋简易住宅", "第一个目标应告诉玩家先做什么")
+	assert_eq(objectives.get_current_hint(), "先建造一栋石砌小屋", "第一个目标应告诉玩家先做什么")
 
-	var completed: Dictionary = objectives.mark_building_completed("house")
-	assert_eq(completed.get("id", ""), "build_house", "住宅完成事件应完成住宅目标")
-	assert_eq(objectives.get_completed_count(), 1, "完成住宅后进度应增加")
+	var completed: Dictionary = objectives.mark_building_completed("stone_cottage")
+	assert_eq(completed.get("id", ""), "build_house", "石砌小屋完成事件应完成首个目标")
+	assert_eq(objectives.get_completed_count(), 1, "完成石砌小屋后进度应增加")
 
 	completed = objectives.mark_building_completed("woodcutter")
 	assert_eq(completed.get("id", ""), "build_woodcutter", "伐木场完成事件应完成伐木场目标")
@@ -66,9 +66,9 @@ func test_exposes_stage_guidance_and_reward_feedback() -> void:
 	assert_eq(objectives.get_current_stage_title(), "阶段 1：安顿居民", "首个阶段应清楚说明当前方向")
 	assert_eq(objectives.get_current_reward_text(), "奖励：解锁基础生产目标", "面板应提前告诉玩家完成收益")
 
-	var completed: Dictionary = objectives.mark_building_completed("house")
+	var completed: Dictionary = objectives.mark_building_completed("stone_cottage")
 	assert_eq(completed.get("reward_text", ""), "奖励：解锁基础生产目标", "完成目标结果应携带奖励反馈")
-	assert_eq(objectives.get_current_stage_title(), "阶段 2：建立木材循环", "完成住宅后应推进到下一阶段")
+	assert_eq(objectives.get_current_stage_title(), "阶段 2：建立木材循环", "完成石砌小屋后应推进到下一阶段")
 	assert_true(
 		objectives.get_current_stage_description().contains("伐木场"),
 		"阶段说明应告诉玩家为什么要做下一件事"
@@ -90,9 +90,9 @@ func test_exposes_current_target_building_for_build_panel_guidance() -> void:
 	if not objectives.has_method("get_current_target_building_id"):
 		return
 
-	assert_eq(objectives.get_current_target_building_id(), "house", "首个目标应推荐住宅")
-	objectives.mark_building_completed("house")
-	assert_eq(objectives.get_current_target_building_id(), "woodcutter", "住宅完成后应推荐伐木场")
+	assert_eq(objectives.get_current_target_building_id(), "stone_cottage", "首个目标应推荐石砌小屋")
+	objectives.mark_building_completed("stone_cottage")
+	assert_eq(objectives.get_current_target_building_id(), "woodcutter", "石砌小屋完成后应推荐伐木场")
 	objectives.mark_building_completed("woodcutter")
 	assert_eq(objectives.get_current_target_building_id(), "", "非建造目标不应继续推荐建筑")
 
@@ -115,9 +115,9 @@ func test_ignores_unrelated_or_duplicate_progress() -> void:
 	})
 	assert_true(completed.is_empty(), "石材变化不应完成木材生产目标")
 
-	objectives.mark_building_completed("house")
-	completed = objectives.mark_building_completed("house")
-	assert_true(completed.is_empty(), "重复住宅完成事件不应重复完成目标")
+	objectives.mark_building_completed("stone_cottage")
+	completed = objectives.mark_building_completed("stone_cottage")
+	assert_true(completed.is_empty(), "重复石砌小屋完成事件不应重复完成目标")
 	assert_eq(objectives.get_completed_count(), 1, "重复事件不应增加完成数量")
 
 
@@ -132,7 +132,7 @@ func test_serializes_and_restores_completed_objectives() -> void:
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
 	var objectives = script.new()
-	objectives.mark_building_completed("house")
+	objectives.mark_building_completed("stone_cottage")
 	objectives.mark_building_completed("woodcutter")
 	objectives.mark_resource_changed({
 		"resource_id": ResourceData.Ids.WOOD,

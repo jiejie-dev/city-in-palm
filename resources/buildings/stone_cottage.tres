@@ -6,12 +6,12 @@
 script = ExtResource("1")
 id = "stone_cottage"
 building_name = "石砌小屋"
-description = "更坚固的小型住宅，提供更高居住容量"
+description = "村落最初的栖身之所，新手引导推荐建造"
 category = 2
 size = 0
 subcategory = "低密住宅"
 build_time = 8.0
-required_city_level = 3
+required_city_level = 1
 max_workers = 0
 maintenance_cost = 7.0
 build_cost = [{"amount": 30, "resource_id": "stone"}, {"amount": 10, "resource_id": "wood"}]

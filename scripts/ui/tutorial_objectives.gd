@@ -20,9 +20,9 @@ func reset() -> void:
 			"id": BUILD_HOUSE,
 			"stage_title": "阶段 1：安顿居民",
 			"stage_description": "住宅提供基础居住空间，是城市开始运转的第一步。",
-			"text": "建造一栋简易住宅",
-			"hint": "先建造一栋简易住宅",
-			"target_building_id": "house",
+			"text": "建造一栋石砌小屋",
+			"hint": "先建造一栋石砌小屋",
+			"target_building_id": "stone_cottage",
 			"reward_text": "奖励：解锁基础生产目标",
 			"completed": false,
 		},
@@ -59,7 +59,7 @@ func reset() -> void:
 
 func mark_building_completed(config_id: String) -> Dictionary:
 	match config_id:
-		"house":
+		"stone_cottage":
 			return _complete_objective(BUILD_HOUSE)
 		"woodcutter":
 			return _complete_objective(BUILD_WOODCUTTER)

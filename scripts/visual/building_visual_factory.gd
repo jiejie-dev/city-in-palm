@@ -4,14 +4,10 @@ extends RefCounted
 
 const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
 
-const CITY_HOUSE_GLB := "res://assets/models/generated/hy3d/city_house_1455825289103556608/city_house_02.glb"
+const DETACHED_VILLA_GLB := "res://assets/models/generated/hy3d/city_house_1455825289103556608/city_house_02.glb"
 
 const MODEL_BY_CONFIG_ID := {
-	"house": CITY_HOUSE_GLB,
-	"stone_cottage": CITY_HOUSE_GLB,
-	"apartment": CITY_HOUSE_GLB,
-	"premium_apartment": CITY_HOUSE_GLB,
-	"luxury_residence": CITY_HOUSE_GLB,
+	"detached_villa": DETACHED_VILLA_GLB,
 	"grocery_store": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
 	"farm": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	"greenhouse": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
@@ -22,7 +18,6 @@ const MODEL_BY_CONFIG_ID := {
 }
 
 const CATEGORY_FALLBACK_MODEL := {
-	Constants.BuildingCategory.RESIDENTIAL: CITY_HOUSE_GLB,
 	Constants.BuildingCategory.COMMERCIAL: "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
 	Constants.BuildingCategory.AGRICULTURE: "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	Constants.BuildingCategory.CIVIC: "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",

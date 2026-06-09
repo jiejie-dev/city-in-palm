@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "detached_villa"
+building_name = "独栋别墅"
+description = "现代两层独栋住宅，适合中高收入家庭，占用单格地块"
+category = 2
+size = 0
+subcategory = "高级住宅"
+build_time = 18.0
+required_city_level = 9
+max_workers = 0
+maintenance_cost = 22.0
+build_cost = [{"amount": 30, "resource_id": "wood"}, {"amount": 30, "resource_id": "stone"}, {"amount": 40, "resource_id": "steel"}, {"amount": 25, "resource_id": "glass"}]
+input_resources = [{"amount_per_cycle": 4, "resource_id": "processed_food"}, {"amount_per_cycle": 4, "resource_id": "water"}, {"amount_per_cycle": 3, "resource_id": "energy"}]

@@ -131,13 +131,13 @@ func _hud_build_panel_highlights_current_objective(game_scene: Node) -> bool:
 	var selected = build_panel.get("selected_building")
 	var recommended_id: String = build_panel.get("recommended_building_id")
 	var highlighted := _node_tree_contains_text(build_panel, "推荐")
-	var selected_house := false
+	var selected_stone_cottage := false
 	if selected is Object:
-		selected_house = selected.get("id") == "house"
+		selected_stone_cottage = selected.get("id") == "stone_cottage"
 	var showed_panel: bool = build_panel.visible
 
 	build_panel.visible = false
-	return showed_panel and recommended_id == "house" and highlighted and selected_house
+	return showed_panel and recommended_id == "stone_cottage" and highlighted and selected_stone_cottage
 
 
 func _placement_mode_shows_recommended_tile(game_scene: Node) -> bool:
@@ -184,14 +184,14 @@ func _hud_building_started_notification(game_scene: Node) -> bool:
 	if not hud or not notification_panel:
 		return false
 
-	var instance = _building_manager.call("start_building", "house", Vector2i(47, 46))
+	var instance = _building_manager.call("start_building", "stone_cottage", Vector2i(47, 46))
 	await process_frame
 	if not instance:
 		return false
 
 	var showed_started := _node_tree_contains_text(notification_panel, "已开始建造")
-	var showed_name := _node_tree_contains_text(notification_panel, "简易住宅")
-	var showed_estimate := _node_tree_contains_text(notification_panel, "预计 5秒完成")
+	var showed_name := _node_tree_contains_text(notification_panel, "石砌小屋")
+	var showed_estimate := _node_tree_contains_text(notification_panel, "预计 8秒完成")
 
 	_building_manager.call("demolish_building", instance.id)
 	return showed_started and showed_name and showed_estimate
@@ -380,7 +380,7 @@ func _completed_building_gets_map_highlight(game_scene: Node) -> bool:
 	if not placer:
 		return false
 
-	var instance = _building_manager.call("start_building", "house", Vector2i(49, 46))
+	var instance = _building_manager.call("start_building", "stone_cottage", Vector2i(49, 46))
 	await process_frame
 	if not instance:
 		return false
@@ -443,7 +443,7 @@ func _hud_placement_feedback_updates_hint(hud: Node) -> bool:
 
 	_event_system.call("publish", GameEvents.BUILDING_PLACEMENT_FEEDBACK, {
 		"is_placing": true,
-		"building_name": "简易住宅",
+		"building_name": "石砌小屋",
 		"grid_position": Vector2i(50, 50),
 		"can_place": false,
 		"reason": "已有建筑占用",
@@ -451,7 +451,7 @@ func _hud_placement_feedback_updates_hint(hud: Node) -> bool:
 
 	var showed_reason := (
 		placement_hint.visible
-		and placement_hint.text.contains("简易住宅")
+		and placement_hint.text.contains("石砌小屋")
 		and placement_hint.text.contains("已有建筑占用")
 	)
 
@@ -476,7 +476,7 @@ func _hud_objectives_show_stage_and_reward(hud: Node) -> bool:
 		and reward_label.text == "奖励：解锁基础生产目标"
 	)
 
-	var instance = _building_manager.call("start_building", "house", Vector2i(46, 46))
+	var instance = _building_manager.call("start_building", "stone_cottage", Vector2i(46, 46))
 	if not instance:
 		return false
 
@@ -503,7 +503,7 @@ func _building_info_demolish_requires_confirmation(game_scene: Node) -> bool:
 	if not panel:
 		return false
 
-	var instance = _building_manager.call("start_building", "house", Vector2i(46, 46))
+	var instance = _building_manager.call("start_building", "stone_cottage", Vector2i(46, 46))
 	if not instance:
 		return false
 

@@ -367,6 +367,10 @@ echo '{"prompt":"一只猫"}' | python3 /path/to/scripts/main.py --stdin
 - 3D 生成失败时，自行编造文件 URL
 - 忘记说明文件 URL 有效期为 24 小时；本地下载文件不受此限制
 
+## Prompt 参考
+
+建筑文生3D 的分类型描述、否定约束与推荐参数见同目录 [`reference.md`](reference.md)。Agent 在为用户生成游戏建筑模型前，应先查阅该文件中的 `config_id` / `asset_slug` 与等级顺序，避免把低密住宅生成成多层现代别墅。
+
 ## API 参考
 
 - SDK 模块：`tencentcloud.ai3d.v20250513`

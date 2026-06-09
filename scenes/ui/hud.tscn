@@ -233,7 +233,7 @@ offset_bottom = -112.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
-text = "简易住宅 可建造 | 地块 50,50"
+text = "石砌小屋 可建造 | 地块 50,50"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -302,7 +302,7 @@ unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(296, 0)
 theme_override_font_sizes/font_size = 13
-text = "先建造一栋简易住宅"
+text = "先建造一栋石砌小屋"
 autowrap_mode = 3
 
 [node name="ObjectiveRewardLabel" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer"]
@@ -324,7 +324,7 @@ theme_override_constants/separation = 3
 layout_mode = 2
 custom_minimum_size = Vector2(296, 0)
 theme_override_font_sizes/font_size = 13
-text = "[ ] 建造一栋简易住宅"
+text = "[ ] 建造一栋石砌小屋"
 autowrap_mode = 3
 
 [node name="ObjectiveBuildWoodcutter" type="Label" parent="ObjectivesPanel/MarginContainer/VBoxContainer/ObjectivesList"]

@@ -2,7 +2,7 @@
 extends McpTestSuite
 
 const FACTORY_PATH := "res://scripts/visual/building_visual_factory.gd"
-const HOUSE_CONFIG_PATH := "res://resources/buildings/house.tres"
+const DETACHED_VILLA_CONFIG_PATH := "res://resources/buildings/detached_villa.tres"
 
 
 func suite_name() -> String:
@@ -21,12 +21,12 @@ func test_fit_model_uses_maxf_for_sub_unit_bounds() -> void:
 	)
 
 
-func test_house_glb_scale_stays_within_reasonable_bounds() -> void:
-	var config: BuildingData = load(HOUSE_CONFIG_PATH)
-	assert_true(config != null, "应能加载 house 建筑配置")
+func test_detached_villa_glb_scale_stays_within_reasonable_bounds() -> void:
+	var config: BuildingData = load(DETACHED_VILLA_CONFIG_PATH)
+	assert_true(config != null, "应能加载 detached_villa 建筑配置")
 
 	var node: Node3D = BuildingVisualFactory.create_building_node(config, Vector2i(50, 50))
-	assert_true(node != null, "应能从 GLB 创建住宅预览节点")
+	assert_true(node != null, "应能从 GLB 创建独栋别墅预览节点")
 
 	var base_scale: Vector3 = node.get_meta("visual_base_scale", Vector3.ONE)
 	assert_true(base_scale.x < 100.0, "水平缩放不应超过 100，当前为 %s" % base_scale.x)
