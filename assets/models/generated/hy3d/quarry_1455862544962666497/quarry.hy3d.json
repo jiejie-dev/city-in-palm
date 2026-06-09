@@ -1,0 +1,69 @@
+{
+  "asset_slug": "quarry",
+  "job_id": "1455862544962666497",
+  "prompt": "现代写实风格城市建造游戏采石场，露天石材开采场，灰色碎石堆、岩石切面、小型工业吊车、输送带和简易工棚，适合10米见方地块，清晰结构，无人物",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497",
+  "output_res_dir": "res://assets/models/generated/hy3d/quarry_1455862544962666497",
+  "result_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/db53a180-72f7-4d0b-8fc8-f8933f339d90_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=80f1da8292c80545853ab246a17cd80de2fc23ff",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_db53a180-72f7-4d0b-8fc8-f8933f339d90_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=2abb9857391ff6fc980eae0bec2071cbbe096190",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview.png",
+          "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_db53a180-72f7-4d0b-8fc8-f8933f339d90_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=2abb9857391ff6fc980eae0bec2071cbbe096190",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry.zip",
+      "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry.zip",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/db53a180-72f7-4d0b-8fc8-f8933f339d90_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=4a661285053a4046fb43781bf244b9916d9fed72",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_db53a180-72f7-4d0b-8fc8-f8933f339d90_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=2abb9857391ff6fc980eae0bec2071cbbe096190",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview_1.png",
+          "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview_1.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_db53a180-72f7-4d0b-8fc8-f8933f339d90_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=2abb9857391ff6fc980eae0bec2071cbbe096190",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_02.glb",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview_1.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview_1.png"
+    }
+  ],
+  "downloaded_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/db53a180-72f7-4d0b-8fc8-f8933f339d90_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=80f1da8292c80545853ab246a17cd80de2fc23ff",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry.zip",
+      "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry.zip"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_db53a180-72f7-4d0b-8fc8-f8933f339d90_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=2abb9857391ff6fc980eae0bec2071cbbe096190",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview.png",
+      "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/db53a180-72f7-4d0b-8fc8-f8933f339d90_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=4a661285053a4046fb43781bf244b9916d9fed72",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_02.glb"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_db53a180-72f7-4d0b-8fc8-f8933f339d90_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999291%3B1781085691&q-key-time=1780999291%3B1781085691&q-header-list=host&q-url-param-list=&q-signature=2abb9857391ff6fc980eae0bec2071cbbe096190",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview_1.png",
+      "res_path": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_preview_1.png"
+    }
+  ]
+}

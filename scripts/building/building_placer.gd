@@ -27,8 +27,10 @@ var current_road_path: Array = []
 var _camera: Camera3D
 var _footprint_feedback_root: Node3D = null
 var _recommended_feedback_root: Node3D = null
+var _road_preview_root: Node3D = null
 var _last_footprint_key: String = ""
 var _last_recommended_key: String = ""
+var _last_road_preview_key: String = ""
 var _last_feedback_key: String = ""
 
 
@@ -129,6 +131,7 @@ func cancel_placement() -> void:
 		preview_object = null
 	_clear_footprint_feedback()
 	_clear_recommended_footprint_feedback()
+	_clear_road_path_preview()
 	_publish_placement_feedback({"is_placing": false})
 
 	print("[BuildingPlacer] Placement cancelled")
@@ -138,6 +141,11 @@ func cancel_placement() -> void:
 func _create_preview_object() -> void:
 	if preview_object:
 		preview_object.queue_free()
+		preview_object = null
+
+	if _is_current_config_road():
+		_clear_road_path_preview()
+		return
 
 	if current_config.prefab:
 		preview_object = current_config.prefab.instantiate()
@@ -156,61 +164,75 @@ func _create_preview_object() -> void:
 
 ## 更新预览位置
 func _update_preview_position() -> void:
+	_camera = get_viewport().get_camera_3d()
 	if not _camera:
 		push_warning("[BuildingPlacer] Camera is null!")
 		return
 
 	var viewport := _camera.get_viewport()
 	var mouse_pos := viewport.get_mouse_position()
-	var ray_origin := _camera.project_ray_origin(mouse_pos)
-	var ray_direction := _camera.project_ray_normal(mouse_pos)
+	var ground_point := _screen_to_ground_point(mouse_pos)
 
-	var space_state := _camera.get_world_3d().direct_space_state
-	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_origin + ray_direction * 1000)
-	var result := space_state.intersect_ray(query)
-
-	if not result:
-		# 射线未命中任何物体
+	if ground_point == Vector3.INF:
 		can_place = false
 		current_placement_reason = "将鼠标移到地图上"
 		current_placement_report = get_current_placement_feedback()
 		if preview_object:
 			preview_object.visible = false
 		_clear_footprint_feedback()
+		_clear_road_path_preview()
 		_publish_placement_feedback(current_placement_report)
 		return
 
-	if result:
-		# 转换为网格坐标
-		current_grid_position = GridManager.world_to_grid(result.position)
+	# 使用 y=0 地面平面求交，避免射线先命中附近建筑碰撞体导致预览偏移
+	current_grid_position = GridManager.world_to_grid(ground_point)
 
-		# 对齐到网格中心
-		var world_pos := GridManager.get_building_world_center(current_grid_position, current_config.size)
+	# 对齐到网格中心
+	var world_pos := GridManager.get_building_world_center(current_grid_position, current_config.size)
 
-		preview_object.position = Vector3(world_pos.x, preview_object.position.y, world_pos.z)
-		if BuildingVisualFactory.has_generated_model(current_config) and not _is_current_config_road():
-			BuildingVisualFactory.align_building_y(preview_object, current_grid_position)
-		else:
-			preview_object.position = world_pos
-		preview_object.visible = true
+	if _is_current_config_road():
+		_update_road_preview_report()
+		return
 
-		if _is_current_config_road():
-			_update_road_preview_report()
-			return
+	if BuildingVisualFactory.has_generated_model(current_config):
+		BuildingVisualFactory.apply_world_footprint_position(
+			preview_object,
+			world_pos,
+			current_grid_position
+		)
+	else:
+		preview_object.position = world_pos
+	preview_object.visible = true
 
-		# 检查是否可以放置
-		var placement_report := BuildingManager.get_build_placement_report(current_config_id, current_grid_position)
-		can_place = placement_report.get("can_place", false)
-		current_placement_reason = placement_report.get("reason", "")
-		current_placement_report = placement_report
-		current_placement_report["is_placing"] = true
-		current_placement_report["grid_position"] = current_grid_position
-		_add_recommendation_to_feedback(current_placement_report)
+	# 检查是否可以放置
+	var placement_report := BuildingManager.get_build_placement_report(current_config_id, current_grid_position)
+	can_place = placement_report.get("can_place", false)
+	current_placement_reason = placement_report.get("reason", "")
+	current_placement_report = placement_report
+	current_placement_report["is_placing"] = true
+	current_placement_report["grid_position"] = current_grid_position
+	_add_recommendation_to_feedback(current_placement_report)
 
-		# 更新预览材质
-		_set_preview_material(valid_material if can_place else invalid_material)
-		_update_footprint_feedback(current_placement_report)
-		_publish_placement_feedback(current_placement_report)
+	# 更新预览材质
+	_set_preview_material(valid_material if can_place else invalid_material)
+	_update_footprint_feedback(current_placement_report)
+	_publish_placement_feedback(current_placement_report)
+
+
+func _screen_to_ground_point(screen_pos: Vector2) -> Vector3:
+	if not _camera:
+		return Vector3.INF
+
+	var ray_origin := _camera.project_ray_origin(screen_pos)
+	var ray_direction := _camera.project_ray_normal(screen_pos)
+	if absf(ray_direction.y) < 0.0001:
+		return Vector3.INF
+
+	var intersection_t := -ray_origin.y / ray_direction.y
+	if intersection_t < 0.0:
+		return Vector3.INF
+
+	return ray_origin + ray_direction * intersection_t
 
 
 ## 设置预览材质
@@ -258,8 +280,7 @@ func _update_road_preview_report() -> void:
 	current_placement_report["road_start_position"] = road_start_position
 	current_placement_report["road_path_tiles"] = current_road_path
 
-	_set_preview_material(valid_material if can_place else invalid_material)
-	_update_footprint_feedback(current_placement_report)
+	_update_road_path_preview(current_placement_report)
 	_publish_placement_feedback(current_placement_report)
 
 
@@ -310,6 +331,7 @@ func _place_road_path() -> void:
 		is_defining_road_path = true
 		current_placement_reason = "选择道路终点"
 		_clear_footprint_feedback()
+		_clear_road_path_preview()
 		return
 
 	_finish_placement()
@@ -331,6 +353,7 @@ func _finish_placement() -> void:
 		preview_object = null
 	_clear_footprint_feedback()
 	_clear_recommended_footprint_feedback()
+	_clear_road_path_preview()
 	_publish_placement_feedback({"is_placing": false})
 
 
@@ -438,6 +461,85 @@ func _clear_recommended_footprint_feedback() -> void:
 		remove_child(_recommended_feedback_root)
 		_recommended_feedback_root.queue_free()
 	_recommended_feedback_root = null
+
+
+func _update_road_path_preview(report: Dictionary) -> void:
+	var tiles: Array = report.get("tiles", [])
+	var key := _get_road_preview_key(report)
+	if key == _last_road_preview_key:
+		return
+
+	_clear_road_path_preview()
+	_last_road_preview_key = key
+
+	if tiles.is_empty() or current_config == null:
+		return
+
+	_road_preview_root = Node3D.new()
+	_road_preview_root.name = "RoadPathPreview"
+	add_child(_road_preview_root)
+
+	var path_valid := bool(report.get("can_place", false)) if is_defining_road_path else bool(report.get("can_anchor", false))
+	var blocked_tiles: Array = report.get("blocked_tiles", [])
+	for tile_pos in tiles:
+		var grid_pos := _normalize_grid_position(tile_pos)
+		var tile_valid := path_valid and not _is_road_preview_tile_blocked(blocked_tiles, grid_pos)
+		var road := RoadVisualFactory.create_road_node(current_config_id, grid_pos)
+		var world_center := GridManager.get_building_world_center(grid_pos, current_config.size)
+		road.position = Vector3(world_center.x, 0.0, world_center.z)
+		_apply_road_preview_style(road, tile_valid)
+		_road_preview_root.add_child(road)
+
+
+func _clear_road_path_preview() -> void:
+	_last_road_preview_key = ""
+	if _road_preview_root and is_instance_valid(_road_preview_root):
+		remove_child(_road_preview_root)
+		_road_preview_root.queue_free()
+	_road_preview_root = null
+
+
+func _get_road_preview_key(report: Dictionary) -> String:
+	var parts: Array[String] = [
+		str(report.get("can_place", false)),
+		str(report.get("can_anchor", false)),
+		str(is_defining_road_path),
+		str(report.get("road_start_position", Vector2i(-1, -1))),
+	]
+	for tile_pos in report.get("tiles", []):
+		parts.append(str(tile_pos))
+	for tile_pos in report.get("blocked_tiles", []):
+		parts.append("b:" + str(tile_pos))
+	return ";".join(parts)
+
+
+func _is_road_preview_tile_blocked(blocked_tiles: Array, grid_pos: Vector2i) -> bool:
+	for tile_pos in blocked_tiles:
+		if _normalize_grid_position(tile_pos) == grid_pos:
+			return true
+	return false
+
+
+func _apply_road_preview_style(road: Node3D, valid: bool) -> void:
+	var alpha := 0.72 if valid else 0.42
+	_set_road_node_preview_appearance(road, alpha, not valid)
+
+
+func _set_road_node_preview_appearance(node: Node, alpha: float, invalid: bool) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		var material := mesh_instance.material_override
+		if material is StandardMaterial3D:
+			var preview_mat := (material as StandardMaterial3D).duplicate()
+			preview_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			preview_mat.albedo_color.a = alpha
+			if invalid:
+				preview_mat.albedo_color = preview_mat.albedo_color.lerp(Color(0.85, 0.2, 0.15), 0.35)
+			mesh_instance.material_override = preview_mat
+	for child in node.get_children():
+		if child is CollisionObject3D:
+			continue
+		_set_road_node_preview_appearance(child, alpha, invalid)
 
 
 func _create_footprint_tile(grid_pos: Vector2i, valid: bool) -> MeshInstance3D:
@@ -598,9 +700,8 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 		building_obj = _create_procedural_building(config)
 
 	building_obj.name = "Building_%s" % instance.id
-	building_obj.position = Vector3(world_pos.x, building_obj.position.y, world_pos.z)
 	if BuildingVisualFactory.has_generated_model(config) and not BuildingManager.is_road_config_id(config.id):
-		BuildingVisualFactory.align_building_y(building_obj, instance.position)
+		BuildingVisualFactory.apply_world_footprint_position(building_obj, world_pos, instance.position)
 	else:
 		building_obj.position = world_pos
 	add_child(building_obj)

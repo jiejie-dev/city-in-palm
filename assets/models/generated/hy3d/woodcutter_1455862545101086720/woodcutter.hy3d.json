@@ -1,0 +1,69 @@
+{
+  "asset_slug": "woodcutter",
+  "job_id": "1455862545101086720",
+  "prompt": "现代写实风格城市建造游戏伐木场，堆放圆木和木板、小型锯木棚、传送带、森林边缘工业设施，适合10米见方地块，清晰结构，无人物",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720",
+  "output_res_dir": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720",
+  "result_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/32fccb14-e7c1-446e-afd6-1e736b293689_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=bbb15b2d7e09d95ea6ea11a4aaef254a2b0860a8",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_32fccb14-e7c1-446e-afd6-1e736b293689_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=118d1833ff13a95b8e5d1743b9ed584fbf69e612",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview.png",
+          "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_32fccb14-e7c1-446e-afd6-1e736b293689_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=118d1833ff13a95b8e5d1743b9ed584fbf69e612",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter.zip",
+      "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter.zip",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/32fccb14-e7c1-446e-afd6-1e736b293689_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=af7b932962e95cd3db9f8bfd57b78716e689941f",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_32fccb14-e7c1-446e-afd6-1e736b293689_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=118d1833ff13a95b8e5d1743b9ed584fbf69e612",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview_1.png",
+          "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview_1.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_32fccb14-e7c1-446e-afd6-1e736b293689_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=118d1833ff13a95b8e5d1743b9ed584fbf69e612",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_02.glb",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview_1.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview_1.png"
+    }
+  ],
+  "downloaded_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/32fccb14-e7c1-446e-afd6-1e736b293689_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=bbb15b2d7e09d95ea6ea11a4aaef254a2b0860a8",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter.zip",
+      "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter.zip"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_32fccb14-e7c1-446e-afd6-1e736b293689_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=118d1833ff13a95b8e5d1743b9ed584fbf69e612",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview.png",
+      "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/32fccb14-e7c1-446e-afd6-1e736b293689_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=af7b932962e95cd3db9f8bfd57b78716e689941f",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_02.glb"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_32fccb14-e7c1-446e-afd6-1e736b293689_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780999322%3B1781085722&q-key-time=1780999322%3B1781085722&q-header-list=host&q-url-param-list=&q-signature=118d1833ff13a95b8e5d1743b9ed584fbf69e612",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview_1.png",
+      "res_path": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_preview_1.png"
+    }
+  ]
+}

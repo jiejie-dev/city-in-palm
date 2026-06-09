@@ -2,7 +2,8 @@ class_name RoadVisualFactory
 extends RefCounted
 ## 按道路类型生成可视化网格与材质。
 
-const ROAD_SURFACE_Y := 0.12
+const ROAD_SURFACE_Y := 0.14
+const ROAD_CLEARANCE := 0.05
 const ROAD_THICKNESS := 0.08
 
 const ROAD_STYLE := {
@@ -56,8 +57,8 @@ static func create_road_node(config_id: String, grid_pos: Vector2i) -> Node3D:
 	root.name = "RoadVisual_%s" % config_id
 
 	var style: Dictionary = ROAD_STYLE.get(config_id, ROAD_STYLE["dirt_road"])
-	var surface_y := TerrainHeight.get_surface_height(grid_pos.x, grid_pos.y, GridManager.get_tile_at(grid_pos))
-	var center_y := surface_y + ROAD_SURFACE_Y
+	var base_y := TerrainHeight.get_road_base_y(grid_pos)
+	var center_y := base_y + ROAD_SURFACE_Y + ROAD_CLEARANCE
 
 	var body := MeshInstance3D.new()
 	body.mesh = _create_road_mesh(config_id)

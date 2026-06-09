@@ -323,6 +323,12 @@ func test_utility_building_registers_service_on_adjacent_road_when_completed() -
 	BuildingManager.reset()
 
 
+func test_building_placer_renders_road_path_preview() -> void:
+	var placer_script := FileAccess.get_file_as_string(BUILDING_PLACER_PATH)
+	assert_true(placer_script.contains("_update_road_path_preview"), "道路放置应生成真实道路预览")
+	assert_true(placer_script.contains("RoadPathPreview"), "道路预览需要独立根节点")
+
+
 func _create_placer() -> Node3D:
 	var placer_script: Script = ResourceLoader.load(
 		BUILDING_PLACER_PATH,

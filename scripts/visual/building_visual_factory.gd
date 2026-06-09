@@ -4,21 +4,25 @@ extends RefCounted
 
 const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
 
+const CITY_HOUSE_GLB := "res://assets/models/generated/hy3d/city_house_1455825289103556608/city_house_02.glb"
+
 const MODEL_BY_CONFIG_ID := {
-	"house": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
-	"stone_cottage": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
-	"apartment": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
-	"premium_apartment": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
-	"luxury_residence": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	"house": CITY_HOUSE_GLB,
+	"stone_cottage": CITY_HOUSE_GLB,
+	"apartment": CITY_HOUSE_GLB,
+	"premium_apartment": CITY_HOUSE_GLB,
+	"luxury_residence": CITY_HOUSE_GLB,
 	"grocery_store": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
 	"farm": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	"greenhouse": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	"city_hall": "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
 	"police_station": "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
+	"quarry": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_02.glb",
+	"woodcutter": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_02.glb",
 }
 
 const CATEGORY_FALLBACK_MODEL := {
-	Constants.BuildingCategory.RESIDENTIAL: "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	Constants.BuildingCategory.RESIDENTIAL: CITY_HOUSE_GLB,
 	Constants.BuildingCategory.COMMERCIAL: "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
 	Constants.BuildingCategory.AGRICULTURE: "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	Constants.BuildingCategory.CIVIC: "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
@@ -33,10 +37,14 @@ static func create_building_node(config: BuildingData, grid_pos: Vector2i) -> No
 	if model_path != "" and ResourceLoader.exists(model_path):
 		var imported := _instantiate_glb(model_path)
 		if imported:
-			_fit_model_to_footprint(imported, config, grid_pos)
+			var pivot := Node3D.new()
+			pivot.name = "BuildingVisualPivot"
+			pivot.add_child(imported)
+			_fit_model_to_footprint(imported, config)
+			_snap_model_to_footprint_origin(imported)
 			ModelMaterialHelperScript.prepare_node(imported)
-			_add_selection_collision(imported, config)
-			return imported
+			_add_selection_collision(pivot, config)
+			return pivot
 
 	return null
 
@@ -73,7 +81,13 @@ static func align_building_y(node: Node3D, grid_pos: Vector2i) -> void:
 	node.position.y = surface_y - bounds.position.y
 
 
-static func _fit_model_to_footprint(node: Node3D, config: BuildingData, grid_pos: Vector2i) -> void:
+static func apply_world_footprint_position(node: Node3D, world_pos: Vector3, grid_pos: Vector2i) -> void:
+	node.position.x = world_pos.x
+	node.position.z = world_pos.z
+	align_building_y(node, grid_pos)
+
+
+static func _fit_model_to_footprint(node: Node3D, config: BuildingData) -> void:
 	var bounds := _calculate_bounds(node)
 	if bounds.size.length_squared() <= 0.0001:
 		return
@@ -85,7 +99,15 @@ static func _fit_model_to_footprint(node: Node3D, config: BuildingData, grid_pos
 
 	node.scale = Vector3(horizontal_scale, vertical_scale, horizontal_scale)
 	node.set_meta("visual_base_scale", node.scale)
-	align_building_y(node, grid_pos)
+
+
+static func _snap_model_to_footprint_origin(node: Node3D) -> void:
+	var bounds := _calculate_bounds(node)
+	if bounds.size.length_squared() <= 0.0001:
+		return
+
+	var shift := Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
+	node.position -= shift
 
 
 static func _calculate_bounds(node: Node3D) -> AABB:
