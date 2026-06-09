@@ -13,6 +13,7 @@ const BASIC_RESOURCE_IDS := [
 const DOCUMENTED_BUILDING_IDS := [
 	"house",
 	"stone_cottage",
+	"wooden_cottage",
 	"detached_villa",
 	"apartment",
 	"premium_apartment",
@@ -25,6 +26,8 @@ const DOCUMENTED_BUILDING_IDS := [
 	"woodcutter",
 	"quarry",
 	"iron_mine",
+	"coal_mine",
+	"copper_mine",
 	"farm",
 	"fishery",
 	"water_well",
@@ -468,13 +471,18 @@ func _build_panel_has_static_subcategories(category: int) -> bool:
 	return [
 		Constants.BuildingCategory.ROAD,
 		Constants.BuildingCategory.TRANSPORTATION,
+		Constants.BuildingCategory.RESIDENTIAL,
+		Constants.BuildingCategory.COMMERCIAL,
 		Constants.BuildingCategory.INDUSTRIAL,
 		Constants.BuildingCategory.AGRICULTURE,
+		Constants.BuildingCategory.HEALTHCARE,
+		Constants.BuildingCategory.EDUCATION,
 		Constants.BuildingCategory.CIVIC,
 		Constants.BuildingCategory.WATER,
 		Constants.BuildingCategory.POWER,
 		Constants.BuildingCategory.LOGISTICS,
 		Constants.BuildingCategory.PARKS,
+		Constants.BuildingCategory.SPECIAL,
 	].has(category)
 
 

@@ -110,7 +110,7 @@
 | 等级 | 建筑 | config_id | 尺寸 | 容量 | 解锁条件 | 建造成本 | 3D 模型 |
 |------|------|-----------|------|------|---------|---------|---------|
 | T1 | 石砌小屋 | `stone_cottage` | 1×1 | 4人 | 初始（新手教程目标） | 石材×30, 木材×10 | 待生成 `stone_cottage` |
-| T2 | 木质小屋 | `wooden_cottage` | 1×1 | 6人 | 城市等级2 | 木材×30, 石材×5 | 待新增配置 + 生成 `wooden_cottage` |
+| T2 | 木质小屋 | `wooden_cottage` | 1×1 | 6人 | 城市等级2 | 木材×30, 石材×5 | 待生成 `wooden_cottage` |
 | T3 | 简易住宅 | `house` | 1×1 | 8人 | 城市等级3 | 木材×20, 石材×20 | 待生成 `simple_house`（程序化占位） |
 
 > **教程说明**：新手引导首个建造目标为「石砌小屋」(`stone_cottage`)，见 `scripts/ui/tutorial_objectives.gd`。
@@ -320,6 +320,7 @@
    - 建筑卡片必须显示所属一级分类、二级分类、城市等级要求和主要科技要求。
    - 未解锁建筑在分类中灰显，显示最关键的阻塞条件，例如“需要城市等级7”或“需要核能工程”。
    - 分类入口可以先显示锁定状态；点击锁定入口时打开说明面板，而不是空列表。
+   - 建造面板二级标签与上表一致，由 `scripts/ui/build_panel.gd` 的 `get_subcategories_for_category()` 静态维护；建筑配置见 `resources/buildings/*.tres`，由 `BuildingDatabase` 自动加载。
 
 ---
 

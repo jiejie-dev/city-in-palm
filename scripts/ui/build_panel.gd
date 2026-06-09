@@ -211,6 +211,14 @@ func get_category_definitions() -> Array:
 
 func get_subcategories_for_category(category: int) -> Array:
 	match category:
+		Constants.BuildingCategory.RESIDENTIAL:
+			return ["低密住宅", "中密住宅", "高密住宅", "高级住宅"]
+		Constants.BuildingCategory.COMMERCIAL:
+			return ["零售", "市场", "商场", "交易中心"]
+		Constants.BuildingCategory.HEALTHCARE:
+			return ["诊所", "医院", "急救中心", "公共卫生"]
+		Constants.BuildingCategory.EDUCATION:
+			return ["小学", "中学", "大学", "研究所"]
 		Constants.BuildingCategory.POWER:
 			return ["火力发电", "水力发电", "天然气发电", "风力发电", "太阳能发电", "地热发电", "核能发电", "输配电与储能"]
 		Constants.BuildingCategory.WATER:
@@ -229,6 +237,8 @@ func get_subcategories_for_category(category: int) -> Array:
 			return ["仓库", "物流中心", "货运站", "配送中心"]
 		Constants.BuildingCategory.PARKS:
 			return ["公园", "体育馆", "广场", "文化设施"]
+		Constants.BuildingCategory.SPECIAL:
+			return ["地标", "纪念建筑", "剧情建筑"]
 		_:
 			return BuildingDatabase.get_subcategories_for_category(category)
 

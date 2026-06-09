@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/building_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "wooden_cottage"
+building_name = "木质小屋"
+description = "以木材为主的改进型低密住宅，居住条件优于石砌小屋"
+category = 2
+size = 0
+subcategory = "低密住宅"
+build_time = 10.0
+required_city_level = 2
+max_workers = 0
+maintenance_cost = 6.0
+build_cost = [{"amount": 30, "resource_id": "wood"}, {"amount": 5, "resource_id": "stone"}]
+input_resources = [{"amount_per_cycle": 2, "resource_id": "food"}, {"amount_per_cycle": 2, "resource_id": "water"}]
