@@ -1,10 +1,10 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, unshaded;
 
 uniform float time_scale : hint_range(0.0, 3.0) = 1.0;
-uniform vec4 shallow_color : source_color = vec4(0.12, 0.48, 0.58, 1.0);
-uniform vec4 deep_color : source_color = vec4(0.04, 0.18, 0.38, 1.0);
-uniform vec4 river_color : source_color = vec4(0.10, 0.42, 0.55, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.14, 0.52, 0.62, 1.0);
+uniform vec4 deep_color : source_color = vec4(0.06, 0.22, 0.42, 1.0);
+uniform vec4 river_color : source_color = vec4(0.12, 0.46, 0.58, 1.0);
 uniform float is_river_channel : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_pos;
@@ -32,7 +32,7 @@ void vertex() {
 
 void fragment() {
 	float is_river = max(is_river_channel, v_tile_meta.y);
-	vec3 base = mix(deep_color.rgb, shallow_color.rgb, 0.35);
+	vec3 base = mix(deep_color.rgb, shallow_color.rgb, 0.38);
 	if (is_river > 0.5) {
 		base = mix(base, river_color.rgb, 0.72);
 	}
@@ -42,9 +42,5 @@ void fragment() {
 	float ripple = (wave_a * wave_b) * 0.08;
 	float sparkle = noise2d(world_pos.xz * 0.35 + vec2(TIME * 0.15 * time_scale)) * 0.04;
 
-	vec3 water = base + vec3(ripple + sparkle);
-	ALBEDO = water;
-	ROUGHNESS = 0.08;
-	METALLIC = 0.02;
-	SPECULAR = 0.65;
+	ALBEDO = base + vec3(ripple + sparkle);
 }

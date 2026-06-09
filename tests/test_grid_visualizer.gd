@@ -116,23 +116,60 @@ func test_rivers_debug_tile_color_varies_by_proximity() -> void:
 	visualizer.free()
 
 
-func test_land_terrain_skips_water_tiles() -> void:
+func test_land_terrain_uses_single_plane_and_world_sampling() -> void:
 	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
-	var height_script := FileAccess.get_file_as_string("res://scripts/visual/terrain_height.gd")
+	var grass_shader := FileAccess.get_file_as_string("res://assets/shaders/grass_terrain.gdshader")
 
 	assert_true(
-		visualizer_script.contains("_should_render_land_tile"),
-		"开放水域不应再生成陆地格子，避免湖面/海面出现色块"
+		visualizer_script.contains("PlaneMesh"),
+		"陆地草皮应使用单 Plane 而非按格细分 mesh"
+	)
+	assert_true(
+		visualizer_script.contains("_get_terrain_render_bounds"),
+		"Plane 尺寸应基于渲染区域世界边界"
 	)
 	assert_true(
 		visualizer_script.contains("grass_terrain.gdshader"),
 		"陆地应使用连续草皮着色器，而非按格子类型分色"
 	)
 	assert_true(
-		visualizer_script.contains("corner_indices"),
-		"地形网格应共享角点顶点，避免格子间高度阶跃产生缝隙"
+		grass_shader.contains("world_pos"),
+		"着色器应使用世界坐标采样草皮贴图"
 	)
 	assert_true(
-		height_script.contains("get_corner_height"),
-		"角点高度应基于世界坐标连续采样"
+		grass_shader.contains("world_grass_uv"),
+		"草皮 UV 应由世界坐标推导，与 mesh UV 无关"
+	)
+	assert_true(
+		grass_shader.contains("world_grass_uv"),
+		"草皮 UV 应由固定世界坐标推导，缩放时不应随相机变化"
+	)
+	assert_true(
+		grass_shader.contains("land_cover_mask"),
+		"草皮着色器应读取陆地遮罩并在非陆地格 discard"
+	)
+	assert_false(
+		grass_shader.contains("const float TAU"),
+		"草皮着色器不应重复定义 Godot 内置 TAU，否则 GL Compatibility 下编译失败"
+	)
+
+
+func test_land_cover_refresh_is_deferred_and_lightweight() -> void:
+	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
+
+	assert_true(
+		visualizer_script.contains("_land_cover_refresh_pending"),
+		"建造事件应合并刷新，避免每个格子重建一次地形"
+	)
+	assert_true(
+		visualizer_script.contains("call_deferred(\"_flush_land_cover_refresh\")"),
+		"地形刷新应延迟到帧末执行"
+	)
+	assert_true(
+		visualizer_script.contains("land_cover_mask"),
+		"草皮应通过遮罩跳过水域/道路/建筑格"
+	)
+	assert_true(
+		visualizer_script.contains("_update_land_cover_mask"),
+		"建造后应更新陆地遮罩而非重建 Plane"
 	)

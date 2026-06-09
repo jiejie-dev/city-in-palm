@@ -1,17 +1,25 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, unshaded;
 
 uniform float debug_overlay_strength : hint_range(0.0, 1.0) = 0.0;
-uniform float grass_tiling : hint_range(0.05, 4.0) = 0.35;
-uniform vec4 grass_base : source_color = vec4(0.22, 0.42, 0.16, 1.0);
-uniform vec4 grass_dark : source_color = vec4(0.14, 0.30, 0.10, 1.0);
-uniform vec4 grass_light : source_color = vec4(0.30, 0.52, 0.22, 1.0);
+uniform float use_debug_tile_map : hint_range(0.0, 1.0) = 0.0;
+uniform float cell_size = 10.0;
+uniform vec2 grid_size = vec2(100.0, 100.0);
+uniform float meters_per_tile : hint_range(1.0, 64.0) = 10.0;
+uniform float macro_variation : hint_range(0.0, 0.35) = 0.08;
+uniform float uv_distortion : hint_range(0.0, 0.6) = 0.18;
+uniform float texture_strength : hint_range(0.0, 1.0) = 0.82;
+uniform float brightness_boost : hint_range(0.0, 0.4) = 0.06;
+uniform vec4 grass_base : source_color = vec4(0.30, 0.52, 0.24, 1.0);
+uniform vec4 grass_dark : source_color = vec4(0.22, 0.42, 0.18, 1.0);
+uniform vec4 grass_light : source_color = vec4(0.38, 0.62, 0.30, 1.0);
 uniform sampler2D grass_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D grass_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D debug_tile_map : source_color, filter_nearest;
+uniform sampler2D land_cover_mask : source_color, filter_nearest;
 uniform float use_grass_texture : hint_range(0.0, 1.0) = 0.0;
+uniform float use_land_cover_mask : hint_range(0.0, 1.0) = 0.0;
 
 varying vec3 world_pos;
-varying vec4 v_color;
 
 float hash21(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -39,54 +47,103 @@ float fbm(vec2 p) {
 	return value;
 }
 
-vec3 procedural_grass_albedo(vec2 world_xz, float height) {
-	vec2 uv = world_xz * grass_tiling;
-	float macro = fbm(uv * 0.45);
-	float patch = fbm(uv * 1.8 + vec2(17.3, 4.1));
-	float blade = noise2d(uv * 18.0);
-	float blade_dir = noise2d(uv * vec2(24.0, 6.5) + vec2(3.7, 9.2));
+vec2 rotate_xz(vec2 p, float angle) {
+	float s = sin(angle);
+	float c = cos(angle);
+	return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+}
 
+// 世界坐标 → 重复 UV；尺度固定，缩放相机时贴图与建筑保持对齐
+vec2 world_grass_uv(
+	vec2 world_xz,
+	float tile_meters,
+	vec2 layer_seed,
+	float distort_strength,
+	float rot_angle
+) {
+	vec2 offset_xz = world_xz + layer_seed * 13.7;
+	vec2 rotated = rotate_xz(offset_xz, rot_angle);
+	vec2 base = rotated / tile_meters;
+	vec2 warp = vec2(
+		fbm(world_xz * 0.028 + layer_seed),
+		fbm(world_xz * 0.028 + layer_seed + vec2(17.3, 9.1))
+	);
+	return base + (warp - 0.5) * distort_strength;
+}
+
+vec3 procedural_grass(vec2 world_xz) {
+	vec2 macro_uv = world_xz * 0.012;
+	float macro = fbm(macro_uv);
 	vec3 color = mix(grass_dark.rgb, grass_base.rgb, macro);
-	color = mix(color, grass_light.rgb, patch * 0.55);
-	color += vec3(0.0, blade * 0.04, 0.0);
-	color += vec3(blade_dir * 0.025, blade_dir * 0.02, blade_dir * 0.01);
-
-	// 缓坡/高地略加深，避免格子感，仅随高度连续变化
-	float height_shade = clamp((height - 0.5) * 0.06, 0.0, 0.12);
-	color *= 1.0 - height_shade;
-
+	color = mix(color, grass_light.rgb, fbm(macro_uv * 1.7 + vec2(9.0, 4.0)) * 0.35);
 	return color;
 }
 
-vec3 sample_grass_texture(vec2 world_xz) {
-	vec2 uv = world_xz * grass_tiling;
-	vec3 tex_color = texture(grass_albedo, uv).rgb;
-	return tex_color * mix(grass_dark.rgb, grass_light.rgb, 0.5);
+vec3 sample_grass_texture(vec2 world_xz, float tile_meters, float distort) {
+	vec2 uv_a = world_grass_uv(world_xz, tile_meters, vec2(3.0, 7.0), distort, 0.31);
+	vec2 uv_b = world_grass_uv(world_xz, tile_meters * 1.618, vec2(41.0, 13.0), distort * 0.92, 1.07);
+	vec2 uv_c = world_grass_uv(world_xz, tile_meters * 2.317, vec2(89.0, 27.0), distort * 0.78, 2.19);
+	vec2 uv_d = world_grass_uv(world_xz, tile_meters * 0.707, vec2(157.0, 53.0), distort * 0.68, 0.83);
+
+	vec3 tex_a = texture(grass_albedo, uv_a).rgb;
+	vec3 tex_b = texture(grass_albedo, uv_b).rgb;
+	vec3 tex_c = texture(grass_albedo, uv_c).rgb;
+	vec3 tex_d = texture(grass_albedo, uv_d).rgb;
+
+	float blend_ab = fbm(world_xz * 0.038 + vec2(12.0, 4.0));
+	float blend_cd = fbm(world_xz * 0.044 + vec2(33.0, 8.0));
+	vec3 tex = mix(tex_a, tex_b, blend_ab);
+	tex = mix(tex, tex_c, blend_cd * 0.55);
+	tex = mix(tex, tex_d, fbm(world_xz * 0.051 + vec2(71.0, 19.0)) * 0.38);
+
+	float macro_tint = fbm(world_xz * 0.006 + vec2(5.0, 11.0));
+	tex *= 0.92 + macro_tint * 0.16;
+	return mix(tex, grass_base.rgb, macro_variation * 0.25);
+}
+
+vec3 sample_debug_tile_color(vec2 world_xz) {
+	vec2 tile_coord = floor(world_xz / cell_size);
+	vec2 tile_uv = (tile_coord + vec2(0.5)) / grid_size;
+	if (tile_uv.x < 0.0 || tile_uv.y < 0.0 || tile_uv.x > 1.0 || tile_uv.y > 1.0) {
+		return grass_base.rgb;
+	}
+	return texture(debug_tile_map, tile_uv).rgb;
+}
+
+bool should_render_grass(vec2 world_xz) {
+	vec2 tile_coord = floor(world_xz / cell_size);
+	vec2 tile_uv = (tile_coord + vec2(0.5)) / grid_size;
+	if (tile_uv.x < 0.0 || tile_uv.y < 0.0 || tile_uv.x > 1.0 || tile_uv.y > 1.0) {
+		return false;
+	}
+	return texture(land_cover_mask, tile_uv).r > 0.5;
 }
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_color = COLOR;
 }
 
 void fragment() {
 	vec2 world_xz = world_pos.xz;
-	vec3 grass = procedural_grass_albedo(world_xz, world_pos.y);
 
-	if (use_grass_texture > 0.5) {
-		vec3 tex_grass = sample_grass_texture(world_xz);
-		grass = mix(grass, tex_grass, 0.85);
+	if (use_land_cover_mask > 0.5 && !should_render_grass(world_xz)) {
+		discard;
 	}
 
-	vec3 debug_color = v_color.rgb;
+	vec3 proc = procedural_grass(world_xz);
+	vec3 grass = proc;
+
+	if (use_grass_texture > 0.5) {
+		vec3 tex = sample_grass_texture(world_xz, meters_per_tile, uv_distortion);
+		grass = mix(proc, tex, texture_strength);
+	}
+
+	grass *= 1.0 + brightness_boost;
+
+	vec3 debug_color = grass;
+	if (use_debug_tile_map > 0.5) {
+		debug_color = sample_debug_tile_color(world_xz);
+	}
+
 	ALBEDO = mix(grass, debug_color, debug_overlay_strength);
-
-	if (use_grass_texture > 0.5) {
-		vec2 uv = world_xz * grass_tiling;
-		NORMAL_MAP = texture(grass_normal, uv).rgb;
-		NORMAL_MAP_DEPTH = 0.35;
-	}
-
-	ROUGHNESS = 0.92;
-	METALLIC = 0.0;
 }

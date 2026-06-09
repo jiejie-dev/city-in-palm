@@ -28,16 +28,43 @@ var _water_mesh_instance: MeshInstance3D
 var _decorations_root: Node3D
 var _terrain_collision_body: StaticBody3D
 var _grid_lines_instance: MeshInstance3D
-var _grid_mesh: ArrayMesh
 var _terrain_shader_material: ShaderMaterial
+var _debug_tile_texture: ImageTexture
+var _land_cover_mask_texture: ImageTexture
+var _land_cover_refresh_pending := false
 
 
 func _ready() -> void:
 	# 订阅网格初始化事件
 	EventSystem.subscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
+	EventSystem.subscribe(GameEvents.BUILDING_PLACED, _on_land_cover_changed)
+	EventSystem.subscribe(GameEvents.BUILDING_REMOVED, _on_land_cover_changed)
 
 	if GridManager.has_grid_data():
 		_create_grid_visualization()
+
+
+func _exit_tree() -> void:
+	EventSystem.unsubscribe(GameEvents.GAME_STATE_CHANGED, _on_game_state_changed)
+	EventSystem.unsubscribe(GameEvents.BUILDING_PLACED, _on_land_cover_changed)
+	EventSystem.unsubscribe(GameEvents.BUILDING_REMOVED, _on_land_cover_changed)
+
+
+## 道路/建筑占用后移除对应草皮（合并到帧末一次刷新，避免连建卡顿）
+func _on_land_cover_changed(_data = null) -> void:
+	if not GridManager.has_grid_data():
+		return
+	if _land_cover_refresh_pending:
+		return
+	_land_cover_refresh_pending = true
+	call_deferred("_flush_land_cover_refresh")
+
+
+func _flush_land_cover_refresh() -> void:
+	_land_cover_refresh_pending = false
+	if not GridManager.has_grid_data():
+		return
+	refresh_land_cover()
 
 
 ## 游戏状态变更回调
@@ -68,61 +95,57 @@ func _create_grid_visualization() -> void:
 		_create_grid_lines()
 
 
-## 创建地形网格
-func _create_terrain_mesh() -> void:
-	var surface_tool := SurfaceTool.new()
-	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+const TERRAIN_RENDER_DISTANCE := 50
+const WATER_SURFACE_Y := 0.06
 
-	var render_distance := 50
+
+func _get_terrain_render_bounds() -> Dictionary:
 	var center_x := GridManager.grid_width / 2
 	var center_y := GridManager.grid_height / 2
-	var x0 := maxi(0, center_x - render_distance)
-	var x1 := mini(GridManager.grid_width, center_x + render_distance)
-	var y0 := maxi(0, center_y - render_distance)
-	var y1 := mini(GridManager.grid_height, center_y + render_distance)
+	var x0 := maxi(0, center_x - TERRAIN_RENDER_DISTANCE)
+	var x1 := mini(GridManager.grid_width, center_x + TERRAIN_RENDER_DISTANCE)
+	var y0 := maxi(0, center_y - TERRAIN_RENDER_DISTANCE)
+	var y1 := mini(GridManager.grid_height, center_y + TERRAIN_RENDER_DISTANCE)
 
-	# 角点网格：相邻地块共享顶点，避免高度阶跃产生缝隙（白线）
-	var corner_indices: Dictionary = {}
-	var vertex_index := 0
+	var world_x_min := float(x0) * cell_size
+	var world_z_min := float(y0) * cell_size
+	var world_x_max := float(x1) * cell_size
+	var world_z_max := float(y1) * cell_size
+	var size := Vector2(world_x_max - world_x_min, world_z_max - world_z_min)
 
-	for grid_x in range(x0, x1 + 1):
-		for grid_y in range(y0, y1 + 1):
-			var corner_key := Vector2i(grid_x, grid_y)
-			var height := TerrainHeight.get_corner_height(grid_x, grid_y)
-			var ref_tile := GridManager.get_tile_at(Vector2i(maxi(grid_x - 1, 0), maxi(grid_y - 1, 0)))
-			var color := _get_tile_color(grid_x, grid_y, ref_tile if ref_tile else GridTileData.create(corner_key, Constants.TileType.PLAIN))
-			var world_x := float(grid_x) * cell_size
-			var world_z := float(grid_y) * cell_size
+	return {
+		"origin": Vector2(world_x_min, world_z_min),
+		"size": size,
+		"center": Vector3(
+			(world_x_min + world_x_max) * 0.5,
+			0.0,
+			(world_z_min + world_z_max) * 0.5
+		),
+	}
 
-			surface_tool.set_color(color)
-			surface_tool.set_uv2(Vector2(world_x * 0.001, world_z * 0.001))
-			surface_tool.add_vertex(Vector3(world_x, height, world_z))
-			corner_indices[corner_key] = vertex_index
-			vertex_index += 1
 
-	for x in range(x0, x1):
-		for y in range(y0, y1):
-			var tile := GridManager.get_tile(x, y)
-			if tile == null or not _should_render_land_tile(tile):
-				continue
+## 单 Plane 草皮：贴图在着色器内按世界坐标重复采样
+func _create_terrain_mesh() -> void:
+	var bounds := _get_terrain_render_bounds()
+	var plane := PlaneMesh.new()
+	plane.size = bounds["size"]
+	plane.subdivide_width = 0
+	plane.subdivide_depth = 0
 
-			var i00: int = corner_indices[Vector2i(x, y)]
-			var i10: int = corner_indices[Vector2i(x + 1, y)]
-			var i11: int = corner_indices[Vector2i(x + 1, y + 1)]
-			var i01: int = corner_indices[Vector2i(x, y + 1)]
-
-			surface_tool.add_index(i00)
-			surface_tool.add_index(i10)
-			surface_tool.add_index(i11)
-			surface_tool.add_index(i00)
-			surface_tool.add_index(i11)
-			surface_tool.add_index(i01)
-
-	surface_tool.generate_normals()
-	_grid_mesh = surface_tool.commit()
-	_mesh_instance.mesh = _grid_mesh
+	_mesh_instance.mesh = plane
+	_mesh_instance.position = bounds["center"]
 	_mesh_instance.material_override = _create_terrain_material()
 	_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mesh_instance.sorting_offset = -1.0
+
+	if _terrain_shader_material:
+		_terrain_shader_material.set_shader_parameter("cell_size", cell_size)
+		_terrain_shader_material.set_shader_parameter(
+			"grid_size",
+			Vector2(float(GridManager.grid_width), float(GridManager.grid_height))
+		)
+	_update_debug_shader_strength()
+	_update_land_cover_mask()
 
 
 ## 创建地面碰撞体
@@ -202,6 +225,7 @@ func _create_water_mesh() -> void:
 	_water_mesh_instance.mesh = surface_tool.commit()
 	_water_mesh_instance.material_override = _create_water_material()
 	_water_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_water_mesh_instance.sorting_offset = 1.0
 	add_child(_water_mesh_instance)
 
 
@@ -210,8 +234,12 @@ func _is_water_tile(tile: GridTileData) -> bool:
 
 
 func _should_render_land_tile(tile: GridTileData) -> bool:
-	# 开放水域仅由水面层渲染；陆地统一草皮，不再按格子类型分色
-	return not _is_water_tile(tile)
+	# 开放水域、道路、建筑格不铺草皮，避免遮挡道路与建筑
+	if _is_water_tile(tile):
+		return false
+	if tile.type == Constants.TileType.ROAD or tile.type == Constants.TileType.BUILDING:
+		return false
+	return true
 
 
 func _add_water_tile_to_mesh(
@@ -221,7 +249,7 @@ func _add_water_tile_to_mesh(
 	tile: GridTileData,
 	vertex_index: int
 ) -> int:
-	var surface_y := TerrainHeight.get_surface_height(x, y, tile) + 0.08
+	var surface_y := WATER_SURFACE_Y
 	var pos := Vector3(x * cell_size, surface_y, y * cell_size)
 	var tile_meta := TerrainHeight.get_tile_uv2(tile)
 
@@ -360,20 +388,43 @@ func _create_terrain_material() -> ShaderMaterial:
 		var shader := load("res://assets/shaders/grass_terrain.gdshader")
 		_terrain_shader_material = ShaderMaterial.new()
 		_terrain_shader_material.shader = shader
-		_terrain_shader_material.set_shader_parameter("grass_tiling", 0.32)
-		if ResourceLoader.exists("res://assets/textures/terrain/grass_albedo.png"):
-			_terrain_shader_material.set_shader_parameter(
-				"grass_albedo",
-				load("res://assets/textures/terrain/grass_albedo.png")
-			)
-			if ResourceLoader.exists("res://assets/textures/terrain/grass_normal.png"):
-				_terrain_shader_material.set_shader_parameter(
-					"grass_normal",
-					load("res://assets/textures/terrain/grass_normal.png")
-				)
-			_terrain_shader_material.set_shader_parameter("use_grass_texture", 1.0)
+		_terrain_shader_material.set_shader_parameter("meters_per_tile", 10.0)
+		_terrain_shader_material.set_shader_parameter("macro_variation", 0.08)
+		_terrain_shader_material.set_shader_parameter("uv_distortion", 0.18)
+		_terrain_shader_material.set_shader_parameter("texture_strength", 0.82)
+		_terrain_shader_material.set_shader_parameter("brightness_boost", 0.06)
+		_apply_grass_textures_if_ready(_terrain_shader_material)
 	_update_debug_shader_strength()
 	return _terrain_shader_material
+
+
+func _apply_grass_textures_if_ready(material: ShaderMaterial) -> void:
+	const SEAMLESS_PATH := "res://assets/textures/terrain/grass_albedo_seamless.png"
+	const AI_PATH := "res://assets/textures/terrain/grass_albedo.png"
+
+	material.set_shader_parameter("use_grass_texture", 0.0)
+
+	var texture_path := ""
+	if ResourceLoader.exists(SEAMLESS_PATH):
+		texture_path = SEAMLESS_PATH
+	elif ResourceLoader.exists(AI_PATH):
+		push_warning(
+			"[GridVisualizer] 未找到无缝草皮贴图，AI 贴图可能产生格线；"
+			+ "请运行 scripts/tools/generate_seamless_grass_albedo.py"
+		)
+		texture_path = AI_PATH
+
+	if texture_path == "":
+		return
+
+	var albedo: Texture2D = load(texture_path)
+	if albedo == null:
+		push_warning("[GridVisualizer] 草皮贴图导入未完成，回退程序化草皮")
+		return
+
+	material.set_shader_parameter("grass_albedo", albedo)
+	material.set_shader_parameter("use_grass_texture", 1.0)
+	material.set_shader_parameter("texture_strength", 0.55 if texture_path == SEAMLESS_PATH else 0.35)
 
 
 func _create_water_material() -> ShaderMaterial:
@@ -389,6 +440,63 @@ func _update_debug_shader_strength() -> void:
 		return
 	var strength := 0.0 if debug_overlay_mode == "none" else 1.0
 	_terrain_shader_material.set_shader_parameter("debug_overlay_strength", strength)
+	_update_debug_tile_map()
+
+
+func _update_debug_tile_map() -> void:
+	if _terrain_shader_material == null or not GridManager.has_grid_data():
+		return
+
+	if debug_overlay_mode == "none":
+		_terrain_shader_material.set_shader_parameter("use_debug_tile_map", 0.0)
+		return
+
+	var width := GridManager.grid_width
+	var height := GridManager.grid_height
+	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
+	for x in range(width):
+		for y in range(height):
+			var tile := GridManager.get_tile(x, y)
+			var color := _get_tile_color(x, y, tile if tile else GridTileData.create(Vector2i(x, y), Constants.TileType.PLAIN))
+			image.set_pixel(x, y, color)
+
+	if _debug_tile_texture == null:
+		_debug_tile_texture = ImageTexture.create_from_image(image)
+	else:
+		_debug_tile_texture.update(image)
+
+	_terrain_shader_material.set_shader_parameter("debug_tile_map", _debug_tile_texture)
+	_terrain_shader_material.set_shader_parameter("use_debug_tile_map", 1.0)
+	_terrain_shader_material.set_shader_parameter(
+		"grid_size",
+		Vector2(float(width), float(height))
+	)
+
+
+func _update_land_cover_mask() -> void:
+	if _terrain_shader_material == null or not GridManager.has_grid_data():
+		return
+
+	var width := GridManager.grid_width
+	var height := GridManager.grid_height
+	var image := Image.create(width, height, false, Image.FORMAT_R8)
+	for x in range(width):
+		for y in range(height):
+			var tile := GridManager.get_tile(x, y)
+			var should_cover := tile != null and _should_render_land_tile(tile)
+			image.set_pixel(x, y, Color.WHITE if should_cover else Color.BLACK)
+
+	if _land_cover_mask_texture == null:
+		_land_cover_mask_texture = ImageTexture.create_from_image(image)
+	else:
+		_land_cover_mask_texture.update(image)
+
+	_terrain_shader_material.set_shader_parameter("land_cover_mask", _land_cover_mask_texture)
+	_terrain_shader_material.set_shader_parameter("use_land_cover_mask", 1.0)
+	_terrain_shader_material.set_shader_parameter(
+		"grid_size",
+		Vector2(float(width), float(height))
+	)
 
 
 ## 创建网格线
@@ -508,7 +616,7 @@ func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
 	var visual_tile := _get_visual_tile(tile)
 	# 正常游戏：顶点色仅用于 H 键资源热力图，陆地统一草绿色
 	if debug_overlay_mode == "none":
-		return Color(0.24, 0.44, 0.18, 1.0)
+		return Color(0.30, 0.52, 0.24, 1.0)
 	if debug_overlay_mode == "terrain":
 		if visual_tile.is_river:
 			return Color(0.1, 0.55, 0.95, 1.0)
@@ -571,18 +679,19 @@ func refresh_overlay() -> void:
 		_create_grid_visualization()
 		return
 
-	if _mesh_instance:
-		_mesh_instance.queue_free()
-		_mesh_instance = null
-	if _water_mesh_instance:
+	_update_debug_shader_strength()
+	refresh_water_mesh()
+
+
+## 仅更新陆地遮罩（水域/道路/建筑格不铺草皮）
+func refresh_land_cover() -> void:
+	_update_land_cover_mask()
+
+
+func refresh_water_mesh() -> void:
+	if _water_mesh_instance and is_instance_valid(_water_mesh_instance):
 		_water_mesh_instance.queue_free()
 		_water_mesh_instance = null
-	if _decorations_root:
-		_decorations_root.queue_free()
-		_decorations_root = null
-	_mesh_instance = MeshInstance3D.new()
-	add_child(_mesh_instance)
-	_create_terrain_mesh()
 	_create_water_mesh()
 
 

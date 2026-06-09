@@ -76,9 +76,8 @@ func _setup_world_environment() -> void:
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.05
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.78, 0.86, 0.92)
-	env.fog_density = 0.00055
+	# 俯视缩放时指数雾会把建筑/地皮/水面统一洗灰，城市建造场景保持无雾
+	env.fog_enabled = false
 	world_env.environment = env
 	add_child(world_env)
 
