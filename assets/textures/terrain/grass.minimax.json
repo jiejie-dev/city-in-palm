@@ -1,0 +1,26 @@
+{
+  "asset_slug": "grass",
+  "task_id": "06770891864a7926b30133f40aa529fe",
+  "prompt": "游戏用地表无缝平铺贴图，seamless tileable grass texture，四边像素必须完美衔接可循环平铺，均匀漫反射光照，无暗角无vignette无方向性渐变，正交90度俯视短草，浅绿到中绿，PBR albedo，1024x1024, seamless tileable texture, top-down orthographic 90 degree view, no perspective, uniform diffuse lighting, no hard shadows, modern realistic city builder game ground surface, PBR albedo texture, no buildings, no roads, no people, no watermark, natural short grass, light to medium green, subtle bare soil spots",
+  "preset": "grass",
+  "preset_display_name": "平原草皮 Albedo",
+  "used_by": "scripts/grid/grid_visualizer.gd → assets/shaders/grass_terrain.gdshader (grass_albedo)",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/textures/terrain",
+  "output_res_dir": "res://assets/textures/terrain",
+  "saved_files": [
+    {
+      "index": 0,
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/textures/terrain/grass_albedo.png",
+      "res_path": "res://assets/textures/terrain/grass_albedo.png"
+    }
+  ],
+  "generation": {
+    "model": "image-01",
+    "prompt": "游戏用地表无缝平铺贴图，seamless tileable grass texture，四边像素必须完美衔接可循环平铺，均匀漫反射光照，无暗角无vignette无方向性渐变，正交90度俯视短草，浅绿到中绿，PBR albedo，1024x1024, seamless tileable texture, top-down orthographic 90 degree view, no perspective, uniform diffuse lighting, no hard shadows, modern realistic city builder game ground surface, PBR albedo texture, no buildings, no roads, no people, no watermark, natural short grass, light to medium green, subtle bare soil spots",
+    "aspect_ratio": "1:1",
+    "width": 1024,
+    "height": 1024,
+    "n": 1,
+    "response_format": "base64"
+  }
+}
