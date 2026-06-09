@@ -104,6 +104,10 @@ func start_placement(config_id: String) -> void:
 
 	# 创建预览对象
 	_create_preview_object()
+	if not _is_current_config_road() and preview_object == null:
+		push_error("[BuildingPlacer] Preview creation failed for: %s" % config_id)
+		cancel_placement()
+		return
 	if not _is_current_config_road():
 		_update_recommended_placement()
 	current_placement_reason = "选择道路起点" if _is_current_config_road() else "选择位置放置 %s" % config.building_name
@@ -151,6 +155,12 @@ func _create_preview_object() -> void:
 		preview_object = current_config.prefab.instantiate()
 	else:
 		preview_object = _instantiate_building_visual(current_config, current_grid_position)
+		if preview_object == null:
+			preview_object = _create_procedural_building(current_config)
+
+	if preview_object == null:
+		push_error("[BuildingPlacer] Failed to create preview for: %s" % current_config_id)
+		return
 
 	preview_object.name = "BuildingPreview"
 	add_child(preview_object)
@@ -195,14 +205,16 @@ func _update_preview_position() -> void:
 		return
 
 	if BuildingVisualFactory.has_generated_model(current_config):
-		BuildingVisualFactory.apply_world_footprint_position(
-			preview_object,
-			world_pos,
-			current_grid_position
-		)
-	else:
+		if preview_object:
+			BuildingVisualFactory.apply_world_footprint_position(
+				preview_object,
+				world_pos,
+				current_grid_position
+			)
+	elif preview_object:
 		preview_object.position = world_pos
-	preview_object.visible = true
+	if preview_object:
+		preview_object.visible = true
 
 	# 检查是否可以放置
 	var placement_report := BuildingManager.get_build_placement_report(current_config_id, current_grid_position)

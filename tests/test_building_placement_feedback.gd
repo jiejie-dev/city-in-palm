@@ -323,6 +323,28 @@ func test_utility_building_registers_service_on_adjacent_road_when_completed() -
 	BuildingManager.reset()
 
 
+func test_building_placer_creates_preview_for_water_well_without_glb() -> void:
+	var placer: Node3D = _create_placer()
+
+	ResourceManager.initialize()
+	GridManager.initialize_grid_with_size(8, 8)
+	BuildingManager.reset()
+
+	placer.call("start_placement", "water_well")
+
+	assert_true(bool(placer.get("is_placing")), "水井应进入放置模式")
+	assert_true(
+		placer.get("preview_object") != null,
+		"无 GLB 模型的水井应回退到程序化预览，避免 preview_object 为空报错"
+	)
+
+	placer.call("cancel_placement")
+
+	GridManager.initialize_grid()
+	BuildingManager.reset()
+	placer.free()
+
+
 func test_building_placer_renders_road_path_preview() -> void:
 	var placer_script := FileAccess.get_file_as_string(BUILDING_PLACER_PATH)
 	assert_true(placer_script.contains("_update_road_path_preview"), "道路放置应生成真实道路预览")
