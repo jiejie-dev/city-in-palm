@@ -30,6 +30,14 @@ func setup(icon: Texture2D, caption: String, category: int) -> void:
 		_icon_rect.texture = icon
 
 
+func set_compact_mode(enabled: bool) -> void:
+	if _caption_label == null:
+		_caption_label = get_node_or_null("VBoxContainer/Caption") as Label
+	if _caption_label:
+		_caption_label.visible = not enabled
+	custom_minimum_size = Vector2(56, 48) if enabled else Vector2(82, 56)
+
+
 func set_selected(selected: bool) -> void:
 	_selected = selected
 	if _caption_label == null:

@@ -125,9 +125,27 @@ func _ready() -> void:
 	_update_city_summary_display()
 	_update_tutorial_display()
 	_show_loaded_game_feedback_from_last_loaded_save()
+	_apply_responsive_layout()
+	if not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
+		get_viewport().size_changed.connect(_on_viewport_size_changed)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_SIZE_CHANGED:
+		_apply_responsive_layout()
+
+
+func _on_viewport_size_changed() -> void:
+	_apply_responsive_layout()
+
+
+func _apply_responsive_layout() -> void:
+	UIAdapter.apply_hud_layout(self)
 
 
 func _exit_tree() -> void:
+	if get_viewport() and get_viewport().size_changed.is_connected(_on_viewport_size_changed):
+		get_viewport().size_changed.disconnect(_on_viewport_size_changed)
 	EventSystem.unsubscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_PLACED, _on_building_placed)
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)

@@ -649,7 +649,7 @@ git commit -m "feat(ui): add placement hint bar and panel slide animations"
 | UI-2 | `ui_modal_frame`、ObjectivesPanel 卡片化、BuildingInfoPanel 换肤 | ✅ 已完成 |
 | UI-3 | 市场/科技/里程碑模态统一、停产 Banner、HUD 音效、Esc 关闭、顶栏图标化、主菜单入场动画、毛玻璃遮罩、淡入淡出、系统菜单模态化 | ✅ 已完成（`7a21bf1`） |
 | UI-3 余 | 次级模态迁入 HUD `CanvasLayer`（修复层级遮挡） | ✅ 已完成 |
-| UI-4 | `UIAdapter` 断点、安全区、移动端底栏折叠 | ⏳ 待实施 |
+| UI-4 | `UIAdapter` 断点、安全区、移动端底栏折叠、小屏模态宽度 | ✅ 已完成 |
 
 ---
 
@@ -747,13 +747,30 @@ Expected: PASS ✅（2026-06-09 验证通过）
 
 ---
 
-### Task 10: UI-4 移动端（后续）
+### Task 10: UI-4 移动端适配
+
+**Files:**
+- Create: `scripts/ui/ui_adapter.gd`
+- Modify: `scripts/ui/hud.gd` — 视口变化时调用 `UIAdapter.apply_hud_layout()`
+- Modify: `scripts/ui/ui_tool_button.gd` — `set_compact_mode()` 隐藏底栏文字
+- Test: `tests/test_ui_adapter.gd`
 
 | 项 | 说明 |
 |----|------|
-| `UIAdapter` | 断点检测、底栏折叠 |
-| 安全区 | iOS/Android notch inset |
-| 模态宽度 | 小屏下系统菜单模态改为近全宽（仍居中，非抽屉） |
+| `UIAdapter` | 断点检测（desktop / tablet / mobile） |
+| 安全区 | `DisplayServer.get_display_safe_area()` 偏移顶栏/底栏/Banner |
+| 底栏折叠 | 手机断点隐藏分类按钮 caption、压缩工具带高度 |
+| 模态宽度 | 小屏下系统菜单/市场/科技/里程碑模态近全宽（仍居中） |
+
+- [x] **Step 1: 实现 `UIAdapter` 与断点/安全区逻辑**
+
+- [x] **Step 2: HUD 接入视口 resize + 底栏紧凑模式**
+
+- [x] **Step 3: 模态面板响应式宽度**
+
+- [x] **Step 4: 运行 `test_ui_adapter` + `test_ui_panel_layout`**
+
+- [x] **Step 5: Commit**
 
 ---
 
