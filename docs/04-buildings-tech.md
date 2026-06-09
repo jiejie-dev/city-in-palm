@@ -321,6 +321,7 @@
    - 未解锁建筑在分类中灰显，显示最关键的阻塞条件，例如“需要城市等级7”或“需要核能工程”。
    - 分类入口可以先显示锁定状态；点击锁定入口时打开说明面板，而不是空列表。
    - 建造面板二级标签与上表一致，由 `scripts/ui/build_panel.gd` 的 `get_subcategories_for_category()` 静态维护；建筑配置见 `resources/buildings/*.tres`，由 `BuildingDatabase` 自动加载。
+   - 3D 模型文生3D 提示词全量目录见 [`.agents/skills/hy-3d-generation/reference.md`](../.agents/skills/hy-3d-generation/reference.md)，所有建筑共用统一风格前缀，按 `config_id` / `asset_slug` 一一对应。
 
 ---
 

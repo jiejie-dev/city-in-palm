@@ -14,6 +14,16 @@
 - Anno 1800
 - Transport Fever 2
 
+### 混元生3D 统一风格锚点
+
+所有建筑 3D 模型必须使用同一套视觉语言，避免混搭违和。生成时以 [`.agents/skills/hy-3d-generation/reference.md`](../.agents/skills/hy-3d-generation/reference.md) 中的**统一风格前缀**开头，并按 `config_id` 查表取主体描述。
+
+**统一前缀关键词**：城市天际线/模拟城市风格、中性日光、米白灰褐暖色基调、清晰体量、写实 PBR、适度细节。
+
+**占地比例**：1×1 = 10m、2×2 = 20m、3×3 = 30m、4×4 = 40m；模型需底座平整，供 `BuildingVisualFactory` 贴地缩放。
+
+全量 85 栋建筑的文生3D 提示词已写入上述 reference，含已接入与待生成状态，供后续批量生成。
+
 ---
 
 ## 建筑设计规范

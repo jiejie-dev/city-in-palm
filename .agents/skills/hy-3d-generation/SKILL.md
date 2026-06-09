@@ -369,7 +369,14 @@ echo '{"prompt":"一只猫"}' | python3 /path/to/scripts/main.py --stdin
 
 ## Prompt 参考
 
-建筑文生3D 的分类型描述、否定约束与推荐参数见同目录 [`reference.md`](reference.md)。Agent 在为用户生成游戏建筑模型前，应先查阅该文件中的 `config_id` / `asset_slug` 与等级顺序，避免把低密住宅生成成多层现代别墅。
+建筑文生3D 的**全量提示词目录**（85 栋，`config_id` 与 `asset_slug` 一一对应）、**统一风格前缀**、拼装公式与推荐参数见同目录 [`reference.md`](reference.md)。
+
+Agent 生成任何建筑模型前必须：
+
+1. 查表获取该 `config_id` 的「Prompt 主体描述」与 `asset_slug`
+2. 按 `统一风格前缀 + 主体描述 + 占地后缀 + 通用技术后缀` 拼装完整 prompt
+3. 低密住宅（`stone_cottage` / `wooden_cottage` / `house`）额外追加单层禁止约束
+4. 不得省略统一风格前缀，以保证与已接入模型成套一致
 
 ## API 参考
 
