@@ -9,8 +9,8 @@ const TABLET_ASPECT_RATIO := 0.8
 const NARROW_WIDTH_PX := 720.0
 
 const TOP_BAR_HEIGHT := 64.0
-const BOTTOM_BAR_HEIGHT_DESKTOP := 82.0
-const BOTTOM_BAR_HEIGHT_COMPACT := 60.0
+const BOTTOM_BAR_HEIGHT_DESKTOP := 64.0
+const BOTTOM_BAR_HEIGHT_COMPACT := 52.0
 const BOTTOM_BAR_SIDE_INSET := 80.0
 
 const SYSTEM_MENU_HALF_WIDTH_DESKTOP := 160.0
@@ -23,7 +23,7 @@ const OVERLAY_HALF_HEIGHT_DESKTOP := 250.0
 const BUILD_PANEL_SIDE_INSET_DESKTOP := 220.0
 const BUILD_PANEL_SIDE_INSET_MOBILE := 12.0
 const BUILD_PANEL_TOP_DESKTOP := -420.0
-const BUILD_PANEL_BOTTOM_DESKTOP := -92.0
+const BUILD_PANEL_BOTTOM_DESKTOP := -80.0
 
 const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
 const HUD_MODAL_LAYOUTS := {
@@ -147,6 +147,11 @@ static func _apply_bottom_bar(hud: CanvasLayer, layout_tier: Breakpoint, padding
 		for child in tools_hbox.get_children():
 			if child is UIToolButton:
 				(child as UIToolButton).set_compact_mode(compact)
+
+	for utility_button_name in ["BulldozerToolButton", "MenuButton"]:
+		var utility_button := hud.get_node_or_null("BottomBar/%s" % utility_button_name)
+		if utility_button is UIIconButton:
+			(utility_button as UIIconButton).set_compact_mode(compact)
 
 
 static func _apply_modal_layouts(

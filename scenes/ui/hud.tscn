@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots_panel.tscn" id="2"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/tech_tree_panel.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/milestone_panel.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_tool_button.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_icon_button.tscn" id="11"]
 [ext_resource type="Script" path="res://scripts/ui/ui_placement_hint.gd" id="5"]
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_banner.tscn" id="6"]
 
@@ -96,24 +97,21 @@ layout_mode = 2
 custom_minimum_size = Vector2(76, 0)
 text = "x1.0"
 
-[node name="MarketButton" type="Button" parent="TopBar/MarginContainer/HBoxContainer"]
+[node name="MarketButton" parent="TopBar/MarginContainer/HBoxContainer" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(44, 0)
 tooltip_text = "本地市场"
 text = "🛒"
 
-[node name="TechButton" type="Button" parent="TopBar/MarginContainer/HBoxContainer"]
+[node name="TechButton" parent="TopBar/MarginContainer/HBoxContainer" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(44, 0)
 tooltip_text = "科技树"
 text = "🔬"
 
-[node name="MilestoneButton" type="Button" parent="TopBar/MarginContainer/HBoxContainer"]
+[node name="MilestoneButton" parent="TopBar/MarginContainer/HBoxContainer" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(44, 0)
 tooltip_text = "城市里程碑"
 text = "🏆"
 
@@ -126,7 +124,7 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 80.0
-offset_top = -82.0
+offset_top = -64.0
 offset_right = -80.0
 grow_horizontal = 2
 grow_vertical = 0
@@ -215,21 +213,17 @@ layout_mode = 2
 caption_text = "特殊"
 category_id = 13
 
-[node name="BulldozerToolButton" type="Button" parent="BottomBar"]
+[node name="BulldozerToolButton" parent="BottomBar" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
 tooltip_text = "推土机 (B)"
-theme_override_font_sizes/font_size = 15
-text = "推土机"
+text = "🚜"
 
-[node name="MenuButton" type="Button" parent="BottomBar"]
+[node name="MenuButton" parent="BottomBar" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(82, 56)
 tooltip_text = "打开系统菜单"
-theme_override_font_sizes/font_size = 15
-text = "菜单"
+text = "☰"
 
 [node name="PlacementHintLabel" type="PanelContainer" parent="."]
 unique_name_in_owner = true

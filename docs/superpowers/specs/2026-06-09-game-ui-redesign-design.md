@@ -67,6 +67,7 @@ resources/ui/
     ├── ui_building_card.tscn
     ├── ui_resource_chip.tscn
     ├── ui_tool_button.tscn
+    ├── ui_icon_button.tscn
     ├── ui_modal_frame.tscn
     └── ui_placement_hint.tscn
 
@@ -78,6 +79,8 @@ assets/ui/
 
 scripts/ui/
 ├── ui_color_palette.gd       # 色彩常量
+├── ui_tokens.gd              # 圆角/尺寸令牌
+├── ui_icon_button.gd         # 圆角正方形图标按钮
 ├── ui_theme_builder.gd       # Theme 构建（@tool，便于迭代）
 └── ui_animations.gd          # 过渡动画工具
 ```
@@ -111,7 +114,10 @@ scripts/ui/
 - 网格基数：4px
 - 面板内边距：16–20px
 - 组件间距：8 / 12 / 16px
-- 圆角：按钮 8px、面板 12px、胶囊 20px
+- 圆角令牌（`scripts/ui/ui_tokens.gd`）：按钮/图标按钮 8px、面板 12px、胶囊 20px、进度条 4px
+- 图标按钮：44×44 圆角正方形（紧凑 40×40）；关闭按钮统一红色 danger 变体 + `✕`
+
+> 详见 `docs/superpowers/specs/2026-06-10-ui-icon-button-unification-design.md`
 
 ## 界面规格
 
@@ -130,14 +136,13 @@ scripts/ui/
 1. **城市状态**：城市名 + Lv 徽章
 2. **经营概览**：`ResourceChip` 列表（图标 + 数值 + 可选微型条）；人口独立芯片；资源不足时边框闪红
 3. **时间控制**：时钟 + 图标化倍速按钮组（0.5x/1x/2x/3x）
-4. **功能入口**：市场、科技、里程碑改为图标按钮 + tooltip
+4. **功能入口**：市场、科技、里程碑为 44×44 `UIIconButton` + tooltip
 
 ### HUD 底栏
 
-- 15 个分类工具改为 `ui_tool_button.tscn`（图标 32px + 12px 标签）
+- 15 个分类工具改为 `ui_tool_button.tscn`（44×44 圆角正方形图标 + tooltip）
 - 选中态：底部 3px 金色指示条 + 背景提亮
-- 分类配色底纹（住宅暖、工业冷、农业绿等）
-- 推土机、菜单固定右侧，竖线分隔
+- 推土机 🚜、菜单 ☰ 使用 `ui_icon_button.tscn`
 - 溢出：`ScrollContainer` 横向滚动
 
 ### 建造面板

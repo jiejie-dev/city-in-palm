@@ -124,7 +124,7 @@ func _format_requirement(building: BuildingData) -> String:
 func _apply_card_style() -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.15, 0.17, 0.22, 0.95)
-	style.set_corner_radius_all(8)
+	style.set_corner_radius_all(UITokens.RADIUS_BUTTON)
 	style.border_width_bottom = 1
 	style.border_color = Color(1, 1, 1, 0.08)
 	style.set_content_margin_all(6)

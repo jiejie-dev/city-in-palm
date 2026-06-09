@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/building_info_panel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_icon_button.tscn" id="2"]
 
 [node name="BuildingInfoPanel" type="PanelContainer"]
 visible = false
@@ -37,11 +38,12 @@ theme_override_font_sizes/font_size = 22
 text = "建筑名称"
 autowrap_mode = 3
 
-[node name="CloseButton" type="Button" parent="MarginContainer/VBoxContainer/Header"]
+[node name="CloseButton" parent="MarginContainer/VBoxContainer/Header" instance=ExtResource("2")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(30, 30)
-text = "X"
+button_variant = 1
+text = "✕"
+tooltip_text = "关闭"
 
 [node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2

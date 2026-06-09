@@ -229,8 +229,6 @@ func _apply_visual_style() -> void:
 	if name_label:
 		name_label.add_theme_font_size_override("font_size", 22)
 		name_label.add_theme_color_override("font_color", UIColorPalette.get_text_primary())
-	if close_button:
-		close_button.add_theme_font_size_override("font_size", 16)
 	if upgrade_button:
 		upgrade_button.add_theme_stylebox_override("normal", UIPanelStyles.make_primary_button())
 	if demolish_button:

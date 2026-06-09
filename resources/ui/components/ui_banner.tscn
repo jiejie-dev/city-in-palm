@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/ui_banner.gd" id="1"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_icon_button.tscn" id="2"]
 
 [node name="UIBanner" type="PanelContainer"]
 anchors_preset = 10
@@ -43,7 +44,8 @@ text = "生产停产提示"
 autowrap_mode = 3
 vertical_alignment = 1
 
-[node name="DismissButton" type="Button" parent="MarginContainer/HBoxContainer"]
+[node name="DismissButton" parent="MarginContainer/HBoxContainer" instance=ExtResource("2")]
 layout_mode = 2
-custom_minimum_size = Vector2(64, 0)
-text = "关闭"
+button_variant = 1
+text = "✕"
+tooltip_text = "关闭"

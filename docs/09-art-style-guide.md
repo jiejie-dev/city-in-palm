@@ -278,13 +278,92 @@ extends Resource
 @export var danger_hover := Color(0.95, 0.4, 0.4)
 @export var danger_pressed := Color(0.85, 0.2, 0.2)
 
-# 圆角
+# 圆角（须与 UITokens.RADIUS_BUTTON 一致）
 @export var corner_radius: float = 8.0
 
 # 阴影
 @export var shadow_color := Color(0.0, 0.0, 0.0, 0.3)
 @export var shadow_offset := Vector2(2.0, -2.0)
 ```
+
+> **落地说明：** 游玩界面 HUD 与模态框的实际实现见 `scripts/ui/ui_color_palette.gd`、`scripts/ui/ui_tokens.gd`、`scripts/ui/ui_icon_button.gd`；详细交付规格见 `docs/superpowers/specs/2026-06-10-ui-icon-button-unification-design.md`。
+
+### 圆角与尺寸令牌
+
+所有 UI 圆角与图标按钮尺寸**必须**引用 `UITokens`，禁止在单个组件中硬编码不同数值。
+
+| Token | 值 | 用途 |
+|-------|-----|------|
+| `RADIUS_BUTTON` | 8px | 文字按钮、图标按钮、建造卡片 |
+| `RADIUS_PANEL` | 12px | 玻璃面板、模态框、侧栏卡片 |
+| `RADIUS_PILL` | 20px | HUD 顶栏胶囊（城市状态、资源、时间） |
+| `RADIUS_PROGRESS` | 4px | 进度条轨道与填充 |
+| `ICON_BUTTON_SIZE` | 44px | 默认图标按钮边长（正方形） |
+| `ICON_BUTTON_SIZE_COMPACT` | 40px | 移动端 / 窄屏紧凑模式 |
+| `ICON_FONT_SIZE` | 20px | 图标字符字号 |
+
+```gdscript
+class_name UITokens
+extends RefCounted
+
+const RADIUS_BUTTON := 8
+const RADIUS_PANEL := 12
+const RADIUS_PILL := 20
+const RADIUS_PROGRESS := 4
+const ICON_BUTTON_SIZE := 44
+const ICON_BUTTON_SIZE_COMPACT := 40
+const ICON_FONT_SIZE := 20
+```
+
+### 图标按钮（UIIconButton）
+
+HUD 工具栏、顶栏功能入口、面板关闭等交互**统一**使用圆角正方形图标按钮，预制体：`resources/ui/components/ui_icon_button.tscn`。
+
+**形态要求：**
+
+- 宽高相等，圆角 = `RADIUS_BUTTON`（8px）
+- 默认 44×44；紧凑模式 40×40
+- 图标居中，字号 `ICON_FONT_SIZE`
+- 功能说明通过 **tooltip** 展示，不在按钮下方堆文字标签
+
+**变体：**
+
+| 变体 | 背景 | 图标色 | 用途 |
+|------|------|--------|------|
+| `DEFAULT` | 深灰半透明 | 主文字色 | 顶栏市场/科技/里程碑、推土机、菜单 |
+| `DANGER` | 危险红 `#E64D4D` 系 | 白色 | **所有关闭按钮**（面板、Banner dismiss） |
+| `SELECTED` | 提亮 + 底部 3px 金色边 | 金色 | 底栏当前建造分类 |
+
+**关闭按钮（强制）：**
+
+- 图标：`✕`
+- 变体：`DANGER`
+- 尺寸：与其他图标按钮相同（44×44）
+- 不得使用「关闭」文字按钮或裸 `X` 文字
+
+```gdscript
+class_name UIIconButton
+extends Button
+
+enum ButtonVariant { DEFAULT, DANGER, SELECTED }
+
+# 关闭按钮统一入口
+func configure_as_close(tooltip: String = "关闭") -> void
+```
+
+### HUD 图标按钮布局
+
+| 区域 | 组件 | 说明 |
+|------|------|------|
+| 顶栏右侧 | `UIIconButton` ×3 | 本地市场 🛒、科技树 🔬、城市里程碑 🏆 |
+| 底栏分类 | `UIToolButton` ×14 | 仅 emoji 图标 + tooltip；选中态金色底边 |
+| 底栏右侧 | `UIIconButton` ×2 | 推土机 🚜、系统菜单 ☰ |
+| 模态 Header | `UIIconButton` danger | 与市场/建造/设置等所有面板一致 |
+| 生产 Banner | `UIIconButton` danger | dismiss 与关闭按钮同规格 |
+
+底栏建造分类按钮继承 `UIIconButton`（`UIToolButton`），分类 emoji 映射维护于 `scripts/ui/ui_tool_button.gd` 的 `CATEGORY_ICONS`。
+
+**主菜单**仍使用带文案的 Primary / Secondary 文字按钮，不适用图标按钮规范。
 
 ---
 

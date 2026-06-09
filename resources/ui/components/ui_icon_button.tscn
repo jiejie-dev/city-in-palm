@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ui_icon_button.gd" id="1"]
+
+[node name="UIIconButton" type="Button"]
+custom_minimum_size = Vector2(44, 44)
+flat = true
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "●"
+script = ExtResource("1")

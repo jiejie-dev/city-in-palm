@@ -61,7 +61,6 @@ func _ready() -> void:
 	_apply_top_bar_pill_styles()
 	_apply_objectives_panel_style()
 	_setup_category_tool_buttons()
-	_setup_top_bar_action_buttons()
 	if road_tool_button and not road_tool_button.pressed.is_connected(_on_category_tool_pressed):
 		road_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD))
 	if transportation_tool_button and not transportation_tool_button.pressed.is_connected(_on_category_tool_pressed):
@@ -295,12 +294,6 @@ func _apply_top_bar_pill_styles() -> void:
 		if not pill:
 			continue
 		pill.add_theme_stylebox_override("panel", UIPanelStyles.make_hud_pill())
-
-
-func _setup_top_bar_action_buttons() -> void:
-	for button in [market_button, tech_button, milestone_button, speed_button, menu_button, bulldozer_tool_button]:
-		if button:
-			button.add_theme_font_size_override("font_size", 18)
 
 
 func _play_ui_click() -> void:

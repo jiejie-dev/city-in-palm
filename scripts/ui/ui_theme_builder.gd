@@ -10,7 +10,7 @@ static func build_theme() -> Theme:
 
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Palette.get_panel_background()
-	panel_style.set_corner_radius_all(12)
+	panel_style.set_corner_radius_all(UITokens.RADIUS_PANEL)
 	panel_style.set_content_margin_all(16)
 	panel_style.border_width_bottom = 1
 	panel_style.border_color = Color(1, 1, 1, 0.08)
@@ -18,7 +18,7 @@ static func build_theme() -> Theme:
 
 	var button_normal := StyleBoxFlat.new()
 	button_normal.bg_color = Color(0.15, 0.17, 0.22, 0.95)
-	button_normal.set_corner_radius_all(8)
+	button_normal.set_corner_radius_all(UITokens.RADIUS_BUTTON)
 	button_normal.set_content_margin(SIDE_LEFT, 14)
 	button_normal.set_content_margin(SIDE_RIGHT, 14)
 	button_normal.set_content_margin(SIDE_TOP, 8)
@@ -40,12 +40,12 @@ static func build_theme() -> Theme:
 
 	var progress_bg := StyleBoxFlat.new()
 	progress_bg.bg_color = Color(0.1, 0.1, 0.12, 0.9)
-	progress_bg.set_corner_radius_all(4)
+	progress_bg.set_corner_radius_all(UITokens.RADIUS_PROGRESS)
 	theme.set_stylebox("background", "ProgressBar", progress_bg)
 
 	var progress_fill := StyleBoxFlat.new()
 	progress_fill.bg_color = Palette.get_primary_blue()
-	progress_fill.set_corner_radius_all(4)
+	progress_fill.set_corner_radius_all(UITokens.RADIUS_PROGRESS)
 	theme.set_stylebox("fill", "ProgressBar", progress_fill)
 
 	return theme

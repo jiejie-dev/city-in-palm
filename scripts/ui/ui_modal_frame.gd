@@ -78,12 +78,19 @@ func _wire_modal_chrome() -> void:
 		backdrop.gui_input.connect(_on_backdrop_gui_input)
 
 	var close_button := _get_close_button()
-	if close_button and not close_button.pressed.is_connected(close_modal):
-		close_button.pressed.connect(close_modal)
+	if close_button:
+		_style_close_button(close_button)
+		if not close_button.pressed.is_connected(close_modal):
+			close_button.pressed.connect(close_modal)
 
 
 func _get_backdrop() -> Control:
 	return get_node_or_null("Backdrop") as Control
+
+
+func _style_close_button(close_button: Button) -> void:
+	if close_button.has_method("configure_as_close"):
+		close_button.call("configure_as_close")
 
 
 func _get_close_button() -> Button:
