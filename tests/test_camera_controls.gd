@@ -153,6 +153,39 @@ func test_left_drag_event_pans_camera_when_not_placing() -> void:
 	)
 
 
+func test_mouse_drag_uses_ground_anchor_pan() -> void:
+	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+
+	assert_true(game_scene_script.contains("_pan_camera_by_screen_motion"), "鼠标拖拽应基于地面锚点平移")
+	assert_true(
+		game_scene_script.contains("from_ground.x - to_ground.x"),
+		"拖拽平移应让鼠标下的地面点保持在光标位置"
+	)
+	assert_false(
+		game_scene_script.contains("drag_sensitivity * height_scale"),
+		"鼠标拖拽不应再使用近似灵敏度系数，否则会产生相对滑移"
+	)
+
+
+func test_keyboard_pan_scales_with_zoom_and_settings() -> void:
+	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+
+	assert_true(game_scene_script.contains("_get_camera_movement_speed_scale"), "键盘平移应随缩放倍率调整")
+	assert_true(
+		game_scene_script.contains("move_speed := camera_speed * _get_camera_movement_speed_scale()"),
+		"WASD 平移应使用设置中的平移速度倍率"
+	)
+
+	camera.position = Vector3(500.0, 800.0, 470.0)
+	var low_zoom_scale: float = game_scene.call("_get_camera_movement_speed_scale")
+	camera.position.y = 80.0
+	var high_zoom_scale: float = game_scene.call("_get_camera_movement_speed_scale")
+	assert_true(
+		low_zoom_scale > high_zoom_scale,
+		"地图缩得越远，键盘平移速度应越快"
+	)
+
+
 func test_bottom_ui_padding_allows_extra_north_pan() -> void:
 	var padding: float = game_scene.call(
 		"_compute_bottom_ui_world_padding",

@@ -13,9 +13,9 @@ const DebugHeatmapLegendPanelScript = preload("res://scripts/ui/debug_heatmap_le
 @onready var build_panel: Control = $BuildPanel
 
 # 相机控制
-var camera_speed: float = 50.0
+var camera_speed: float = 80.0
 var camera_zoom_speed: float = 15.0
-var camera_drag_sensitivity: float = 0.25
+var camera_drag_sensitivity: float = 1.0
 var camera_rotate_speed: float = 90.0
 var min_height: float = 10.0
 var max_height: float = 200.0
@@ -156,8 +156,9 @@ func _handle_camera_movement(delta: float) -> void:
 	if screen_move != Vector2.ZERO:
 		screen_move = screen_move.normalized()
 		var world_delta := _screen_move_to_world_delta(screen_move)
-		camera.position.x += world_delta.x * camera_speed * delta
-		camera.position.z += world_delta.y * camera_speed * delta
+		var move_speed := camera_speed * _get_camera_movement_speed_scale()
+		camera.position.x += world_delta.x * move_speed * delta
+		camera.position.z += world_delta.y * move_speed * delta
 
 	_clamp_camera_to_grid()
 
@@ -315,14 +316,28 @@ func _handle_camera_mouse_motion(event: InputEventMouseMotion) -> void:
 	if not _is_drag_button_pressed(event, _camera_drag_button):
 		return
 
-	var height_scale: float = maxf(camera.position.y / 80.0, 0.5)
-	var drag_sensitivity := _get_camera_drag_sensitivity()
-	var drag_screen := Vector2(-event.relative.x, -event.relative.y)
-	var world_delta := _screen_move_to_world_delta(drag_screen) * drag_sensitivity * height_scale
-	camera.position.x += world_delta.x
-	camera.position.z += world_delta.y
-	_clamp_camera_to_grid()
+	var previous_screen := event.position - event.relative
+	_pan_camera_by_screen_motion(previous_screen, event.position)
 	_mark_input_handled()
+
+
+func _pan_camera_by_screen_motion(from_screen: Vector2, to_screen: Vector2) -> void:
+	if from_screen == to_screen or not camera:
+		return
+
+	var from_ground := _screen_to_ground_point(from_screen)
+	var to_ground := _screen_to_ground_point(to_screen)
+	if from_ground == Vector3.INF or to_ground == Vector3.INF:
+		return
+
+	camera.position.x += from_ground.x - to_ground.x
+	camera.position.z += from_ground.z - to_ground.z
+	_clamp_camera_to_grid()
+
+
+func _get_camera_movement_speed_scale() -> float:
+	var height_scale := maxf(camera.position.y / 80.0, 0.5) if camera else 1.0
+	return height_scale * _get_camera_drag_sensitivity()
 
 
 func _try_handle_camera_zoom(event: InputEvent) -> bool:
@@ -410,7 +425,7 @@ func _apply_camera_height(new_height: float, focal_screen_pos: Vector2 = Vector2
 
 
 func _screen_to_ground_point(screen_pos: Vector2) -> Vector3:
-	if screen_pos == Vector2.INF or not is_inside_tree():
+	if screen_pos == Vector2.INF or not camera or not camera.is_inside_tree():
 		return Vector3.INF
 
 	var ray_origin := camera.project_ray_origin(screen_pos)

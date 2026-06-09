@@ -21,7 +21,7 @@ func test_settings_manager_defaults_and_dictionary_roundtrip() -> void:
 	var settings: Node = settings_script.new()
 
 	assert_eq(settings.get("master_volume"), 1.0)
-	assert_eq(settings.get("camera_drag_sensitivity"), 0.25)
+	assert_eq(settings.get("camera_drag_sensitivity"), 1.0)
 	assert_eq(settings.get("camera_zoom_speed"), 15.0)
 	assert_eq(settings.get("auto_save_enabled"), true)
 

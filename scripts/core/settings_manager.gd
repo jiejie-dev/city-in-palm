@@ -4,7 +4,7 @@ extends Node
 const CONFIG_PATH := "user://settings.cfg"
 
 var master_volume: float = 1.0
-var camera_drag_sensitivity: float = 0.25
+var camera_drag_sensitivity: float = 1.0
 var camera_zoom_speed: float = 15.0
 var auto_save_enabled: bool = true
 
@@ -64,7 +64,7 @@ func load_from_dict(data: Dictionary) -> void:
 	var gameplay: Dictionary = data.get("gameplay", {})
 
 	master_volume = clampf(float(audio.get("master_volume", master_volume)), 0.0, 1.0)
-	camera_drag_sensitivity = clampf(float(camera.get("drag_sensitivity", camera_drag_sensitivity)), 0.05, 2.0)
+	camera_drag_sensitivity = clampf(float(camera.get("drag_sensitivity", camera_drag_sensitivity)), 0.5, 3.0)
 	camera_zoom_speed = clampf(float(camera.get("zoom_speed", camera_zoom_speed)), 2.0, 60.0)
 	auto_save_enabled = bool(gameplay.get("auto_save_enabled", auto_save_enabled))
 
