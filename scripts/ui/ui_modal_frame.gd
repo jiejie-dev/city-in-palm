@@ -9,6 +9,8 @@ const BLUR_SHADER := preload("res://assets/shaders/modal_backdrop_blur.gdshader"
 
 var _is_closing: bool = false
 
+const OVERLAY_Z_INDEX := 50
+
 
 func _ready() -> void:
 	visible = false
@@ -22,6 +24,7 @@ func open_modal() -> void:
 	if visible and not _is_closing:
 		return
 	_is_closing = false
+	_raise_overlay_layer()
 	visible = true
 	_reset_modal_alpha()
 
@@ -59,8 +62,16 @@ func set_modal_title(title: String) -> void:
 func _finish_close() -> void:
 	visible = false
 	_is_closing = false
+	z_index = 0
 	_reset_modal_alpha()
 	modal_closed.emit()
+
+
+func _raise_overlay_layer() -> void:
+	z_index = OVERLAY_Z_INDEX
+	var parent := get_parent()
+	if parent:
+		parent.move_child(self, -1)
 
 
 func _reset_modal_alpha() -> void:

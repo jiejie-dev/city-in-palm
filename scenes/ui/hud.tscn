@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots_panel.tscn" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_icon_button.tscn" id="11"]
 [ext_resource type="Script" path="res://scripts/ui/ui_placement_hint.gd" id="5"]
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_banner.tscn" id="6"]
+[ext_resource type="Script" path="res://scripts/ui/ui_glass_bar.gd" id="12"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -118,108 +119,128 @@ text = "🏆"
 [node name="ProductionBanner" parent="." instance=ExtResource("6")]
 unique_name_in_owner = true
 
-[node name="BottomBar" type="HBoxContainer" parent="."]
+[node name="BottomBar" type="Control" parent="."]
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 80.0
-offset_top = -64.0
-offset_right = -80.0
+offset_left = 0.0
+offset_top = -72.0
+offset_right = 0.0
 grow_horizontal = 2
 grow_vertical = 0
+
+[node name="ToolbarGlass" type="Control" parent="BottomBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("12")
+
+[node name="MarginContainer" type="MarginContainer" parent="BottomBar/ToolbarGlass"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="ToolbarRow" type="HBoxContainer" parent="BottomBar/ToolbarGlass/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="CategoryToolsHBox" type="HBoxContainer" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="CategoryToolsScroll" type="ScrollContainer" parent="BottomBar"]
-layout_mode = 2
-size_flags_horizontal = 3
-horizontal_scroll_mode = 2
-vertical_scroll_mode = 0
-
-[node name="CategoryToolsHBox" type="HBoxContainer" parent="BottomBar/CategoryToolsScroll"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 6
-
-[node name="RoadToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="RoadToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "道路"
 category_id = 0
 
-[node name="TransportationToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="TransportationToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "交通"
 category_id = 1
 
-[node name="ResidentialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="ResidentialToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 unique_name_in_owner = true
 layout_mode = 2
 caption_text = "住宅"
 category_id = 2
 
-[node name="CommercialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="CommercialToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "商业"
 category_id = 3
 
-[node name="IndustrialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="IndustrialToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "工业"
 category_id = 4
 
-[node name="AgricultureToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="AgricultureToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "农业"
 category_id = 5
 
-[node name="HealthcareToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="HealthcareToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "医疗"
 category_id = 6
 
-[node name="EducationToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="EducationToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "教育"
 category_id = 7
 
-[node name="CivicToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="CivicToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "市政"
 category_id = 8
 
-[node name="WaterToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="WaterToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "水利"
 category_id = 9
 
-[node name="PowerToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="PowerToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "电力"
 category_id = 10
 
-[node name="LogisticsToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="LogisticsToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "物流"
 category_id = 11
 
-[node name="ParksToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="ParksToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "公园"
 category_id = 12
 
-[node name="SpecialToolButton" parent="BottomBar/CategoryToolsScroll/CategoryToolsHBox" instance=ExtResource("4")]
+[node name="SpecialToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox" instance=ExtResource("4")]
 layout_mode = 2
 caption_text = "特殊"
 category_id = 13
 
-[node name="BulldozerToolButton" parent="BottomBar" instance=ExtResource("11")]
+[node name="BulldozerToolButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "推土机 (B)"
 text = "🚜"
 
-[node name="MenuButton" parent="BottomBar" instance=ExtResource("11")]
+[node name="MenuButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "打开系统菜单"

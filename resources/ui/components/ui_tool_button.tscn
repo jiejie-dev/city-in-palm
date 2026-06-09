@@ -4,7 +4,7 @@
 
 [node name="UIToolButton" type="Button"]
 custom_minimum_size = Vector2(44, 44)
-flat = true
+flat = false
 focus_mode = 0
 theme_override_font_sizes/font_size = 20
 text = "🏗️"

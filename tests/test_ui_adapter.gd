@@ -64,7 +64,8 @@ func test_tool_button_supports_compact_mode() -> void:
 func test_ui_adapter_supports_game_scene_layout() -> void:
 	var adapter_script := FileAccess.get_file_as_string("res://scripts/ui/ui_adapter.gd")
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
-	assert_true(adapter_script.contains("apply_game_scene_ui_layout"), "UIAdapter 应适配建造面板")
+	assert_true(adapter_script.contains("_apply_building_info_panel"), "UIAdapter 应适配建筑详情面板")
+	assert_true(adapter_script.contains("_apply_hud_side_panels"), "UIAdapter 应适配 HUD 侧栏面板")
 	assert_true(adapter_script.contains("_apply_hud_overlay_panels"), "UIAdapter 应适配存档/设置面板")
 	assert_true(hud_script.contains("apply_game_scene_ui_layout"), "HUD 应触发游戏场景 UI 适配")
 

@@ -286,7 +286,7 @@ extends Resource
 @export var shadow_offset := Vector2(2.0, -2.0)
 ```
 
-> **落地说明：** 游玩界面 HUD 与模态框的实际实现见 `scripts/ui/ui_color_palette.gd`、`scripts/ui/ui_tokens.gd`、`scripts/ui/ui_icon_button.gd`；详细交付规格见 `docs/superpowers/specs/2026-06-10-ui-icon-button-unification-design.md`。
+> **落地说明：** 游玩界面 HUD 与模态框的实际实现见 `scripts/ui/ui_color_palette.gd`、`scripts/ui/ui_tokens.gd`、`scripts/ui/ui_icon_button.gd`、`scripts/ui/ui_close_button.gd`、`scripts/ui/ui_confirm_modal.gd`、`scripts/ui/ui_modal_frame.gd`；详细交付规格见 `docs/superpowers/specs/2026-06-10-ui-icon-button-unification-design.md`。
 
 ### 圆角与尺寸令牌
 
@@ -300,7 +300,9 @@ extends Resource
 | `RADIUS_PROGRESS` | 4px | 进度条轨道与填充 |
 | `ICON_BUTTON_SIZE` | 44px | 默认图标按钮边长（正方形） |
 | `ICON_BUTTON_SIZE_COMPACT` | 40px | 移动端 / 窄屏紧凑模式 |
-| `ICON_FONT_SIZE` | 20px | 图标字符字号 |
+| `CLOSE_BUTTON_HIT_SIZE` | 40px | 关闭按钮点击区 / 悬停高亮圆直径 |
+| `CLOSE_BUTTON_ICON_SIZE` | 18px | 关闭按钮 ✕ 字号 |
+| `ICON_FONT_SIZE` | 20px | 普通图标字符字号 |
 
 ```gdscript
 class_name UITokens
@@ -312,42 +314,84 @@ const RADIUS_PILL := 20
 const RADIUS_PROGRESS := 4
 const ICON_BUTTON_SIZE := 44
 const ICON_BUTTON_SIZE_COMPACT := 40
+const CLOSE_BUTTON_HIT_SIZE := 40
+const CLOSE_BUTTON_ICON_SIZE := 18
 const ICON_FONT_SIZE := 20
 ```
 
 ### 图标按钮（UIIconButton）
 
-HUD 工具栏、顶栏功能入口、面板关闭等交互**统一**使用圆角正方形图标按钮，预制体：`resources/ui/components/ui_icon_button.tscn`。
+HUD 工具栏、顶栏功能入口等交互使用圆角正方形图标按钮，预制体：`resources/ui/components/ui_icon_button.tscn`。
 
 **形态要求：**
 
 - 宽高相等，圆角 = `RADIUS_BUTTON`（8px）
 - 默认 44×44；紧凑模式 40×40
 - 图标居中，字号 `ICON_FONT_SIZE`
+- 悬停 / 按下时显示**浅色半透明正圆**高亮（无实心底色）
 - 功能说明通过 **tooltip** 展示，不在按钮下方堆文字标签
 
 **变体：**
 
-| 变体 | 背景 | 图标色 | 用途 |
-|------|------|--------|------|
-| `DEFAULT` | 深灰半透明 | 主文字色 | 顶栏市场/科技/里程碑、推土机、菜单 |
-| `DANGER` | 危险红 `#E64D4D` 系 | 白色 | **所有关闭按钮**（面板、Banner dismiss） |
-| `SELECTED` | 提亮 + 底部 3px 金色边 | 金色 | 底栏当前建造分类 |
+| 变体 | 背景 / 高亮 | 图标色 | 用途 |
+|------|-------------|--------|------|
+| `DEFAULT` | 默认透明，悬停浅色圆 | 主文字色 | 顶栏市场/科技/里程碑、推土机、菜单 |
+| `SELECTED` | 悬停浅色圆 + 金色描边 | 金色 | 底栏当前建造分类 |
+| `CLOSE` | 默认透明，悬停浅色圆 | 次要文字色，悬停提亮 | **所有关闭按钮**（见下节） |
+| `DANGER` | 危险红实心圆 | 白色 | 仅用于需要红色强调的破坏性图标（非关闭） |
 
-**关闭按钮（强制）：**
+### 关闭按钮（UICloseButton）
 
-- 图标：`✕`
-- 变体：`DANGER`
-- 尺寸：与其他图标按钮相同（44×44）
+所有面板 Header、Banner dismiss 等**关闭**操作必须使用独立组件，预制体：`resources/ui/components/ui_close_button.tscn`（继承 `UIIconButton`）。
+
+**形态要求：**
+
+- **仅显示 `✕` 图标**，禁止红色圆形底或危险红填充
+- 点击区 = 悬停高亮圆 = `CLOSE_BUTTON_HIT_SIZE`（40×40）
+- 图标字号 `CLOSE_BUTTON_ICON_SIZE`（18px）
+- 悬停 / 按下：与其他图标按钮相同的浅色半透明正圆高亮
 - 不得使用「关闭」文字按钮或裸 `X` 文字
+
+```gdscript
+class_name UICloseButton
+extends UIIconButton
+
+# 运行时自动 configure_as_close()；也可在 UIModalFrame 中再次调用以兜底
+```
+
+`UIModalFrame._wire_modal_chrome()` 会对 `%CloseButton` 调用 `configure_as_close()`，与场景内 `UICloseButton` 行为一致。
+
+### 确认模态框（UIConfirmModal）
+
+拆除、返回主菜单、覆盖存档、推土机批量拆除等确认流程**不再使用**引擎原生 `ConfirmationDialog`，统一改用与系统菜单同类的 `UIConfirmModal`（继承 `UIModalFrame`）：
+
+- 全屏毛玻璃遮罩 + 居中玻璃面板（单层，无内嵌深色圆角窗）
+- 布局：横向宽面板 — 标题 → 正文 → 底部并排「取消 / 确认」
+- 系统菜单为竖向长面板；确认模态为横向宽面板（约 560×240）
+- 破坏性操作（拆除、覆盖存档）确认钮使用危险红；取消为次要灰钮
+- 按钮尺寸与建筑详情面板操作钮一致：`120×40`，居中排列，不撑满容器宽度
+
+预制体：`resources/ui/components/ui_confirm_modal.tscn`
+
+```gdscript
+confirm_modal.open_confirm(
+	"确认拆除",
+	"拆除 xxx 将返还部分建造资源，是否继续？",
+	"拆除",
+	"取消",
+	true  # destructive_ok
+)
+confirm_modal.confirmed.connect(_on_confirmed)
+```
+
+需要动态创建时可用 `UIConfirmDialog.create(parent, "MyConfirmModal")`。
 
 ```gdscript
 class_name UIIconButton
 extends Button
 
-enum ButtonVariant { DEFAULT, DANGER, SELECTED }
+enum ButtonVariant { DEFAULT, DANGER, SELECTED, CLOSE }
 
-# 关闭按钮统一入口
 func configure_as_close(tooltip: String = "关闭") -> void
 ```
 
@@ -358,8 +402,8 @@ func configure_as_close(tooltip: String = "关闭") -> void
 | 顶栏右侧 | `UIIconButton` ×3 | 本地市场 🛒、科技树 🔬、城市里程碑 🏆 |
 | 底栏分类 | `UIToolButton` ×14 | 仅 emoji 图标 + tooltip；选中态金色底边 |
 | 底栏右侧 | `UIIconButton` ×2 | 推土机 🚜、系统菜单 ☰ |
-| 模态 Header | `UIIconButton` danger | 与市场/建造/设置等所有面板一致 |
-| 生产 Banner | `UIIconButton` danger | dismiss 与关闭按钮同规格 |
+| 模态 Header | `UICloseButton` | 与市场/建造/设置等所有面板一致 |
+| 生产 Banner | `UICloseButton` | dismiss 与面板关闭同规格 |
 
 底栏建造分类按钮继承 `UIIconButton`（`UIToolButton`），分类 emoji 映射维护于 `scripts/ui/ui_tool_button.gd` 的 `CATEGORY_ICONS`。
 

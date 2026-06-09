@@ -11,7 +11,7 @@ var progress_percent_label: Label = null
 var production_label: Label = null
 var upgrade_button: Button = null
 var demolish_button: Button = null
-var demolish_confirm_dialog: ConfirmationDialog = null
+var demolish_confirm_dialog: UIConfirmModal = null
 var close_button: Button = null
 var status_dot: ColorRect = null
 
@@ -26,7 +26,10 @@ var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 func _ready() -> void:
 	_bind_nodes()
+	_setup_demolish_confirm_modal()
 	_apply_visual_style()
+	if close_button and close_button.has_method("configure_as_close"):
+		close_button.call("configure_as_close")
 	set_process(true)
 	hide()
 	if close_button and not close_button.pressed.is_connected(_on_close):
@@ -35,8 +38,6 @@ func _ready() -> void:
 		upgrade_button.pressed.connect(_on_upgrade)
 	if demolish_button and not demolish_button.pressed.is_connected(_on_demolish):
 		demolish_button.pressed.connect(_on_demolish)
-	if demolish_confirm_dialog and not demolish_confirm_dialog.confirmed.is_connected(_confirm_demolish):
-		demolish_confirm_dialog.confirmed.connect(_confirm_demolish)
 	EventSystem.subscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
 	EventSystem.subscribe(GameEvents.DEVELOPMENT_XP_CHANGED, _on_development_xp_changed)
@@ -85,17 +86,45 @@ func _bind_nodes() -> void:
 	if not demolish_button:
 		demolish_button = get_node_or_null("MarginContainer/VBoxContainer/ButtonBar/DemolishButton") as Button
 	if not demolish_confirm_dialog:
-		demolish_confirm_dialog = get_node_or_null("DemolishConfirmDialog") as ConfirmationDialog
+		demolish_confirm_dialog = _find_demolish_confirm_modal()
 	if not close_button:
 		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
+
+
+func _setup_demolish_confirm_modal() -> void:
+	var hud := get_node_or_null("../HUD")
+	if hud == null:
+		return
+
+	demolish_confirm_dialog = hud.get_node_or_null("DemolishConfirmModal") as UIConfirmModal
+	if demolish_confirm_dialog == null:
+		demolish_confirm_dialog = UIConfirmDialog.create(hud, "DemolishConfirmModal")
+
+	if demolish_confirm_dialog and not demolish_confirm_dialog.confirmed.is_connected(_confirm_demolish):
+		demolish_confirm_dialog.confirmed.connect(_confirm_demolish)
+
+
+func _find_demolish_confirm_modal() -> UIConfirmModal:
+	var hud := get_node_or_null("../HUD")
+	if hud:
+		return hud.get_node_or_null("DemolishConfirmModal") as UIConfirmModal
+	return null
 
 
 ## 建筑被选中
 func _on_building_selected(instance) -> void:
 	if instance is BuildingInstance:
 		current_instance = instance
+		visible = false
 		refresh_selected_building()
-		show()
+		call_deferred("_show_after_layout_fit")
+
+
+func _show_after_layout_fit() -> void:
+	if not current_instance:
+		return
+	_fit_panel_height_to_contents()
+	show()
 
 
 func _on_building_completed(instance) -> void:
@@ -180,7 +209,9 @@ func _update_display() -> void:
 
 func _fit_panel_height_to_contents() -> void:
 	custom_minimum_size.x = FIXED_PANEL_WIDTH
+	reset_size()
 	var content_height := maxf(MIN_PANEL_HEIGHT, get_combined_minimum_size().y)
+	custom_minimum_size.y = content_height
 	offset_bottom = offset_top + content_height
 
 
@@ -230,9 +261,9 @@ func _apply_visual_style() -> void:
 		name_label.add_theme_font_size_override("font_size", 22)
 		name_label.add_theme_color_override("font_color", UIColorPalette.get_text_primary())
 	if upgrade_button:
-		upgrade_button.add_theme_stylebox_override("normal", UIPanelStyles.make_primary_button())
+		UIPanelStyles.apply_panel_action_button(upgrade_button, UIPanelStyles.make_primary_button())
 	if demolish_button:
-		demolish_button.add_theme_stylebox_override("normal", UIPanelStyles.make_danger_button())
+		UIPanelStyles.apply_panel_action_button(demolish_button, UIPanelStyles.make_danger_button())
 
 
 func _update_status_dot(instance: BuildingInstance, chains: Array) -> void:
@@ -464,8 +495,13 @@ func _show_demolish_confirmation() -> void:
 		if demolish_confirm_dialog:
 			var config := _get_building_config(current_instance.config_id)
 			var building_name := config.building_name if config else current_instance.config_id
-			demolish_confirm_dialog.dialog_text = "拆除 %s 将返还部分建造资源，是否继续？" % building_name
-			demolish_confirm_dialog.popup_centered()
+			demolish_confirm_dialog.open_confirm(
+				"确认拆除",
+				"拆除 %s 将返还部分建造资源，是否继续？" % building_name,
+				"拆除",
+				"取消",
+				true
+			)
 		else:
 			_confirm_demolish()
 
@@ -475,7 +511,7 @@ func _confirm_demolish() -> void:
 		return
 
 	if demolish_confirm_dialog:
-		demolish_confirm_dialog.hide()
+		demolish_confirm_dialog.close_modal()
 
 	BuildingManager.demolish_building(current_instance.id)
 	current_instance = null

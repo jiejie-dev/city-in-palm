@@ -5,6 +5,7 @@ const GAME_SCENE_SCRIPT_PATH := "res://scripts/game_scene.gd"
 const HUD_SCENE_PATH := "res://scenes/ui/hud.tscn"
 const HUD_SCRIPT_PATH := "res://scripts/ui/hud.gd"
 const BULLDOZER_TOOL_SCRIPT_PATH := "res://scripts/building/bulldozer_tool.gd"
+const CONFIRM_MODAL_SCENE := "res://resources/ui/components/ui_confirm_modal.tscn"
 const BUILDING_PLACER_SCRIPT_PATH := "res://scripts/building/building_placer.gd"
 
 
@@ -88,7 +89,7 @@ func test_bulldozer_tool_requires_confirmation_before_demolition() -> void:
 
 	var script_text := FileAccess.get_file_as_string(BULLDOZER_TOOL_SCRIPT_PATH)
 	var tool: Node = bulldozer_tool_script.new()
-	var dialog := ConfirmationDialog.new()
+	var dialog := load(CONFIRM_MODAL_SCENE).instantiate() as UIConfirmModal
 	var building := BuildingInstance.new()
 	building.id = "building-under-test"
 	building.config_id = "house"
@@ -98,12 +99,18 @@ func test_bulldozer_tool_requires_confirmation_before_demolition() -> void:
 	assert_true(tool.has_method("enter_mode"), "推土机工具需要进入模式入口")
 	assert_true(tool.has_method("select_instances_for_demolition"), "推土机工具需要支持单选或框选结果")
 	assert_true(tool.has_method("_confirm_demolish_selection"), "确认后才执行拆除")
-	assert_true(script_text.contains("Input.set_custom_mouse_cursor"), "进入推土机模式需要改变鼠标指针")
+	assert_true(
+		script_text.contains("UICursorManager.enter_bulldozer_mode")
+		or script_text.contains("UICursorManager.apply_bulldozer_cursor"),
+		"进入推土机模式需要改变鼠标指针"
+	)
 	assert_true(script_text.contains("BuildingManager.demolish_building"), "确认后应调用建筑管理器拆除")
 
 	if tool.has_method("select_instances_for_demolition"):
+		tool.call("enter_mode")
 		tool.call("select_instances_for_demolition", [building])
 		assert_true(dialog.visible, "选中建筑后应弹出拆除确认对话框")
+		assert_false(bool(tool.get("is_bulldozer_mode")), "弹出确认对话框后应退出推土机模式")
 		assert_true(
 			tool.get("pending_demolish_ids").has("building-under-test"),
 			"确认前应只缓存待拆除目标"

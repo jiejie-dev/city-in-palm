@@ -2,7 +2,7 @@
 extends McpTestSuite
 
 const HUD_SCENE_PATH := "res://scenes/ui/hud.tscn"
-const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
+const CATEGORY_TOOLS_PATH := "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox"
 const BUILDING_INFO_SCENE_PATH := "res://scenes/ui/building_info_panel.tscn"
 const BUILD_PANEL_SCRIPT_PATH := "res://scripts/ui/build_panel.gd"
 const MAIN_MENU_SCENE_PATH := "res://scenes/main_menu.tscn"
@@ -16,7 +16,7 @@ func suite_name() -> String:
 	return "ui_panel_layout"
 
 
-func test_right_side_panels_stack_without_overlap() -> void:
+func test_side_panels_use_opposite_edges_without_overlap() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var building_info_scene: PackedScene = load(BUILDING_INFO_SCENE_PATH)
 	var hud := hud_scene.instantiate()
@@ -24,8 +24,16 @@ func test_right_side_panels_stack_without_overlap() -> void:
 	var objectives := hud.get_node("ObjectivesPanel") as Control
 	var notification_panel := hud.get_node("NotificationPanel") as Control
 
-	assert_true(_is_above(objectives, building_info, 72.0), "新手目标面板应在建筑信息面板上方并留出至少 72px 间距")
-	assert_true(_is_above(building_info, notification_panel, 48.0), "通知面板应在建筑信息面板下方，避免右侧信息互相遮挡")
+	assert_true(_is_left_docked(building_info), "建筑详情面板应 dock 在屏幕左侧")
+	assert_true(_is_right_docked(objectives), "新手目标面板应 dock 在屏幕右侧")
+	assert_true(
+		building_info.offset_right <= abs(objectives.offset_left),
+		"左右侧面板宽度不应在默认布局下相遇"
+	)
+	assert_true(
+		_is_above(objectives, notification_panel, 48.0),
+		"通知面板应在新手目标面板下方，避免右侧信息互相遮挡"
+	)
 
 	hud.free()
 	building_info.free()
@@ -38,7 +46,11 @@ func test_building_info_panel_exposes_management_controls() -> void:
 
 	assert_true(building_info.get_node_or_null("%ManagementSummaryLabel") != null, "建筑信息面板需要管理摘要标签")
 	assert_true(building_info.get_node_or_null("%ConstructionRemainingLabel") != null, "建筑信息面板需要显示建造剩余时间")
-	assert_true(building_info.get_node_or_null("%DemolishConfirmDialog") != null, "建筑拆除前需要确认弹窗")
+
+	assert_true(panel_script.contains("UIConfirmDialog.create"), "建筑拆除确认模态应挂载到 HUD")
+	assert_true(panel_script.contains("_setup_demolish_confirm_modal"), "建筑拆除确认模态应独立挂载到 HUD")
+	assert_false(building_info.get_node_or_null("DemolishConfirmModal") != null, "确认模态不应嵌套在建筑详情面板内")
+	assert_true(panel_script.contains("apply_panel_action_button"), "建筑详情操作按钮应使用统一悬停高亮样式")
 	assert_true(panel_script.contains("_format_management_summary"), "建筑信息面板应集中格式化状态/产能摘要")
 	assert_true(panel_script.contains("_format_construction_remaining_time"), "建筑信息面板应集中格式化建造剩余时间")
 	assert_true(panel_script.contains("_confirm_demolish"), "确认后才应执行拆除")
@@ -62,6 +74,7 @@ func test_building_info_panel_keeps_fixed_width_and_wraps_text() -> void:
 
 	assert_eq(building_info.offset_right - building_info.offset_left, expected_width, "建筑详情面板宽度应固定为 320px")
 	assert_eq(building_info.custom_minimum_size.x, expected_width, "建筑详情面板最小宽度应与固定宽度一致")
+	assert_true(panel_script.contains("_show_after_layout_fit"), "选中建筑后应先布局再显示，避免高度闪烁")
 	assert_true(panel_script.contains("_fit_panel_height_to_contents"), "建筑详情面板只应按内容调整高度，不应改变宽度")
 	assert_false(panel_script.contains("offset_left ="), "建筑详情脚本不应动态修改左边距导致宽度变化")
 	assert_false(panel_script.contains("offset_right ="), "建筑详情脚本不应动态修改右边距导致宽度变化")
@@ -78,7 +91,7 @@ func test_hud_exposes_system_menu_without_duplicate_save_button() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
 	var save_button := hud.get_node_or_null("BottomBar/SaveButton") as Button
-	var menu_button := hud.get_node_or_null("BottomBar/MenuButton") as Button
+	var menu_button := hud.get_node_or_null("%MenuButton") as Button
 
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
@@ -118,14 +131,22 @@ func test_hud_uses_skylines_style_main_layout() -> void:
 	assert_true(hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityMetricsPill") != null, "顶部栏中间需要人口/资源/服务概览区")
 	assert_true(hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill") != null, "顶部栏右侧需要时间与速度控制区")
 	assert_true(bottom_bar != null, "HUD 底部需要常驻工具带")
+	assert_true(hud.get_node_or_null("BottomBar/ToolbarGlass") != null, "底部工具带应使用统一毛玻璃背景容器")
+	var glass_bar_script := FileAccess.get_file_as_string("res://scripts/ui/ui_glass_bar.gd")
+	assert_true(glass_bar_script.contains("BlurBackground"), "底栏应使用全宽模糊背景")
+	assert_false(glass_bar_script.contains("GlassOverlay"), "底栏不应再叠加深色圆角 GlassOverlay")
+	assert_eq(bottom_bar.offset_left, 0.0, "底栏背景应横向铺满屏幕")
+	assert_eq(bottom_bar.offset_right, 0.0, "底栏背景应横向铺满屏幕")
 	for button_name in expected_tools.keys():
 		var button := hud.get_node_or_null("%s/%s" % [CATEGORY_TOOLS_PATH, button_name]) as Button
 		assert_true(button != null, "底部工具带需要%s入口" % expected_tools[button_name])
 		if button:
-			var caption_text := button.text
+			var label_text := button.text
 			if button.get("caption_text") != null and str(button.get("caption_text")) != "":
-				caption_text = str(button.get("caption_text"))
-			assert_true(caption_text.contains(expected_tools[button_name]), "%s入口文案应清晰" % expected_tools[button_name])
+				label_text = str(button.get("caption_text"))
+			elif button.tooltip_text != "":
+				label_text = button.tooltip_text
+			assert_true(label_text.contains(expected_tools[button_name]), "%s入口文案应清晰" % expected_tools[button_name])
 	assert_true(hud.get_node_or_null("BottomBar/ZoneToolButton") == null, "当前系统没有独立分区玩法，不应显示含义不清的分区按钮")
 	assert_true(hud.get_node_or_null("BottomBar/SaveButton") == null, "保存入口应仅保留在系统菜单中")
 
@@ -261,7 +282,7 @@ func test_hud_tool_buttons_open_mapped_build_categories() -> void:
 	assert_true(hud_script.contains("LogisticsToolButton"), "HUD 应绑定物流工具按钮")
 	assert_true(hud_script.contains("ParksToolButton"), "HUD 应绑定公园工具按钮")
 	assert_true(hud_script.contains("SpecialToolButton"), "HUD 应绑定特殊工具按钮")
-	assert_true(hud_script.contains("CategoryToolsScroll/CategoryToolsHBox"), "HUD 分类工具应放在横向滚动容器中")
+	assert_true(hud_script.contains("CategoryToolsHBox"), "HUD 分类工具应放在底部工具行中")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD)"), "道路按钮应打开道路分类")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.TRANSPORTATION)"), "交通按钮应打开交通分类")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.RESIDENTIAL)"), "住宅按钮应打开住宅分类")
@@ -298,7 +319,7 @@ func test_hud_save_button_opens_slots_with_autosave_fallback() -> void:
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
 	assert_true(hud_script.contains("open_for_save"), "HUD 保存按钮应打开存档槽面板")
-	assert_true(hud_script.contains('_on_save_slot_selected("autosave")'), "面板缺失时应保留 autosave 兜底")
+	assert_true(hud_script.contains('SaveSystem.save_game("autosave")'), "面板缺失时应保留 autosave 兜底")
 
 
 func test_hud_exposes_tutorial_state_for_save_system() -> void:
@@ -425,7 +446,11 @@ func test_save_slots_panel_exposes_reusable_slot_controls() -> void:
 	assert_true(panel_script.contains("func refresh_slot_summaries()"), "保存后需要刷新槽位摘要")
 	assert_true(panel.get_node_or_null("%SlotList") != null, "存档槽面板需要槽位列表")
 	assert_true(panel.get_node_or_null("%CloseButton") != null, "存档槽面板需要关闭按钮")
-	assert_true(panel.get_node_or_null("%OverwriteConfirmDialog") != null, "覆盖已有存档前需要确认")
+	assert_true(panel.get_node_or_null("%DetailLabel") != null, "存档槽面板需要右侧详情区域")
+	assert_true(panel.get_node_or_null("%SaveNameEdit") != null, "保存模式需要可编辑存档名称")
+	assert_true(panel.get_node_or_null("%ActionButton") != null, "存档槽面板需要保存/读取按钮")
+	assert_true(panel.get_node_or_null("%OverwriteConfirmModal") != null, "覆盖已有存档前需要确认")
+	assert_true(panel_script.contains("extends UIModalFrame"), "存档槽面板应使用统一模态框样式")
 
 	panel.free()
 
@@ -435,8 +460,10 @@ func test_save_slots_panel_renders_standard_slots() -> void:
 
 	assert_true(panel_script.contains('call("get_standard_save_slots")'), "面板应按标准槽列表渲染")
 	assert_true(panel_script.contains('row.disabled = _mode == "load" and not has_save'), "读取模式下空槽应不可点击")
-	assert_true(panel_script.contains('call("save_exists", save_id)'), "保存到已有槽前应检查覆盖")
+	assert_true(panel_script.contains('call("save_exists", _selected_save_id)'), "保存到已有槽前应检查覆盖")
 	assert_true(panel_script.contains("_show_overwrite_confirm"), "已有存档覆盖应进入确认流程")
+	assert_true(panel_script.contains("_perform_save"), "保存按钮确认后才应写入存档")
+	assert_true(panel_script.contains("format_save_detail_lines"), "选中槽位后应展示右侧存档详情")
 
 
 func test_main_menu_mounts_save_slots_panel_for_loading() -> void:
@@ -446,9 +473,14 @@ func test_main_menu_mounts_save_slots_panel_for_loading() -> void:
 	var main_menu_script := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
 
 	assert_true(save_slots_panel != null, "主菜单需要挂载存档槽面板")
-	assert_true(main_menu_script.contains("open_for_load"), "继续游戏应打开读取槽界面")
+	assert_true(main_menu_script.contains("_on_continue_game"), "继续游戏应直接读取 autosave 并开始")
+	assert_true(main_menu_script.contains("_on_load_save"), "载入存档应打开存档槽模态框")
+	assert_true(main_menu_script.contains("open_for_load"), "载入存档应打开读取槽界面")
+	assert_true(main_menu_script.contains("load_requested"), "主菜单应订阅存档面板的读取请求")
 	assert_true(main_menu_script.contains("GameManager.load_game"), "主菜单读取槽位后应进入游戏")
 	assert_true(main_menu_script.contains("读取失败"), "读取失败时应给玩家明确提示")
+	assert_true(main_menu.get_node_or_null("%ContinueGameButton") != null, "主菜单需要继续游戏按钮")
+	assert_true(main_menu.get_node_or_null("%LoadSaveButton") != null, "主菜单需要载入存档按钮")
 
 	main_menu.free()
 
@@ -505,15 +537,15 @@ func test_hud_return_main_menu_requires_confirmation() -> void:
 	var hud := hud_scene.instantiate()
 	var system_menu_scene: PackedScene = load(SYSTEM_MENU_SCENE_PATH)
 	var system_menu := system_menu_scene.instantiate()
-	var confirm_dialog := system_menu.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog
+	var confirm_modal := system_menu.get_node_or_null("%ReturnMainMenuConfirmModal") as UIConfirmModal
 	var system_menu_script := FileAccess.get_file_as_string("res://scripts/ui/system_menu_panel.gd")
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
-	assert_true(hud.get_node_or_null("%ReturnMainMenuConfirmDialog") == null, "确认弹窗应迁出 HUD")
-	assert_true(confirm_dialog != null, "返回主菜单前需要确认弹窗")
-	assert_true(system_menu_script.contains("_on_return_main_menu_pressed"), "返回主菜单按钮应先打开确认弹窗")
+	assert_true(hud.get_node_or_null("%ReturnMainMenuConfirmModal") == null, "确认模态应挂在系统菜单下")
+	assert_true(confirm_modal != null, "返回主菜单前需要确认模态")
+	assert_true(system_menu_script.contains("_on_return_main_menu_pressed"), "返回主菜单按钮应先打开确认模态")
 	assert_true(system_menu_script.contains("return_main_menu_confirm_dialog.confirmed.connect(_on_return_confirmed)"), "确认后才应真正返回主菜单")
-	assert_true(system_menu_script.contains("popup_centered"), "确认弹窗应以弹窗形式展示给玩家")
+	assert_true(system_menu_script.contains("open_confirm"), "确认模态应通过 open_confirm 展示")
 	assert_true(system_menu_script.contains("change_scene_to_file(\"res://scenes/main_menu.tscn\")"), "确认后仍应切换到主菜单场景")
 	assert_true(hud_script.contains("open_system_menu"), "HUD 应通过系统菜单模态提供返回主菜单入口")
 
@@ -638,6 +670,14 @@ func test_main_menu_and_hud_mount_settings_panel() -> void:
 
 func _is_above(upper: Control, lower: Control, gap: float) -> bool:
 	return upper.offset_bottom + gap <= lower.offset_top
+
+
+func _is_left_docked(panel: Control) -> bool:
+	return panel.anchor_left <= 0.01 and panel.anchor_right <= 0.01
+
+
+func _is_right_docked(panel: Control) -> bool:
+	return panel.anchor_left >= 0.99 and panel.anchor_right >= 0.99
 
 
 func _tab_titles_include(tabs: TabContainer, title: String) -> bool:

@@ -48,6 +48,13 @@ func _ready() -> void:
 	):
 		hud.connect("bulldozer_requested", bulldozer_request_callback)
 
+	if bulldozer_tool and bulldozer_tool.has_signal("mode_changed"):
+		var mode_changed_callback := Callable(self, "_on_bulldozer_mode_changed")
+		if not bulldozer_tool.is_connected("mode_changed", mode_changed_callback):
+			bulldozer_tool.connect("mode_changed", mode_changed_callback)
+
+	_reset_bulldozer_state_on_enter()
+
 	# 设置相机初始位置（网格中心上方）
 	var center_x: float = GridManager.grid_width * Constants.CELL_SIZE / 2.0
 	var center_z: float = GridManager.grid_height * Constants.CELL_SIZE / 2.0
@@ -59,6 +66,16 @@ func _ready() -> void:
 	_frame_map_for_full_view(initial_height, false)
 	call_deferred("_sync_debug_heatmap_legend")
 	_setup_world_environment()
+
+
+func _exit_tree() -> void:
+	_stop_bulldozer_mode(false)
+	UICursorManager.reset_to_system_cursor()
+
+
+func _reset_bulldozer_state_on_enter() -> void:
+	_stop_bulldozer_mode(false)
+	UICursorManager.apply_default_cursor()
 
 
 func _setup_world_environment() -> void:
@@ -105,6 +122,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if _try_handle_debug_overlay_shortcut(event):
 		_mark_input_handled()
+	if event is InputEventMouseMotion and _is_bulldozer_mode():
+		UICursorManager.refresh_bulldozer_cursor(
+			get_viewport(),
+			_get_bulldozer_cursor_extra_controls()
+		)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -680,7 +702,7 @@ func _handle_shortcuts(event: InputEvent) -> void:
 			GameManager.resume_game()
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_B:
-		start_bulldozer_mode()
+		toggle_bulldozer_mode()
 
 	if event is InputEventKey and event.pressed and event.keycode == KEY_F5:
 		SaveSystem.save_game("quicksave")
@@ -736,19 +758,114 @@ func _format_debug_overlay_mode(mode: String) -> String:
 
 
 func start_bulldozer_mode() -> void:
+	if _is_bulldozer_mode():
+		return
 	if build_panel:
 		build_panel.visible = false
 	if building_placer and building_placer.is_placing:
 		building_placer.cancel_placement()
 	if bulldozer_tool and bulldozer_tool.has_method("enter_mode"):
 		bulldozer_tool.call("enter_mode")
+	UICursorManager.refresh_bulldozer_cursor(
+		get_viewport(),
+		_get_bulldozer_cursor_extra_controls()
+	)
+	if hud and hud.has_method("set_bulldozer_selected"):
+		hud.call("set_bulldozer_selected", true)
+	if hud and hud.has_method("clear_category_tool_selection"):
+		hud.call("clear_category_tool_selection")
 	if hud and hud.has_method("show_notification"):
-		hud.call("show_notification", "推土机模式：点击建筑/道路，或拖拽框选多个目标后确认拆除。右键或 Esc 退出。", 4.0)
+		hud.call("show_notification", "推土机模式：点击建筑/道路，或拖拽框选多个目标后确认拆除。再次点击推土机或按 B 退出。", 4.0)
+
+
+func stop_bulldozer_mode(show_notice: bool = true) -> void:
+	if not _is_bulldozer_mode():
+		if hud and hud.has_method("set_bulldozer_selected"):
+			hud.call("set_bulldozer_selected", false)
+		return
+	if bulldozer_tool and bulldozer_tool.has_method("exit_mode"):
+		bulldozer_tool.call("exit_mode")
+	if hud and hud.has_method("set_bulldozer_selected"):
+		hud.call("set_bulldozer_selected", false)
+	if show_notice and hud and hud.has_method("show_notification"):
+		hud.call("show_notification", "已退出推土机模式", 2.0)
+
+
+func toggle_bulldozer_mode() -> void:
+	if _is_bulldozer_mode():
+		stop_bulldozer_mode()
+	else:
+		start_bulldozer_mode()
+
+
+func _stop_bulldozer_mode(show_notice: bool) -> void:
+	stop_bulldozer_mode(show_notice)
+
+
+func _on_bulldozer_mode_changed(active: bool) -> void:
+	if hud and hud.has_method("set_bulldozer_selected"):
+		hud.call("set_bulldozer_selected", active)
 
 
 func _on_bulldozer_requested() -> void:
-	start_bulldozer_mode()
+	toggle_bulldozer_mode()
 
 
 func _is_bulldozer_mode() -> bool:
 	return bulldozer_tool != null and bool(bulldozer_tool.get("is_bulldozer_mode"))
+
+
+func _get_bulldozer_cursor_extra_controls() -> Array:
+	var extras: Array = []
+	var building_info := get_node_or_null("BuildingInfoPanel") as Control
+	if building_info:
+		extras.append(building_info)
+	if build_panel:
+		extras.append(build_panel)
+	return extras
+
+
+func get_view_state_save_data() -> Dictionary:
+	if camera == null:
+		return {}
+
+	return {
+		"time_scale": GameManager.time_scale,
+		"camera_position": {
+			"x": camera.position.x,
+			"y": camera.position.y,
+			"z": camera.position.z,
+		},
+		"camera_yaw": camera.rotation_degrees.y,
+	}
+
+
+func apply_view_state_save_data(view_state: Dictionary) -> void:
+	if view_state.is_empty() or camera == null:
+		return
+
+	if view_state.has("time_scale"):
+		GameManager.set_time_scale(float(view_state.get("time_scale", GameManager.time_scale)))
+
+	var camera_position: Variant = view_state.get("camera_position", {})
+	if camera_position is Dictionary and not camera_position.is_empty():
+		camera.position.x = float(camera_position.get("x", camera.position.x))
+		camera.position.y = clampf(
+			float(camera_position.get("y", camera.position.y)),
+			min_height,
+			max_height
+		)
+		camera.position.z = float(camera_position.get("z", camera.position.z))
+
+	if view_state.has("camera_yaw"):
+		camera.rotation_degrees = Vector3(
+			camera_tilt,
+			float(view_state.get("camera_yaw", camera.rotation_degrees.y)),
+			0.0
+		)
+
+	_clamp_camera_to_grid()
+	_update_bottom_ui_camera_offset()
+
+	if hud and hud.has_method("sync_speed_from_manager"):
+		hud.call("sync_speed_from_manager")

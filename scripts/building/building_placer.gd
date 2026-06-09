@@ -3,6 +3,7 @@ extends Node3D
 ## 建筑放置器 - 处理建筑放置的交互逻辑
 
 const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
+const BuildingHoverHighlighterScript = preload("res://scripts/visual/building_hover_highlighter.gd")
 
 # 放置设置
 @export var valid_material: Material
@@ -32,6 +33,7 @@ var _last_footprint_key: String = ""
 var _last_recommended_key: String = ""
 var _last_road_preview_key: String = ""
 var _last_feedback_key: String = ""
+var _hovered_building_id: String = ""
 
 
 func _ready() -> void:
@@ -55,40 +57,37 @@ var _enter_was_pressed: bool = false
 var _skip_next_click: bool = false
 
 func _process(_delta: float) -> void:
-	if not is_placing:
-		_left_was_pressed = false
-		_skip_next_click = false
+	if is_placing:
+		_clear_building_hover()
+		_update_preview_position()
+
+		var mouse_over_ui := get_viewport().gui_get_hovered_control() != null
+		var left_pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		var just_clicked := left_pressed and not _left_was_pressed
+		var enter_pressed := Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
+		var just_enter := enter_pressed and not _enter_was_pressed
+		var should_confirm := (just_clicked or just_enter) and not mouse_over_ui and not _skip_next_click
+
+		if should_confirm:
+			if _is_current_config_road():
+				_handle_road_click()
+			elif can_place:
+				_place_building()
+			else:
+				_publish_build_failed(_get_current_failure_reason())
+				print("[BuildingPlacer] Click detected but can_place=false at %s" % current_grid_position)
+
+		if _skip_next_click:
+			_skip_next_click = false
+
+		_left_was_pressed = left_pressed
+		_enter_was_pressed = enter_pressed
+
+		if Input.is_action_just_pressed("cancel"):
+			cancel_placement()
 		return
 
-	# 更新预览位置
-	_update_preview_position()
-
-	# 检测左键放置（仅在按下瞬间 + 鼠标不在 UI 上）
-	var mouse_over_ui := get_viewport().gui_get_hovered_control() != null
-	var left_pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	var just_clicked := left_pressed and not _left_was_pressed
-	var enter_pressed := Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
-	var just_enter := enter_pressed and not _enter_was_pressed
-	var should_confirm := (just_clicked or just_enter) and not mouse_over_ui and not _skip_next_click
-
-	if should_confirm:
-		if _is_current_config_road():
-			_handle_road_click()
-		elif can_place:
-			_place_building()
-		else:
-			_publish_build_failed(_get_current_failure_reason())
-			print("[BuildingPlacer] Click detected but can_place=false at %s" % current_grid_position)
-
-	if _skip_next_click:
-		_skip_next_click = false
-
-	_left_was_pressed = left_pressed
-	_enter_was_pressed = enter_pressed
-
-	# 取消放置（ESC）
-	if Input.is_action_just_pressed("cancel"):
-		cancel_placement()
+	_update_building_hover()
 
 
 ## 开始放置建筑
@@ -745,6 +744,7 @@ func rebuild_building_objects() -> void:
 
 ## 清空场景中的建筑对象
 func clear_building_objects() -> void:
+	_clear_building_hover()
 	for child in get_children():
 		if str(child.name).begins_with("Building_"):
 			remove_child(child)
@@ -797,6 +797,80 @@ func _on_building_input_event(
 func _is_bulldozer_mode_active() -> bool:
 	var bulldozer_tool := get_node_or_null("../BulldozerTool")
 	return bulldozer_tool != null and bool(bulldozer_tool.get("is_bulldozer_mode"))
+
+
+func _update_building_hover() -> void:
+	if _is_bulldozer_mode_active():
+		_clear_building_hover()
+		return
+
+	var viewport := get_viewport()
+	if viewport == null or viewport.gui_get_hovered_control() != null:
+		_clear_building_hover()
+		return
+
+	var instance := _pick_building_instance_at_screen(viewport.get_mouse_position())
+	var building_id := instance.id if instance else ""
+	if building_id == _hovered_building_id:
+		return
+
+	if not _hovered_building_id.is_empty():
+		var previous := get_node_or_null("Building_%s" % _hovered_building_id) as Node3D
+		if previous:
+			BuildingHoverHighlighterScript.clear_hover(previous)
+
+	_hovered_building_id = building_id
+	if building_id.is_empty():
+		return
+
+	var building_root := get_node_or_null("Building_%s" % building_id) as Node3D
+	if building_root:
+		BuildingHoverHighlighterScript.set_hover(building_root, true)
+
+
+func _clear_building_hover() -> void:
+	if _hovered_building_id.is_empty():
+		return
+
+	var building_root := get_node_or_null("Building_%s" % _hovered_building_id) as Node3D
+	if building_root:
+		BuildingHoverHighlighterScript.clear_hover(building_root)
+	_hovered_building_id = ""
+
+
+func _pick_building_instance_at_screen(screen_pos: Vector2) -> BuildingInstance:
+	if _camera == null:
+		_camera = get_viewport().get_camera_3d()
+	if _camera == null:
+		return null
+
+	var origin := _camera.project_ray_origin(screen_pos)
+	var direction := _camera.project_ray_normal(screen_pos)
+	var space_state := get_world_3d().direct_space_state
+	if space_state == null:
+		return null
+
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * 10000.0)
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	var hit := space_state.intersect_ray(query)
+	if hit.is_empty():
+		return null
+
+	var collider: Node = hit.get("collider") as Node
+	if collider == null:
+		return null
+	return _find_building_instance_from_collider(collider)
+
+
+func _find_building_instance_from_collider(node: Node) -> BuildingInstance:
+	var current := node
+	while current:
+		if str(current.name).begins_with("Building_"):
+			var building_id := str(current.name).trim_prefix("Building_")
+			return BuildingManager.get_building(building_id)
+		current = current.get_parent()
+	return null
 
 
 func _set_collision_enabled(node: Node, enabled: bool) -> void:

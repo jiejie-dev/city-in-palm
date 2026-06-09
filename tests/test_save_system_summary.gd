@@ -67,6 +67,46 @@ func test_exposes_standard_save_slots_for_lightweight_slot_ui() -> void:
 	save_system.free()
 
 
+func test_formats_save_detail_lines_with_development_xp() -> void:
+	var save_system: Node = _create_save_system()
+	var save_info := {
+		"city_name": "松风城",
+		"city_level": 2,
+		"population": 12,
+		"max_population": 30,
+		"building_count": 4,
+		"game_time": 1500.0,
+		"save_time": 1710000000,
+		"development_xp": 420,
+	}
+
+	assert_true(save_system.has_method("format_save_detail_lines"), "SaveSystem 需要提供存档详情文本")
+	if not save_system.has_method("format_save_detail_lines"):
+		save_system.free()
+		return
+
+	var lines: PackedStringArray = save_system.call("format_save_detail_lines", save_info, "手动槽 1")
+	var joined := "\n".join(lines)
+	assert_true(joined.contains("手动槽 1"), "详情应包含槽位名称")
+	assert_true(joined.contains("发展度：420"), "详情应包含发展度")
+	assert_true(joined.contains("人口：12 / 30"), "详情应包含人口信息")
+
+	save_system.free()
+
+
+func test_persists_view_state_for_camera_and_time_scale() -> void:
+	var save_system_script := FileAccess.get_file_as_string(SAVE_SYSTEM_PATH)
+	var game_scene_script := FileAccess.get_file_as_string("res://scripts/game_scene.gd")
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+
+	assert_true(save_system_script.contains('"view_state"'), "存档应包含视图状态字段")
+	assert_true(save_system_script.contains("_get_view_state_save_data"), "SaveSystem 应收集视图状态")
+	assert_true(save_system_script.contains("apply_view_state_save_data"), "读档后应恢复视图状态")
+	assert_true(game_scene_script.contains("func get_view_state_save_data"), "游戏场景应提供视图状态序列化")
+	assert_true(game_scene_script.contains("camera_yaw"), "视图状态应包含相机朝向")
+	assert_true(hud_script.contains("func sync_speed_from_manager"), "HUD 读档后应同步速度按钮")
+
+
 func _create_save_system() -> Node:
 	var save_system_script: Script = ResourceLoader.load(
 		SAVE_SYSTEM_PATH,

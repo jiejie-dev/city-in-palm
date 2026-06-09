@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/build_panel.gd" id="1"]
-[ext_resource type="PackedScene" path="res://resources/ui/components/ui_icon_button.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_close_button.tscn" id="2"]
 
 [node name="BuildPanel" type="PanelContainer"]
 visible = false
@@ -40,8 +40,6 @@ text = "建造"
 [node name="CloseButton" parent="MarginContainer/VBoxContainer/Header" instance=ExtResource("2")]
 unique_name_in_owner = true
 layout_mode = 2
-button_variant = 1
-text = "✕"
 tooltip_text = "关闭"
 
 [node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer"]

@@ -6,7 +6,7 @@ extends UIModalFrame
 @onready var menu_load_button: Button = %MenuLoadButton
 @onready var menu_settings_button: Button = %MenuSettingsButton
 @onready var return_main_menu_button: Button = %ReturnMainMenuButton
-@onready var return_main_menu_confirm_dialog: ConfirmationDialog = %ReturnMainMenuConfirmDialog
+@onready var return_main_menu_confirm_dialog: UIConfirmModal = %ReturnMainMenuConfirmModal
 
 var _leaving_game: bool = false
 
@@ -58,8 +58,13 @@ func _on_settings_pressed() -> void:
 
 func _on_return_main_menu_pressed() -> void:
 	SoundEffectsManager.play_ui_click()
-	return_main_menu_confirm_dialog.dialog_text = "返回主菜单会离开当前城市，请确认已经保存。"
-	return_main_menu_confirm_dialog.popup_centered()
+	return_main_menu_confirm_dialog.open_confirm(
+		"返回主菜单",
+		"返回主菜单会离开当前城市，请确认已经保存。",
+		"返回",
+		"取消",
+		false
+	)
 
 
 func _on_return_confirmed() -> void:

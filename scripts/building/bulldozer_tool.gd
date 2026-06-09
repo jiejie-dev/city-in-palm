@@ -2,15 +2,16 @@ class_name BulldozerTool
 extends Node3D
 ## 推土机工具 - 处理点击/框选拆除建筑与道路的交互。
 
+signal mode_changed(active: bool)
+
 const DRAG_SELECT_THRESHOLD := 8.0
-const CURSOR_SIZE := 32
 
 @export var drag_fill_color := Color(1.0, 0.78, 0.18, 0.22)
 
 var is_bulldozer_mode: bool = false
 var pending_demolish_ids: Array[String] = []
 var pending_demolish_names: Array[String] = []
-var confirm_dialog: ConfirmationDialog = null
+var confirm_dialog: UIConfirmModal = null
 
 var _camera: Camera3D = null
 var _drag_start: Vector2 = Vector2.ZERO
@@ -18,7 +19,6 @@ var _drag_current: Vector2 = Vector2.ZERO
 var _is_dragging: bool = false
 var _selection_layer: CanvasLayer = null
 var _selection_rect: ColorRect = null
-var _cursor_texture: ImageTexture = null
 
 
 func _ready() -> void:
@@ -32,16 +32,21 @@ func enter_mode() -> void:
 	pending_demolish_ids.clear()
 	pending_demolish_names.clear()
 	_is_dragging = false
-	_set_bulldozer_cursor()
+	UICursorManager.enter_bulldozer_mode(get_viewport(), _get_extra_interactive_ui_controls())
+	mode_changed.emit(true)
 
 
-func exit_mode() -> void:
+func exit_mode(clear_pending: bool = true) -> void:
+	if not is_bulldozer_mode:
+		return
 	is_bulldozer_mode = false
 	_is_dragging = false
-	pending_demolish_ids.clear()
-	pending_demolish_names.clear()
+	if clear_pending:
+		pending_demolish_ids.clear()
+		pending_demolish_names.clear()
 	_hide_selection_rect()
-	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
+	UICursorManager.exit_bulldozer_mode()
+	mode_changed.emit(false)
 
 
 func handle_unhandled_input(event: InputEvent) -> bool:
@@ -202,22 +207,31 @@ func _get_building_from_collider(collider) -> BuildingInstance:
 
 
 func _show_demolish_confirmation() -> void:
+	exit_mode(false)
 	_ensure_confirm_dialog()
 	if not confirm_dialog:
 		_confirm_demolish_selection()
 		return
 
-	confirm_dialog.title = "确认拆除"
-	confirm_dialog.ok_button_text = "拆除"
-	confirm_dialog.cancel_button_text = "取消"
-	confirm_dialog.dialog_text = _get_confirmation_text()
 	if not confirm_dialog.confirmed.is_connected(_confirm_demolish_selection):
 		confirm_dialog.confirmed.connect(_confirm_demolish_selection)
+	if not confirm_dialog.canceled.is_connected(_cancel_demolish_selection):
+		confirm_dialog.canceled.connect(_cancel_demolish_selection)
 
-	if confirm_dialog.is_inside_tree():
-		confirm_dialog.popup_centered()
-	else:
-		confirm_dialog.visible = true
+	confirm_dialog.open_confirm(
+		"确认拆除",
+		_get_confirmation_text(),
+		"拆除",
+		"取消",
+		true
+	)
+
+
+func _cancel_demolish_selection() -> void:
+	pending_demolish_ids.clear()
+	pending_demolish_names.clear()
+	if confirm_dialog:
+		confirm_dialog.close_modal()
 
 
 func _confirm_demolish_selection() -> void:
@@ -226,7 +240,7 @@ func _confirm_demolish_selection() -> void:
 	pending_demolish_names.clear()
 
 	if confirm_dialog:
-		confirm_dialog.hide()
+		confirm_dialog.close_modal()
 
 	for building_id in ids_to_demolish:
 		BuildingManager.demolish_building(building_id)
@@ -251,12 +265,14 @@ func _get_instance_display_name(instance: BuildingInstance) -> String:
 func _ensure_confirm_dialog() -> void:
 	if confirm_dialog:
 		return
-	confirm_dialog = get_node_or_null("BulldozerConfirmDialog") as ConfirmationDialog
+	confirm_dialog = get_node_or_null("BulldozerConfirmModal") as UIConfirmModal
 	if confirm_dialog:
 		return
-	confirm_dialog = ConfirmationDialog.new()
-	confirm_dialog.name = "BulldozerConfirmDialog"
-	add_child(confirm_dialog)
+
+	var game_scene := get_parent()
+	var hud := game_scene.get_node_or_null("HUD") if game_scene else null
+	if hud:
+		confirm_dialog = UIConfirmDialog.create(hud, "BulldozerConfirmModal")
 
 
 func _ensure_selection_overlay() -> void:
@@ -289,32 +305,6 @@ func _hide_selection_rect() -> void:
 		_selection_rect.visible = false
 
 
-func _set_bulldozer_cursor() -> void:
-	if not _cursor_texture:
-		_cursor_texture = _create_bulldozer_cursor_texture()
-	Input.set_custom_mouse_cursor(_cursor_texture, Input.CURSOR_ARROW, Vector2(4, 4))
-
-
-func _create_bulldozer_cursor_texture() -> ImageTexture:
-	var image := Image.create(CURSOR_SIZE, CURSOR_SIZE, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0, 0, 0, 0))
-
-	_draw_rect_on_image(image, Rect2i(7, 14, 17, 8), Color(0.95, 0.68, 0.12, 1.0))
-	_draw_rect_on_image(image, Rect2i(10, 9, 8, 6), Color(0.95, 0.78, 0.2, 1.0))
-	_draw_rect_on_image(image, Rect2i(5, 22, 20, 3), Color(0.12, 0.12, 0.12, 1.0))
-	_draw_rect_on_image(image, Rect2i(23, 16, 5, 7), Color(0.8, 0.48, 0.08, 1.0))
-	_draw_rect_on_image(image, Rect2i(8, 24, 4, 4), Color(0.03, 0.03, 0.03, 1.0))
-	_draw_rect_on_image(image, Rect2i(18, 24, 4, 4), Color(0.03, 0.03, 0.03, 1.0))
-	return ImageTexture.create_from_image(image)
-
-
-func _draw_rect_on_image(image: Image, rect: Rect2i, color: Color) -> void:
-	for x in range(rect.position.x, rect.position.x + rect.size.x):
-		for y in range(rect.position.y, rect.position.y + rect.size.y):
-			if x >= 0 and y >= 0 and x < image.get_width() and y < image.get_height():
-				image.set_pixel(x, y, color)
-
-
 func _refresh_camera() -> void:
 	if _camera and is_instance_valid(_camera):
 		return
@@ -325,5 +315,22 @@ func _refresh_camera() -> void:
 func _is_mouse_over_ui() -> bool:
 	if not is_inside_tree():
 		return false
-	var viewport := get_viewport()
-	return viewport and viewport.gui_get_hovered_control() != null
+	return UICursorManager.is_global_point_over_interactive_ui(
+		get_viewport(),
+		get_viewport().get_mouse_position(),
+		_get_extra_interactive_ui_controls()
+	)
+
+
+func _get_extra_interactive_ui_controls() -> Array:
+	var extras: Array = []
+	var game_scene := get_parent()
+	if game_scene == null:
+		return extras
+	var building_info := game_scene.get_node_or_null("BuildingInfoPanel") as Control
+	if building_info:
+		extras.append(building_info)
+	var build_panel := game_scene.get_node_or_null("BuildPanel") as Control
+	if build_panel:
+		extras.append(build_panel)
+	return extras

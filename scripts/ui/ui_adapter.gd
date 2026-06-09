@@ -9,14 +9,15 @@ const TABLET_ASPECT_RATIO := 0.8
 const NARROW_WIDTH_PX := 720.0
 
 const TOP_BAR_HEIGHT := 64.0
-const BOTTOM_BAR_HEIGHT_DESKTOP := 64.0
-const BOTTOM_BAR_HEIGHT_COMPACT := 52.0
-const BOTTOM_BAR_SIDE_INSET := 80.0
+const BOTTOM_BAR_HEIGHT_DESKTOP := 72.0
+const BOTTOM_BAR_HEIGHT_COMPACT := 60.0
 
 const SYSTEM_MENU_HALF_WIDTH_DESKTOP := 160.0
 const SYSTEM_MENU_HALF_HEIGHT_DESKTOP := 190.0
 const WIDE_MODAL_HALF_WIDTH_DESKTOP := 420.0
 const WIDE_MODAL_HALF_HEIGHT_DESKTOP := 300.0
+const SETTINGS_MODAL_HALF_WIDTH_DESKTOP := 260.0
+const SETTINGS_MODAL_HALF_HEIGHT_DESKTOP := 210.0
 const MODAL_EDGE_MARGIN := 24.0
 const OVERLAY_HALF_WIDTH_DESKTOP := 300.0
 const OVERLAY_HALF_HEIGHT_DESKTOP := 250.0
@@ -24,8 +25,12 @@ const BUILD_PANEL_SIDE_INSET_DESKTOP := 220.0
 const BUILD_PANEL_SIDE_INSET_MOBILE := 12.0
 const BUILD_PANEL_TOP_DESKTOP := -420.0
 const BUILD_PANEL_BOTTOM_DESKTOP := -80.0
+const SIDE_PANEL_WIDTH := 320.0
+const SIDE_PANEL_EDGE_INSET := 20.0
+const SIDE_PANEL_TOP_OFFSET := 80.0
 
-const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
+const CATEGORY_TOOLS_PATH := "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox"
+const TOOLBAR_ROW_PATH := "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow"
 const HUD_MODAL_LAYOUTS := {
 	"SystemMenuPanel": {
 		"desktop_half_width": SYSTEM_MENU_HALF_WIDTH_DESKTOP,
@@ -46,6 +51,16 @@ const HUD_MODAL_LAYOUTS := {
 		"desktop_half_width": WIDE_MODAL_HALF_WIDTH_DESKTOP,
 		"desktop_half_height": WIDE_MODAL_HALF_HEIGHT_DESKTOP,
 		"mobile_width_ratio": 0.96,
+	},
+	"SaveSlotsPanel": {
+		"desktop_half_width": WIDE_MODAL_HALF_WIDTH_DESKTOP,
+		"desktop_half_height": WIDE_MODAL_HALF_HEIGHT_DESKTOP,
+		"mobile_width_ratio": 0.96,
+	},
+	"SettingsPanel": {
+		"desktop_half_width": SETTINGS_MODAL_HALF_WIDTH_DESKTOP,
+		"desktop_half_height": SETTINGS_MODAL_HALF_HEIGHT_DESKTOP,
+		"mobile_width_ratio": 0.92,
 	},
 }
 
@@ -86,6 +101,7 @@ static func apply_hud_layout(hud: CanvasLayer) -> void:
 
 	_apply_safe_area(hud, padding)
 	_apply_bottom_bar(hud, layout_tier, padding)
+	_apply_hud_side_panels(hud, padding)
 	_apply_modal_layouts(hud, layout_tier, viewport_size, padding)
 	_apply_hud_overlay_panels(hud, layout_tier, viewport_size, padding)
 
@@ -99,6 +115,10 @@ static func apply_game_scene_ui_layout(root: Node, viewport_size: Vector2) -> vo
 	var build_panel := root.get_node_or_null("BuildPanel") as Control
 	if build_panel:
 		_apply_build_panel(build_panel, layout_tier, padding)
+
+	var building_info := root.get_node_or_null("BuildingInfoPanel") as Control
+	if building_info:
+		_apply_building_info_panel(building_info, padding)
 
 
 static func compute_modal_half_size(
@@ -125,8 +145,8 @@ static func _apply_safe_area(hud: CanvasLayer, padding: Vector4) -> void:
 
 	var bottom_bar := hud.get_node_or_null("BottomBar") as Control
 	if bottom_bar:
-		bottom_bar.offset_left = BOTTOM_BAR_SIDE_INSET + padding.w
-		bottom_bar.offset_right = -BOTTOM_BAR_SIDE_INSET - padding.y
+		bottom_bar.offset_left = 0.0
+		bottom_bar.offset_right = 0.0
 
 	var production_banner := hud.get_node_or_null("ProductionBanner") as Control
 	if production_banner:
@@ -149,7 +169,9 @@ static func _apply_bottom_bar(hud: CanvasLayer, layout_tier: Breakpoint, padding
 				(child as UIToolButton).set_compact_mode(compact)
 
 	for utility_button_name in ["BulldozerToolButton", "MenuButton"]:
-		var utility_button := hud.get_node_or_null("BottomBar/%s" % utility_button_name)
+		var utility_button := hud.get_node_or_null(
+			"%s/%s" % [TOOLBAR_ROW_PATH, utility_button_name]
+		)
 		if utility_button is UIIconButton:
 			(utility_button as UIIconButton).set_compact_mode(compact)
 
@@ -192,23 +214,28 @@ static func _apply_hud_overlay_panels(
 	viewport_size: Vector2,
 	padding: Vector4
 ) -> void:
-	var usable_width := maxf(viewport_size.x - padding.w - padding.y, 160.0)
-	var half_size := compute_modal_half_size(
-		OVERLAY_HALF_WIDTH_DESKTOP,
-		OVERLAY_HALF_HEIGHT_DESKTOP,
-		0.94,
-		usable_width,
-		layout_tier
-	)
+	pass
 
-	for panel_name in ["SaveSlotsPanel", "SettingsPanel"]:
-		var panel := hud.get_node_or_null(panel_name) as Control
-		if panel == null:
-			continue
-		panel.offset_left = -half_size.x
-		panel.offset_right = half_size.x
-		panel.offset_top = -half_size.y
-		panel.offset_bottom = half_size.y
+
+static func _apply_hud_side_panels(hud: CanvasLayer, padding: Vector4) -> void:
+	var objectives := hud.get_node_or_null("ObjectivesPanel") as Control
+	if objectives:
+		var right_edge := SIDE_PANEL_EDGE_INSET + padding.y
+		objectives.offset_left = -(SIDE_PANEL_EDGE_INSET + SIDE_PANEL_WIDTH + padding.y)
+		objectives.offset_right = -right_edge
+		objectives.offset_top = SIDE_PANEL_TOP_OFFSET + padding.x
+
+	var notification_panel := hud.get_node_or_null("NotificationPanel") as Control
+	if notification_panel:
+		notification_panel.offset_left = -(300.0 + padding.y)
+		notification_panel.offset_right = -(SIDE_PANEL_EDGE_INSET + padding.y)
+
+
+static func _apply_building_info_panel(panel: Control, padding: Vector4) -> void:
+	var left := SIDE_PANEL_EDGE_INSET + padding.w
+	panel.offset_left = left
+	panel.offset_right = left + SIDE_PANEL_WIDTH
+	panel.offset_top = SIDE_PANEL_TOP_OFFSET + padding.x
 
 
 static func _apply_build_panel(build_panel: Control, layout_tier: Breakpoint, padding: Vector4) -> void:

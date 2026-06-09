@@ -2,91 +2,241 @@ class_name UIIconButton
 extends Button
 ## 圆角正方形图标按钮：HUD 工具、顶栏入口、关闭等统一样式
 
-enum ButtonVariant { DEFAULT, DANGER, SELECTED }
+enum ButtonVariant { DEFAULT, DANGER, SELECTED, CLOSE }
 
 @export var button_variant: ButtonVariant = ButtonVariant.DEFAULT
 @export var compact: bool = false
 
 const CLOSE_ICON := "✕"
 const CLOSE_TOOLTIP := "关闭"
+const ICON_GLYPH_OFFSET := Vector2(1.0, -1.5)
+
+const HIGHLIGHT_HOVER := Color(1, 1, 1, 0.14)
+const HIGHLIGHT_PRESSED := Color(1, 1, 1, 0.22)
+const HIGHLIGHT_SELECTED := Color(1, 1, 1, 0.10)
+const SELECTED_RING_COLOR := Color(0.9, 0.75, 0.25, 0.95)
+const SELECTED_RING_WIDTH := 2.0
+
+var _use_close_size: bool = false
 
 
 func _ready() -> void:
-	flat = true
+	flat = false
 	focus_mode = FOCUS_NONE
-	_apply_size()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_enforce_square_size()
+	_ensure_disc_layer()
+	_ensure_icon_glyph()
+	_sync_icon_glyph()
 	_apply_styles()
+	mouse_entered.connect(_on_interaction_state_changed)
+	mouse_exited.connect(_on_interaction_state_changed)
+	button_down.connect(_on_interaction_state_changed)
+	button_up.connect(_on_interaction_state_changed)
 
 
 func configure(icon_text: String, tooltip: String = "") -> void:
 	text = icon_text
 	if tooltip != "":
 		tooltip_text = tooltip
-	_apply_size()
+	_enforce_square_size()
+	_ensure_icon_glyph()
+	_sync_icon_glyph()
 	_apply_styles()
 
 
 func configure_as_close(tooltip: String = CLOSE_TOOLTIP) -> void:
-	button_variant = ButtonVariant.DANGER
+	_use_close_size = true
+	button_variant = ButtonVariant.CLOSE
 	configure(CLOSE_ICON, tooltip)
 
 
 func set_compact_mode(enabled: bool) -> void:
 	compact = enabled
-	_apply_size()
+	_enforce_square_size()
 	_apply_styles()
 
 
 func set_button_variant(variant: ButtonVariant) -> void:
 	button_variant = variant
 	_apply_styles()
+	_queue_disc_redraw()
 
 
-func _apply_size() -> void:
-	var size := UITokens.ICON_BUTTON_SIZE_COMPACT if compact else UITokens.ICON_BUTTON_SIZE
-	custom_minimum_size = Vector2(size, size)
+func render_disc_on(canvas: Control) -> void:
+	var center := canvas.size * 0.5
+	var radius := minf(canvas.size.x, canvas.size.y) * 0.5
+	var fill := _get_disc_fill_color()
+	if fill.a > 0.0:
+		canvas.draw_circle(center, radius, fill)
+	if button_variant == ButtonVariant.SELECTED:
+		canvas.draw_arc(
+			center,
+			maxf(radius - 1.0, 1.0),
+			0.0,
+			TAU,
+			64,
+			SELECTED_RING_COLOR,
+			SELECTED_RING_WIDTH,
+			true
+		)
+
+
+func _get_disc_fill_color() -> Color:
+	match button_variant:
+		ButtonVariant.DANGER:
+			if is_pressed():
+				return UIColorPalette.get_danger_red().darkened(0.25)
+			if is_hovered():
+				return UIColorPalette.get_danger_red()
+			return UIColorPalette.get_danger_red().darkened(0.12)
+		ButtonVariant.SELECTED:
+			if is_pressed():
+				return HIGHLIGHT_PRESSED
+			if is_hovered():
+				return HIGHLIGHT_HOVER
+			return HIGHLIGHT_SELECTED
+		ButtonVariant.CLOSE, ButtonVariant.DEFAULT:
+			if is_pressed():
+				return HIGHLIGHT_PRESSED
+			if is_hovered():
+				return HIGHLIGHT_HOVER
+			return Color(0, 0, 0, 0)
+		_:
+			if is_pressed():
+				return HIGHLIGHT_PRESSED
+			if is_hovered():
+				return HIGHLIGHT_HOVER
+			return Color(0, 0, 0, 0)
+
+
+func _on_interaction_state_changed() -> void:
+	_queue_disc_redraw()
+	_sync_icon_glyph()
+
+
+func _queue_disc_redraw() -> void:
+	var layer := get_node_or_null("DiscLayer") as Control
+	if layer:
+		layer.queue_redraw()
+
+
+func _ensure_disc_layer() -> void:
+	if has_node("DiscLayer"):
+		return
+
+	var layer := DiscLayer.new()
+	layer.name = "DiscLayer"
+	layer.owner_button = self
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.show_behind_parent = true
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.anchor_right = 1.0
+	layer.anchor_bottom = 1.0
+	layer.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	layer.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(layer)
+	move_child(layer, 0)
+
+
+func _enforce_square_size() -> void:
+	var target := _get_target_size()
+	custom_minimum_size = Vector2(target, target)
+	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+func _get_target_size() -> float:
+	if _use_close_size:
+		return float(UITokens.CLOSE_BUTTON_HIT_SIZE)
+	if compact:
+		return float(UITokens.ICON_BUTTON_SIZE_COMPACT)
+	return float(UITokens.ICON_BUTTON_SIZE)
+
+
+func _get_font_size() -> int:
+	if _use_close_size:
+		return UITokens.CLOSE_BUTTON_ICON_SIZE
+	return UITokens.ICON_FONT_SIZE
 
 
 func _apply_styles() -> void:
-	var radius := UITokens.RADIUS_BUTTON
-	var normal := StyleBoxFlat.new()
-	var hover := StyleBoxFlat.new()
-	var pressed := StyleBoxFlat.new()
+	var transparent := _make_transparent_stylebox()
+
+	add_theme_color_override("font_color", Color.TRANSPARENT)
+	add_theme_color_override("font_hover_color", Color.TRANSPARENT)
+	add_theme_color_override("font_pressed_color", Color.TRANSPARENT)
+	add_theme_color_override("font_disabled_color", Color.TRANSPARENT)
+
+	add_theme_stylebox_override("normal", transparent)
+	add_theme_stylebox_override("hover", transparent)
+	add_theme_stylebox_override("pressed", transparent)
+	add_theme_stylebox_override("focus", transparent)
+	add_theme_stylebox_override("disabled", transparent)
+	add_theme_font_size_override("font_size", _get_font_size())
+	_sync_icon_glyph()
+	_queue_disc_redraw()
+
+
+func _make_transparent_stylebox() -> StyleBoxEmpty:
+	var transparent := StyleBoxEmpty.new()
+	transparent.set_content_margin_all(0)
+	return transparent
+
+
+func _ensure_icon_glyph() -> void:
+	if has_node("IconGlyph"):
+		return
+
+	var glyph := IconGlyph.new()
+	glyph.name = "IconGlyph"
+	glyph.owner_button = self
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glyph.set_anchors_preset(Control.PRESET_FULL_RECT)
+	glyph.anchor_right = 1.0
+	glyph.anchor_bottom = 1.0
+	glyph.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	glyph.grow_vertical = Control.GROW_DIRECTION_BOTH
+	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(glyph)
+
+
+func _sync_icon_glyph() -> void:
+	var glyph := get_node_or_null("IconGlyph") as Label
+	if glyph == null:
+		return
+
+	glyph.text = text
+	glyph.add_theme_font_size_override("font_size", _get_font_size())
+	glyph.offset_left = int(ICON_GLYPH_OFFSET.x)
+	glyph.offset_top = int(ICON_GLYPH_OFFSET.y)
+	glyph.offset_right = -int(ICON_GLYPH_OFFSET.x)
+	glyph.offset_bottom = -int(ICON_GLYPH_OFFSET.y)
 
 	match button_variant:
 		ButtonVariant.DANGER:
-			normal.bg_color = UIColorPalette.get_danger_red().darkened(0.12)
-			hover.bg_color = UIColorPalette.get_danger_red()
-			pressed.bg_color = UIColorPalette.get_danger_red().darkened(0.25)
-			add_theme_color_override("font_color", Color.WHITE)
-			add_theme_color_override("font_hover_color", Color.WHITE)
-			add_theme_color_override("font_pressed_color", Color(1, 1, 1, 0.85))
+			glyph.add_theme_color_override("font_color", Color.WHITE)
+		ButtonVariant.CLOSE:
+			var icon_color := UIColorPalette.get_text_secondary()
+			if is_hovered() or is_pressed():
+				icon_color = UIColorPalette.get_text_primary()
+			glyph.add_theme_color_override("font_color", icon_color)
 		ButtonVariant.SELECTED:
-			normal.bg_color = Color(0.22, 0.24, 0.32, 0.98)
-			normal.border_width_bottom = 3
-			normal.border_color = UIColorPalette.get_accent_gold()
-			hover.bg_color = Color(0.26, 0.28, 0.36, 0.98)
-			hover.border_width_bottom = 3
-			hover.border_color = UIColorPalette.get_accent_gold()
-			pressed.bg_color = Color(0.18, 0.2, 0.28, 0.98)
-			pressed.border_width_bottom = 3
-			pressed.border_color = UIColorPalette.get_accent_gold()
-			add_theme_color_override("font_color", UIColorPalette.get_accent_gold())
-			add_theme_color_override("font_hover_color", UIColorPalette.get_accent_gold())
-			add_theme_color_override("font_pressed_color", UIColorPalette.get_accent_gold())
+			glyph.add_theme_color_override("font_color", UIColorPalette.get_accent_gold())
 		_:
-			normal.bg_color = Color(0.15, 0.17, 0.22, 0.95)
-			hover.bg_color = Color(0.2, 0.24, 0.32, 0.98)
-			pressed.bg_color = UIColorPalette.get_primary_blue().darkened(0.15)
-			remove_theme_color_override("font_color")
-			remove_theme_color_override("font_hover_color")
-			remove_theme_color_override("font_pressed_color")
+			glyph.remove_theme_color_override("font_color")
 
-	for style in [normal, hover, pressed]:
-		style.set_corner_radius_all(radius)
-		style.set_content_margin_all(0)
 
-	add_theme_stylebox_override("normal", normal)
-	add_theme_stylebox_override("hover", hover)
-	add_theme_stylebox_override("pressed", pressed)
-	add_theme_font_size_override("font_size", UITokens.ICON_FONT_SIZE)
+class DiscLayer extends Control:
+	var owner_button: UIIconButton
+
+	func _draw() -> void:
+		if owner_button:
+			owner_button.render_disc_on(self)
+
+
+class IconGlyph extends Label:
+	var owner_button: UIIconButton

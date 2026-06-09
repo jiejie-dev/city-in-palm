@@ -72,7 +72,7 @@ custom_minimum_size = Vector2(300, 52)
 theme_override_font_sizes/font_size = 20
 text = "新游戏"
 
-[node name="LoadGameButton" type="Button" parent="VBoxContainer"]
+[node name="ContinueGameButton" type="Button" parent="VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(300, 52)
@@ -88,6 +88,13 @@ text = "暂无可继续的存档"
 horizontal_alignment = 1
 autowrap_mode = 3
 modulate = Color(1, 1, 1, 0.72)
+
+[node name="LoadSaveButton" type="Button" parent="VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(300, 52)
+theme_override_font_sizes/font_size = 20
+text = "载入存档"
 
 [node name="SettingsButton" type="Button" parent="VBoxContainer"]
 unique_name_in_owner = true

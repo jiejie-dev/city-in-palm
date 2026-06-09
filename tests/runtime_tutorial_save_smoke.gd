@@ -413,20 +413,28 @@ func _hud_save_slots_panel_can_save(hud: Node) -> bool:
 
 	_save_system.call("delete_save", "slot_1")
 	save_slots_panel.call("open_for_save")
+	await process_frame
 	var slot_list := save_slots_panel.get_node_or_null("%SlotList")
 	if not slot_list or slot_list.get_child_count() != 7:
 		return false
 
-	save_slots_panel.call("_on_slot_pressed", "slot_1")
+	save_slots_panel.call("_on_slot_pressed", "slot_1", "手动槽 1")
+	await process_frame
+	save_slots_panel.call("_on_action_pressed")
+	await process_frame
 	var saved := bool(_save_system.call("save_exists", "slot_1"))
 	var refreshed := _slot_list_mentions(slot_list, "手动槽 1 | 新城市")
 	var stayed_open: bool = save_slots_panel.visible
 
-	save_slots_panel.call("_on_slot_pressed", "slot_1")
-	var overwrite_dialog := save_slots_panel.get_node_or_null("%OverwriteConfirmDialog")
+	save_slots_panel.call("_on_slot_pressed", "slot_1", "手动槽 1")
+	await process_frame
+	save_slots_panel.call("_on_action_pressed")
+	await process_frame
+	var overwrite_dialog := save_slots_panel.get_node_or_null("%OverwriteConfirmModal")
 	var asked_for_overwrite: bool = overwrite_dialog != null and overwrite_dialog.visible
 	if overwrite_dialog:
 		overwrite_dialog.emit_signal("confirmed")
+		await process_frame
 	var still_saved := bool(_save_system.call("save_exists", "slot_1"))
 
 	_save_system.call("delete_save", "slot_1")
@@ -511,19 +519,20 @@ func _building_info_demolish_requires_confirmation(game_scene: Node) -> bool:
 	await process_frame
 
 	var demolish_button := panel.get_node_or_null("%DemolishButton") as Button
-	var confirm_dialog := panel.get_node_or_null("%DemolishConfirmDialog") as ConfirmationDialog
-	if not demolish_button or not confirm_dialog:
+	var hud := game_scene.get_node_or_null("HUD")
+	var confirm_modal := hud.get_node_or_null("DemolishConfirmModal") as UIConfirmModal if hud else null
+	if not demolish_button or not confirm_modal:
 		return false
 
 	var building_count_before: int = _building_manager.call("get_building_count")
 	demolish_button.pressed.emit()
 	await process_frame
 
-	var asked_for_confirmation: bool = confirm_dialog.visible
+	var asked_for_confirmation: bool = confirm_modal.visible
 	var still_exists_before_confirm: bool = _building_manager.call("get_building", instance.id) != null
 	var count_unchanged: bool = int(_building_manager.call("get_building_count")) == building_count_before
 
-	confirm_dialog.emit_signal("confirmed")
+	confirm_modal.emit_signal("confirmed")
 	await process_frame
 
 	var removed_after_confirm: bool = _building_manager.call("get_building", instance.id) == null
@@ -582,18 +591,18 @@ func _hud_return_main_menu_requires_confirmation(hud: Node) -> bool:
 	var game_scene := hud.get_parent()
 	var system_menu := hud.get_node_or_null("SystemMenuPanel")
 	var return_button := system_menu.get_node_or_null("%ReturnMainMenuButton") as Button if system_menu else null
-	var confirm_dialog := system_menu.get_node_or_null("%ReturnMainMenuConfirmDialog") as ConfirmationDialog if system_menu else null
-	if not system_menu or not return_button or not confirm_dialog:
+	var confirm_modal := system_menu.get_node_or_null("%ReturnMainMenuConfirmModal") as UIConfirmModal if system_menu else null
+	if not system_menu or not return_button or not confirm_modal:
 		return false
 
 	return_button.pressed.emit()
 	await process_frame
 
-	var dialog_visible := is_instance_valid(confirm_dialog) and confirm_dialog.visible
+	var dialog_visible := is_instance_valid(confirm_modal) and confirm_modal.visible
 	var stayed_on_game_scene := is_instance_valid(game_scene) and current_scene == game_scene
 
-	if is_instance_valid(confirm_dialog):
-		confirm_dialog.hide()
+	if is_instance_valid(confirm_modal):
+		confirm_modal.close_modal()
 	if is_instance_valid(system_menu):
 		system_menu.visible = false
 	if is_instance_valid(game_scene):

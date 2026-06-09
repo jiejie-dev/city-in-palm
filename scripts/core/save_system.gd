@@ -15,7 +15,13 @@ func _ready() -> void:
 
 
 ## 保存游戏
-func save_game(save_id: String = "autosave") -> bool:
+func save_game(save_id: String = "autosave", options: Dictionary = {}) -> bool:
+	var previous_city_name := GameManager.city_name
+	if options.has("city_name"):
+		var custom_name := str(options.get("city_name", "")).strip_edges()
+		if not custom_name.is_empty():
+			GameManager.city_name = custom_name
+
 	EventSystem.publish(GameEvents.GAME_SAVING, {
 		"save_id": save_id,
 	})
@@ -34,9 +40,11 @@ func save_game(save_id: String = "autosave") -> bool:
 			"file_path": file_path,
 		})
 		return true
-	else:
-		push_error("[SaveSystem] Failed to save game: %s" % file_path)
-		return false
+
+	if options.has("city_name"):
+		GameManager.city_name = previous_city_name
+	push_error("[SaveSystem] Failed to save game: %s" % file_path)
+	return false
 
 
 ## 自动存档
@@ -160,6 +168,40 @@ func format_save_summary(save_info: Dictionary) -> String:
 	]
 
 
+func format_save_timestamp(save_time: int) -> String:
+	if save_time <= 0:
+		return "—"
+	var dt := Time.get_datetime_dict_from_unix_time(save_time)
+	return "%04d-%02d-%02d %02d:%02d" % [dt.year, dt.month, dt.day, dt.hour, dt.minute]
+
+
+func format_save_detail_lines(save_info: Dictionary, slot_label: String = "") -> PackedStringArray:
+	var lines := PackedStringArray()
+	if not slot_label.is_empty():
+		lines.append("槽位：%s" % slot_label)
+
+	if save_info.is_empty():
+		lines.append("状态：空槽")
+		lines.append("选择此槽位后，将写入当前城市进度。")
+		return lines
+
+	lines.append("城市：%s" % save_info.get("city_name", "未命名城市"))
+	lines.append(
+		"等级：Lv.%d" % int(save_info.get("city_level", 1))
+	)
+	lines.append(
+		"人口：%d / %d" % [
+			int(save_info.get("population", 0)),
+			int(save_info.get("max_population", 0)),
+		]
+	)
+	lines.append("发展度：%d" % int(save_info.get("development_xp", 0)))
+	lines.append("建筑数量：%d" % int(save_info.get("building_count", 0)))
+	lines.append("游戏时间：%s" % format_game_duration(float(save_info.get("game_time", 0.0))))
+	lines.append("保存时间：%s" % format_save_timestamp(int(save_info.get("save_time", 0))))
+	return lines
+
+
 func get_last_loaded_save_data() -> Dictionary:
 	return _last_loaded_save_data.duplicate(true)
 
@@ -188,6 +230,7 @@ func _create_save_data() -> Dictionary:
 		"market_state": {},
 		"city_level_state": {},
 		"tutorial_objectives": {},
+		"view_state": {},
 	}
 
 	# 资源数据
@@ -223,6 +266,8 @@ func _create_save_data() -> Dictionary:
 	if not tutorial_data.is_empty():
 		data["tutorial_objectives"] = tutorial_data
 
+	data["view_state"] = _get_view_state_save_data()
+
 	return data
 
 
@@ -234,6 +279,15 @@ func _get_tutorial_objectives_save_data() -> Dictionary:
 	var hud := current_scene.get_node_or_null("HUD")
 	if hud and hud.has_method("get_tutorial_save_data"):
 		var data = hud.call("get_tutorial_save_data")
+		if data is Dictionary:
+			return data
+	return {}
+
+
+func _get_view_state_save_data() -> Dictionary:
+	var current_scene := get_tree().current_scene
+	if current_scene and current_scene.has_method("get_view_state_save_data"):
+		var data = current_scene.call("get_view_state_save_data")
 		if data is Dictionary:
 			return data
 	return {}
@@ -285,6 +339,10 @@ func _apply_save_data(save_data: Dictionary) -> void:
 			CityLevelManager.recalculate_from_existing_city()
 		CityLevelManager.sync_and_try_advance()
 
+	var view_state: Dictionary = save_data.get("view_state", {})
+	if view_state.has("time_scale"):
+		GameManager.set_time_scale(float(view_state.get("time_scale", GameManager.time_scale)))
+
 
 ## 通知场景读档完成
 func _notify_game_loaded(save_data: Dictionary) -> void:
@@ -297,6 +355,12 @@ func _notify_game_loaded(save_data: Dictionary) -> void:
 	if placer and placer.has_method("rebuild_building_objects"):
 		placer.call("rebuild_building_objects")
 
+	if current_scene.has_method("apply_view_state_save_data"):
+		current_scene.call_deferred(
+			"apply_view_state_save_data",
+			save_data.get("view_state", {})
+		)
+
 
 ## 获取存档信息
 func _get_save_info(file_path: String) -> Dictionary:
@@ -308,6 +372,7 @@ func _get_save_info(file_path: String) -> Dictionary:
 		var json := JSON.new()
 		if json.parse(json_string) == OK:
 			var data: Dictionary = json.data
+			var city_level_state: Dictionary = data.get("city_level_state", {})
 			return {
 				"save_id": file_path.get_file().trim_prefix(SAVE_PREFIX).trim_suffix(".json"),
 				"city_name": data.get("city_name", "Unknown"),
@@ -316,6 +381,7 @@ func _get_save_info(file_path: String) -> Dictionary:
 				"max_population": data.get("max_population", 0),
 				"building_count": data.get("buildings", []).size(),
 				"game_time": data.get("game_time", 0.0),
-				"save_time": data.get("save_time", 0)
+				"save_time": data.get("save_time", 0),
+				"development_xp": city_level_state.get("development_xp", 0),
 			}
 	return {}

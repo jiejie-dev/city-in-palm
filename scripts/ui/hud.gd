@@ -8,11 +8,11 @@ const RESOURCE_CHIP_SCENE := preload("res://resources/ui/components/ui_resource_
 const TOAST_SCENE := preload("res://resources/ui/components/ui_toast.tscn")
 const OBJECTIVE_ROW_SCENE := preload("res://resources/ui/components/ui_objective_row.tscn")
 const MAX_TOASTS := 3
-const CATEGORY_TOOLS_PATH := "BottomBar/CategoryToolsScroll/CategoryToolsHBox"
+const CATEGORY_TOOLS_PATH := "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox"
 const HUD_MODAL_NAMES := ["MarketPanel", "TechTreePanel", "MilestonePanel"]
 
 var resource_bar: HBoxContainer = null
-var bottom_bar: HBoxContainer = null
+var bottom_bar: Control = null
 var category_tools_hbox: HBoxContainer = null
 var road_tool_button: Button = null
 var transportation_tool_button: Button = null
@@ -29,6 +29,7 @@ var logistics_tool_button: Button = null
 var parks_tool_button: Button = null
 var special_tool_button: Button = null
 var _active_tool_category: int = -1
+var _bulldozer_selected: bool = false
 var bulldozer_tool_button: Button = null
 var menu_button: Button = null
 var market_button: Button = null
@@ -99,8 +100,10 @@ func _ready() -> void:
 		tech_button.pressed.connect(_on_tech_pressed)
 	if milestone_button and not milestone_button.pressed.is_connected(_on_milestone_pressed):
 		milestone_button.pressed.connect(_on_milestone_pressed)
-	if save_slots_panel and not save_slots_panel.slot_selected.is_connected(_on_save_slot_selected):
-		save_slots_panel.slot_selected.connect(_on_save_slot_selected)
+	if save_slots_panel and not save_slots_panel.load_requested.is_connected(_on_load_requested):
+		save_slots_panel.load_requested.connect(_on_load_requested)
+	if save_slots_panel and not save_slots_panel.save_completed.is_connected(_on_save_completed):
+		save_slots_panel.save_completed.connect(_on_save_completed)
 	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
 		speed_button.pressed.connect(_on_speed_pressed)
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
@@ -179,7 +182,7 @@ func _bind_nodes() -> void:
 	if not resource_bar:
 		resource_bar = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityMetricsPill/MarginContainer/ResourceBar") as HBoxContainer
 	if not bottom_bar:
-		bottom_bar = get_node_or_null("BottomBar") as HBoxContainer
+		bottom_bar = get_node_or_null("BottomBar") as Control
 	if not category_tools_hbox:
 		category_tools_hbox = get_node_or_null("%s" % CATEGORY_TOOLS_PATH) as HBoxContainer
 	if not road_tool_button:
@@ -211,7 +214,7 @@ func _bind_nodes() -> void:
 	if not special_tool_button:
 		special_tool_button = get_node_or_null("%s/SpecialToolButton" % CATEGORY_TOOLS_PATH) as Button
 	if not bulldozer_tool_button:
-		bulldozer_tool_button = get_node_or_null("BottomBar/BulldozerToolButton") as Button
+		bulldozer_tool_button = get_node_or_null("%BulldozerToolButton") as Button
 	if not market_button:
 		market_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/MarketButton") as Button
 	if not tech_button:
@@ -219,7 +222,7 @@ func _bind_nodes() -> void:
 	if not milestone_button:
 		milestone_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/MilestoneButton") as Button
 	if not menu_button:
-		menu_button = get_node_or_null("BottomBar/MenuButton") as Button
+		menu_button = get_node_or_null("%MenuButton") as Button
 	if not time_label:
 		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection/TimeLabel") as Label
 	if not speed_button:
@@ -276,11 +279,53 @@ func _setup_category_tool_buttons() -> void:
 func _update_tool_selection(active_category: int) -> void:
 	_bind_nodes()
 	_active_tool_category = active_category
+	_bulldozer_selected = false
+	_apply_tool_button_states()
+
+
+func set_bulldozer_selected(selected: bool) -> void:
+	_bind_nodes()
+	_bulldozer_selected = selected
+	if selected:
+		_active_tool_category = -1
+	_apply_tool_button_states()
+
+
+func is_global_point_over_interactive_cursor_ui(global_point: Vector2) -> bool:
+	return _is_global_point_over_interactive_control(self, global_point)
+
+
+func _is_global_point_over_interactive_control(node: Node, global_point: Vector2) -> bool:
+	if node is CanvasItem and not node.visible:
+		return false
+	if node is BaseButton:
+		var button := node as Control
+		if button.get_global_rect().has_point(global_point):
+			return true
+	if node is Range or node is LineEdit or node is TextEdit:
+		var field := node as Control
+		if field.get_global_rect().has_point(global_point):
+			return true
+	for child in node.get_children():
+		if _is_global_point_over_interactive_control(child, global_point):
+			return true
+	return false
+
+
+func clear_category_tool_selection() -> void:
+	_active_tool_category = -1
+	_apply_tool_button_states()
+
+
+func _apply_tool_button_states() -> void:
 	if not category_tools_hbox:
 		return
 	for child in category_tools_hbox.get_children():
 		if child is Button and child.has_method("set_selected"):
-			child.call("set_selected", child.get("category_id") == active_category)
+			child.call("set_selected", child.get("category_id") == _active_tool_category)
+	if bulldozer_tool_button is UIIconButton:
+		var variant := UIIconButton.ButtonVariant.SELECTED if _bulldozer_selected else UIIconButton.ButtonVariant.DEFAULT
+		(bulldozer_tool_button as UIIconButton).set_button_variant(variant)
 
 
 func _apply_top_bar_pill_styles() -> void:
@@ -576,9 +621,21 @@ func _on_game_feedback_refresh(_data = null) -> void:
 
 
 func _on_game_loaded(data = null) -> void:
+	sync_speed_from_manager()
 	_on_game_feedback_refresh(data)
 	if data is Dictionary:
 		_show_loaded_game_feedback(data)
+
+
+func sync_speed_from_manager() -> void:
+	_bind_nodes()
+	var scale := GameManager.time_scale
+	current_speed_index = 0
+	for index in range(speed_options.size()):
+		if is_equal_approx(speed_options[index], scale):
+			current_speed_index = index
+			break
+	_update_time_display()
 
 
 func _on_game_saving(_data = null) -> void:
@@ -693,6 +750,9 @@ func _sync_build_panel_recommendation(build_panel: Node) -> void:
 
 func _on_category_tool_pressed(category: int) -> void:
 	_play_ui_click()
+	var game_scene := get_parent()
+	if game_scene and game_scene.has_method("stop_bulldozer_mode"):
+		game_scene.call("stop_bulldozer_mode", false)
 	var build_panel := get_node_or_null("../BuildPanel")
 	if build_panel and build_panel.has_method("open_category"):
 		_sync_build_panel_recommendation(build_panel)
@@ -702,7 +762,6 @@ func _on_category_tool_pressed(category: int) -> void:
 
 func _on_bulldozer_pressed() -> void:
 	_play_ui_click()
-	_update_tool_selection(-1)
 	bulldozer_requested.emit()
 
 
@@ -758,20 +817,18 @@ func save_current_game() -> void:
 	if save_slots_panel and save_slots_panel.has_method("open_for_save"):
 		save_slots_panel.open_for_save()
 	else:
-		_on_save_slot_selected("autosave")
+		if SaveSystem.save_game("autosave"):
+			show_notification("游戏已保存：自动存档")
+		else:
+			show_notification("保存失败：自动存档")
 
 
-func _on_save_slot_selected(save_id: String) -> void:
-	if _save_slots_action == "load":
-		_load_selected_slot(save_id)
-		return
+func _on_load_requested(save_id: String) -> void:
+	_load_selected_slot(save_id)
 
-	if SaveSystem.save_game(save_id):
-		if save_slots_panel and save_slots_panel.has_method("refresh_slot_summaries"):
-			save_slots_panel.refresh_slot_summaries()
-		show_notification("游戏已保存：%s" % _get_save_slot_label(save_id))
-	else:
-		show_notification("保存失败：%s" % _get_save_slot_label(save_id))
+
+func _on_save_completed(save_id: String) -> void:
+	show_notification("游戏已保存：%s" % _get_save_slot_label(save_id))
 
 
 func _load_selected_slot(save_id: String) -> void:
