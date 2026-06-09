@@ -46,12 +46,16 @@ func test_grid_visualizer_supports_resource_debug_overlay_modes() -> void:
 	assert_true(visualizer_script.contains("refresh_overlay"), "热力图切换应只刷新地形颜色，避免重建碰撞体")
 
 
-func test_terrain_mesh_uses_vertex_color_material() -> void:
+func test_terrain_mesh_uses_landscape_shader_material() -> void:
 	var visualizer_script := FileAccess.get_file_as_string("res://scripts/grid/grid_visualizer.gd")
 
 	assert_true(
+		visualizer_script.contains("debug_overlay_strength"),
+		"地形材质需要支持调试热力图与真实地形之间的切换"
+	)
+	assert_true(
 		visualizer_script.contains("vertex_color_use_as_albedo"),
-		"地形网格材质必须启用顶点色，否则热力图切换不会显示"
+		"地形装饰仍需使用顶点色材质"
 	)
 	assert_true(
 		visualizer_script.contains("_create_terrain_material"),
@@ -59,7 +63,7 @@ func test_terrain_mesh_uses_vertex_color_material() -> void:
 	)
 	assert_true(
 		visualizer_script.contains("material_override = _create_terrain_material"),
-		"重建地形网格时应应用顶点色材质"
+		"重建地形网格时应应用地形材质"
 	)
 
 

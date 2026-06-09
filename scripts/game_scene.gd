@@ -52,6 +52,34 @@ func _ready() -> void:
 	_update_bottom_ui_camera_offset()
 	_frame_map_for_full_view(initial_height, false)
 	call_deferred("_sync_debug_heatmap_legend")
+	_setup_world_environment()
+
+
+func _setup_world_environment() -> void:
+	if has_node("WorldEnvironment"):
+		return
+
+	var world_env := WorldEnvironment.new()
+	world_env.name = "WorldEnvironment"
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.28, 0.52, 0.86)
+	sky_material.sky_horizon_color = Color(0.72, 0.84, 0.94)
+	sky_material.ground_horizon_color = Color(0.58, 0.62, 0.54)
+	sky_material.ground_bottom_color = Color(0.24, 0.28, 0.22)
+	sky_material.sun_angle_max = 28.0
+	sky.sky_material = sky_material
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.35
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.78, 0.86, 0.92)
+	env.fog_density = 0.0008
+	world_env.environment = env
+	add_child(world_env)
 
 
 func _process(delta: float) -> void:

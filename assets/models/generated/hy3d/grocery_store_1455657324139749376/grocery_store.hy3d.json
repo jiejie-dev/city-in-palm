@@ -1,0 +1,69 @@
+{
+  "asset_slug": "grocery_store",
+  "job_id": "1455657324139749376",
+  "prompt": "写实风格小型城市杂货店，单层商业建筑，木质与砖墙混合，适合上帝视角城市建造游戏，底座平整",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376",
+  "output_res_dir": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376",
+  "result_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/e7d26834-d046-43d3-8211-9e80b1a63f65_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=78cae68f41a6b7c889d1cb842ac0e8fa08cc3acd",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_e7d26834-d046-43d3-8211-9e80b1a63f65_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=eba01a5d01b17e510b8f8d634bdfbef28c56e5aa",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview.png",
+          "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_e7d26834-d046-43d3-8211-9e80b1a63f65_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=eba01a5d01b17e510b8f8d634bdfbef28c56e5aa",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store.zip",
+      "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store.zip",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/e7d26834-d046-43d3-8211-9e80b1a63f65_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=ae13efcb3db91f780dafe042a78a149372adae63",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_e7d26834-d046-43d3-8211-9e80b1a63f65_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=eba01a5d01b17e510b8f8d634bdfbef28c56e5aa",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview_1.png",
+          "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview_1.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_e7d26834-d046-43d3-8211-9e80b1a63f65_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=eba01a5d01b17e510b8f8d634bdfbef28c56e5aa",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview_1.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview_1.png"
+    }
+  ],
+  "downloaded_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/e7d26834-d046-43d3-8211-9e80b1a63f65_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=78cae68f41a6b7c889d1cb842ac0e8fa08cc3acd",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store.zip",
+      "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store.zip"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_e7d26834-d046-43d3-8211-9e80b1a63f65_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=eba01a5d01b17e510b8f8d634bdfbef28c56e5aa",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview.png",
+      "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/e7d26834-d046-43d3-8211-9e80b1a63f65_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=ae13efcb3db91f780dafe042a78a149372adae63",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_e7d26834-d046-43d3-8211-9e80b1a63f65_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1780950424%3B1781036824&q-key-time=1780950424%3B1781036824&q-header-list=host&q-url-param-list=&q-signature=eba01a5d01b17e510b8f8d634bdfbef28c56e5aa",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview_1.png",
+      "res_path": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_preview_1.png"
+    }
+  ]
+}

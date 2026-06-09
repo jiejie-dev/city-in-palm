@@ -2,7 +2,7 @@ extends Node3D
 ## 网格可视化系统 - 显示地面网格和地形颜色
 
 @export var cell_size: float = Constants.CELL_SIZE
-@export var show_grid_lines: bool = true
+@export var show_grid_lines: bool = false
 @export var show_terrain_colors: bool = true
 @export var grid_line_width: float = 0.08
 @export var grid_line_height: float = 0.05
@@ -24,9 +24,12 @@ var terrain_colors: Dictionary = {
 }
 
 var _mesh_instance: MeshInstance3D
+var _water_mesh_instance: MeshInstance3D
+var _decorations_root: Node3D
 var _terrain_collision_body: StaticBody3D
 var _grid_lines_instance: MeshInstance3D
 var _grid_mesh: ArrayMesh
+var _terrain_shader_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -55,6 +58,8 @@ func _create_grid_visualization() -> void:
 
 	# 创建地面网格
 	_create_terrain_mesh()
+	_create_water_mesh()
+	_create_terrain_decorations()
 
 	# 创建地面碰撞体
 	_create_terrain_collision()
@@ -116,16 +121,21 @@ func _add_tile_to_mesh(
 	vertex_index: int
 ) -> int:
 	var color: Color = _get_tile_color(x, y, tile)
-	var pos := Vector3(x * cell_size, 0, y * cell_size)
+	var surface_y := TerrainHeight.get_surface_height(x, y, _get_visual_tile(tile))
+	var tile_meta := TerrainHeight.get_tile_uv2(_get_visual_tile(tile))
+	var pos := Vector3(x * cell_size, surface_y, y * cell_size)
 
-	# 添加一个四边形（两个三角形）
 	surface_tool.set_color(color)
+	surface_tool.set_uv2(tile_meta)
 	surface_tool.add_vertex(pos)
 	surface_tool.set_color(color)
+	surface_tool.set_uv2(tile_meta)
 	surface_tool.add_vertex(pos + Vector3(cell_size, 0, 0))
 	surface_tool.set_color(color)
+	surface_tool.set_uv2(tile_meta)
 	surface_tool.add_vertex(pos + Vector3(cell_size, 0, cell_size))
 	surface_tool.set_color(color)
+	surface_tool.set_uv2(tile_meta)
 	surface_tool.add_vertex(pos + Vector3(0, 0, cell_size))
 
 	surface_tool.add_index(vertex_index)
@@ -137,12 +147,200 @@ func _add_tile_to_mesh(
 	return vertex_index + 4
 
 
-func _create_terrain_material() -> StandardMaterial3D:
+func _create_water_mesh() -> void:
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var render_distance := 50
+	var center_x := GridManager.grid_width / 2
+	var center_y := GridManager.grid_height / 2
+	var vertex_index := 0
+
+	for x in range(maxi(0, center_x - render_distance), mini(GridManager.grid_width, center_x + render_distance)):
+		for y in range(maxi(0, center_y - render_distance), mini(GridManager.grid_height, center_y + render_distance)):
+			var tile := GridManager.get_tile(x, y)
+			if tile and _is_water_tile(tile):
+				vertex_index = _add_water_tile_to_mesh(surface_tool, x, y, tile, vertex_index)
+
+	if vertex_index == 0:
+		return
+
+	surface_tool.generate_normals()
+	_water_mesh_instance = MeshInstance3D.new()
+	_water_mesh_instance.mesh = surface_tool.commit()
+	_water_mesh_instance.material_override = _create_water_material()
+	_water_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_water_mesh_instance)
+
+
+func _is_water_tile(tile: GridTileData) -> bool:
+	return tile.type == Constants.TileType.WATER or tile.is_river
+
+
+func _add_water_tile_to_mesh(
+	surface_tool: SurfaceTool,
+	x: int,
+	y: int,
+	tile: GridTileData,
+	vertex_index: int
+) -> int:
+	var surface_y := TerrainHeight.get_surface_height(x, y, tile) + 0.08
+	var pos := Vector3(x * cell_size, surface_y, y * cell_size)
+	var tile_meta := TerrainHeight.get_tile_uv2(tile)
+
+	surface_tool.set_uv2(tile_meta)
+	surface_tool.add_vertex(pos)
+	surface_tool.set_uv2(tile_meta)
+	surface_tool.add_vertex(pos + Vector3(cell_size, 0, 0))
+	surface_tool.set_uv2(tile_meta)
+	surface_tool.add_vertex(pos + Vector3(cell_size, 0, cell_size))
+	surface_tool.set_uv2(tile_meta)
+	surface_tool.add_vertex(pos + Vector3(0, 0, cell_size))
+
+	surface_tool.add_index(vertex_index)
+	surface_tool.add_index(vertex_index + 1)
+	surface_tool.add_index(vertex_index + 2)
+	surface_tool.add_index(vertex_index)
+	surface_tool.add_index(vertex_index + 2)
+	surface_tool.add_index(vertex_index + 3)
+	return vertex_index + 4
+
+
+func _create_terrain_decorations() -> void:
+	_decorations_root = Node3D.new()
+	_decorations_root.name = "TerrainDecorations"
+	add_child(_decorations_root)
+
+	var tree_mesh := _create_simple_tree_mesh()
+	var render_distance := 50
+	var center_x := GridManager.grid_width / 2
+	var center_y := GridManager.grid_height / 2
+
+	for x in range(maxi(0, center_x - render_distance), mini(GridManager.grid_width, center_x + render_distance)):
+		for y in range(maxi(0, center_y - render_distance), mini(GridManager.grid_height, center_y + render_distance)):
+			var tile := GridManager.get_tile(x, y)
+			if tile == null:
+				continue
+			if tile.type == Constants.TileType.FOREST and (x + y) % 2 == 0:
+				_spawn_tree_instance(tree_mesh, x, y, tile)
+			elif tile.type == Constants.TileType.MOUNTAIN and (x * 3 + y) % 5 == 0:
+				_spawn_rock_instance(x, y, tile)
+
+
+func _create_simple_tree_mesh() -> ArrayMesh:
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	var trunk_color := Color(0.35, 0.22, 0.12)
+	var leaf_color := Color(0.12, 0.42, 0.14)
+	var vertex_index := 0
+	vertex_index = _add_box(surface_tool, Vector3(-0.35, 0.0, -0.35), Vector3(0.35, 2.2, 0.35), trunk_color, vertex_index)
+	_add_box(surface_tool, Vector3(-1.1, 1.8, -1.1), Vector3(1.1, 4.6, 1.1), leaf_color, vertex_index)
+
+	surface_tool.generate_normals()
+	return surface_tool.commit()
+
+
+func _add_box(surface_tool: SurfaceTool, min_pos: Vector3, max_pos: Vector3, color: Color, vertex_index: int) -> int:
+	var corners := [
+		Vector3(min_pos.x, min_pos.y, min_pos.z),
+		Vector3(max_pos.x, min_pos.y, min_pos.z),
+		Vector3(max_pos.x, min_pos.y, max_pos.z),
+		Vector3(min_pos.x, min_pos.y, max_pos.z),
+	]
+	var top := [
+		Vector3(min_pos.x, max_pos.y, min_pos.z),
+		Vector3(max_pos.x, max_pos.y, min_pos.z),
+		Vector3(max_pos.x, max_pos.y, max_pos.z),
+		Vector3(min_pos.x, max_pos.y, max_pos.z),
+	]
+	var start := vertex_index
+	for corner in corners:
+		surface_tool.set_color(color)
+		surface_tool.add_vertex(corner)
+	for corner in top:
+		surface_tool.set_color(color)
+		surface_tool.add_vertex(corner)
+
+	var faces := [
+		[0, 1, 2], [0, 2, 3],
+		[4, 6, 5], [4, 7, 6],
+		[0, 4, 5], [0, 5, 1],
+		[1, 5, 6], [1, 6, 2],
+		[2, 6, 7], [2, 7, 3],
+		[3, 7, 4], [3, 4, 0],
+	]
+	for face in faces:
+		surface_tool.add_index(start + face[0])
+		surface_tool.add_index(start + face[1])
+		surface_tool.add_index(start + face[2])
+	return start + 8
+
+
+func _spawn_tree_instance(tree_mesh: ArrayMesh, x: int, y: int, tile: GridTileData) -> void:
+	var tree := MeshInstance3D.new()
+	tree.mesh = tree_mesh
+	tree.material_override = _create_decoration_material()
+	var surface_y := TerrainHeight.get_surface_height(x, y, tile)
+	tree.position = Vector3(
+		x * cell_size + cell_size * 0.5,
+		surface_y,
+		y * cell_size + cell_size * 0.5
+	)
+	tree.rotation.y = deg_to_rad(float((x * 17 + y * 29) % 360))
+	tree.scale = Vector3.ONE * (0.85 + float((x + y) % 4) * 0.08)
+	_decorations_root.add_child(tree)
+
+
+func _spawn_rock_instance(x: int, y: int, tile: GridTileData) -> void:
+	var rock := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(2.2, 1.4 + float((x + y) % 3) * 0.6, 2.0)
+	rock.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.48, 0.46, 0.42)
+	material.roughness = 0.95
+	rock.material_override = material
+	var surface_y := TerrainHeight.get_surface_height(x, y, tile)
+	rock.position = Vector3(
+		x * cell_size + cell_size * 0.5,
+		surface_y + mesh.size.y * 0.5,
+		y * cell_size + cell_size * 0.5
+	)
+	rock.rotation.y = deg_to_rad(float((x * 13 + y * 7) % 360))
+	_decorations_root.add_child(rock)
+
+
+func _create_decoration_material() -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	return material
+
+
+func _create_terrain_material() -> ShaderMaterial:
+	if _terrain_shader_material == null:
+		var shader := load("res://assets/shaders/terrain_landscape.gdshader")
+		_terrain_shader_material = ShaderMaterial.new()
+		_terrain_shader_material.shader = shader
+	_update_debug_shader_strength()
+	return _terrain_shader_material
+
+
+func _create_water_material() -> ShaderMaterial:
+	var shader := load("res://assets/shaders/terrain_landscape.gdshader")
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("debug_overlay_strength", 0.0)
+	material.set_shader_parameter("time_scale", 1.35)
+	return material
+
+
+func _update_debug_shader_strength() -> void:
+	if _terrain_shader_material == null:
+		return
+	var strength := 0.0 if debug_overlay_mode == "none" else 1.0
+	_terrain_shader_material.set_shader_parameter("debug_overlay_strength", strength)
 
 
 ## 创建网格线
@@ -229,6 +427,12 @@ func _clear_grid_visualization() -> void:
 	if _mesh_instance:
 		_mesh_instance.queue_free()
 		_mesh_instance = null
+	if _water_mesh_instance:
+		_water_mesh_instance.queue_free()
+		_water_mesh_instance = null
+	if _decorations_root:
+		_decorations_root.queue_free()
+		_decorations_root = null
 	if _terrain_collision_body:
 		_terrain_collision_body.queue_free()
 		_terrain_collision_body = null
@@ -239,6 +443,7 @@ func _clear_grid_visualization() -> void:
 
 func set_debug_overlay_mode(mode: String) -> void:
 	debug_overlay_mode = mode if DEBUG_OVERLAY_MODES.has(mode) else "none"
+	_update_debug_shader_strength()
 	refresh_overlay()
 
 
@@ -252,14 +457,15 @@ func cycle_debug_overlay_mode() -> String:
 
 
 func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
+	var visual_tile := _get_visual_tile(tile)
 	if debug_overlay_mode == "none":
-		if tile.is_river:
+		if visual_tile.is_river:
 			return Color(0.15, 0.45, 0.82, 1.0)
-		return terrain_colors.get(tile.type, Color.WHITE)
+		return terrain_colors.get(visual_tile.type, Color.WHITE)
 	if debug_overlay_mode == "terrain":
-		if tile.is_river:
+		if visual_tile.is_river:
 			return Color(0.1, 0.55, 0.95, 1.0)
-		var base_color: Color = terrain_colors.get(tile.type, Color.WHITE)
+		var base_color: Color = terrain_colors.get(visual_tile.type, Color.WHITE)
 		return base_color.lightened(0.12)
 	if debug_overlay_mode == "rivers":
 		return get_debug_tile_color("rivers", get_river_overlay_intensity(tile, Vector2i(x, y)))
@@ -267,6 +473,12 @@ func _get_tile_color(x: int, y: int, tile: GridTileData) -> Color:
 	if GridManager.has_method("get_resource_layer_value"):
 		value = float(GridManager.call("get_resource_layer_value", Vector2i(x, y), debug_overlay_mode))
 	return get_debug_tile_color(debug_overlay_mode, value)
+
+
+func _get_visual_tile(tile: GridTileData) -> GridTileData:
+	if tile.type == Constants.TileType.ROAD or tile.type == Constants.TileType.BUILDING:
+		return GridTileData.create(tile.position, Constants.TileType.PLAIN)
+	return tile
 
 
 func get_river_overlay_intensity(tile: GridTileData, pos: Vector2i) -> float:
@@ -315,9 +527,17 @@ func refresh_overlay() -> void:
 	if _mesh_instance:
 		_mesh_instance.queue_free()
 		_mesh_instance = null
+	if _water_mesh_instance:
+		_water_mesh_instance.queue_free()
+		_water_mesh_instance = null
+	if _decorations_root:
+		_decorations_root.queue_free()
+		_decorations_root = null
 	_mesh_instance = MeshInstance3D.new()
 	add_child(_mesh_instance)
 	_create_terrain_mesh()
+	_create_water_mesh()
+	_create_terrain_decorations()
 
 
 ## 完整刷新网格可视化

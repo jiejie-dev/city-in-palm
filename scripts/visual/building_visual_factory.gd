@@ -1,0 +1,158 @@
+class_name BuildingVisualFactory
+extends RefCounted
+## 从混元生3D产物或占位模型创建建筑可视化节点。
+
+const MODEL_BY_CONFIG_ID := {
+	"house": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	"stone_cottage": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	"apartment": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	"premium_apartment": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	"luxury_residence": "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	"grocery_store": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
+	"farm": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
+	"greenhouse": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
+	"city_hall": "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
+	"police_station": "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
+}
+
+const CATEGORY_FALLBACK_MODEL := {
+	Constants.BuildingCategory.RESIDENTIAL: "res://assets/models/generated/hy3d/city_house_1455250295881449472/city_house.glb",
+	Constants.BuildingCategory.COMMERCIAL: "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
+	Constants.BuildingCategory.AGRICULTURE: "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
+	Constants.BuildingCategory.CIVIC: "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
+}
+
+
+static func create_building_node(config: BuildingData, grid_pos: Vector2i) -> Node3D:
+	if BuildingManager.is_road_config_id(config.id):
+		return RoadVisualFactory.create_road_node(config.id, grid_pos)
+
+	var model_path := _resolve_model_path(config)
+	if model_path != "" and ResourceLoader.exists(model_path):
+		var imported := _instantiate_glb(model_path)
+		if imported:
+			_fit_model_to_footprint(imported, config, grid_pos)
+			_add_selection_collision(imported, config)
+			return imported
+
+	return null
+
+
+static func has_generated_model(config: BuildingData) -> bool:
+	return _resolve_model_path(config) != ""
+
+
+static func _resolve_model_path(config: BuildingData) -> String:
+	if MODEL_BY_CONFIG_ID.has(config.id):
+		return MODEL_BY_CONFIG_ID[config.id]
+	if CATEGORY_FALLBACK_MODEL.has(config.category):
+		return CATEGORY_FALLBACK_MODEL[config.category]
+	return ""
+
+
+static func _instantiate_glb(model_path: String) -> Node3D:
+	var scene: PackedScene = load(model_path)
+	if scene == null:
+		return null
+	var instance: Node3D = scene.instantiate()
+	if instance == null:
+		return null
+	return instance
+
+
+static func align_building_y(node: Node3D, grid_pos: Vector2i) -> void:
+	var bounds := _calculate_bounds(node)
+	var surface_y := TerrainHeight.get_surface_height(
+		grid_pos.x,
+		grid_pos.y,
+		GridManager.get_tile_at(grid_pos)
+	)
+	node.position.y = surface_y - bounds.position.y
+
+
+static func _fit_model_to_footprint(node: Node3D, config: BuildingData, grid_pos: Vector2i) -> void:
+	var size_value: int = config.size + 1
+	var target_size := float(size_value) * Constants.CELL_SIZE * 0.88
+	var bounds := _calculate_bounds(node)
+	var longest := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+	if longest <= 0.001:
+		return
+
+	var scale_factor := target_size / longest
+	node.scale = Vector3.ONE * scale_factor
+	align_building_y(node, grid_pos)
+
+
+static func _calculate_bounds(node: Node3D) -> AABB:
+	return _accumulate_bounds(node, Transform3D.IDENTITY)
+
+
+static func _accumulate_bounds(node: Node, parent_transform: Transform3D) -> AABB:
+	var node_transform := parent_transform
+	if node is Node3D:
+		node_transform = parent_transform * node.transform
+
+	var combined := AABB()
+	var started := false
+
+	if node is MeshInstance3D and node.mesh:
+		var mesh_aabb := _transform_aabb(node.mesh.get_aabb(), node_transform)
+		combined = mesh_aabb
+		started = true
+
+	for child in node.get_children():
+		var child_aabb := _accumulate_bounds(child, node_transform)
+		if child_aabb.size.length_squared() <= 0.0:
+			continue
+		combined = child_aabb if not started else combined.merge(child_aabb)
+		started = true
+
+	return combined if started else AABB(Vector3.ZERO, Vector3.ONE)
+
+
+static func _transform_aabb(aabb: AABB, transform: Transform3D) -> AABB:
+	var result := AABB()
+	var started := false
+	for i in range(8):
+		var corner := aabb.get_endpoint(i)
+		var transformed := transform * corner
+		if not started:
+			result = AABB(transformed, Vector3.ZERO)
+			started = true
+		else:
+			result = result.expand(transformed)
+	return result
+
+
+static func _find_mesh_instances(node: Node) -> Array[MeshInstance3D]:
+	var result: Array[MeshInstance3D] = []
+	if node is MeshInstance3D:
+		result.append(node)
+	for child in node.get_children():
+		result.append_array(_find_mesh_instances(child))
+	return result
+
+
+static func _add_selection_collision(node: Node3D, config: BuildingData) -> void:
+	if _find_static_body(node):
+		return
+
+	var bounds := _calculate_bounds(node)
+	var static_body := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = bounds.size
+	collision.shape = shape
+	static_body.add_child(collision)
+	static_body.position = bounds.get_center()
+	node.add_child(static_body)
+
+
+static func _find_static_body(node: Node) -> StaticBody3D:
+	if node is StaticBody3D:
+		return node
+	for child in node.get_children():
+		var found := _find_static_body(child)
+		if found:
+			return found
+	return null

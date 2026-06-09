@@ -140,7 +140,7 @@ func _create_preview_object() -> void:
 	if current_config.prefab:
 		preview_object = current_config.prefab.instantiate()
 	else:
-		preview_object = _create_procedural_building(current_config)
+		preview_object = _instantiate_building_visual(current_config, current_grid_position)
 
 	preview_object.name = "BuildingPreview"
 	add_child(preview_object)
@@ -185,7 +185,11 @@ func _update_preview_position() -> void:
 		# 对齐到网格中心
 		var world_pos := GridManager.get_building_world_center(current_grid_position, current_config.size)
 
-		preview_object.position = world_pos
+		preview_object.position = Vector3(world_pos.x, preview_object.position.y, world_pos.z)
+		if BuildingVisualFactory.has_generated_model(current_config) and not _is_current_config_road():
+			BuildingVisualFactory.align_building_y(preview_object, current_grid_position)
+		else:
+			preview_object.position = world_pos
 		preview_object.visible = true
 
 		if _is_current_config_road():
@@ -581,10 +585,17 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 	if config.prefab:
 		building_obj = config.prefab.instantiate()
 	else:
+		building_obj = _instantiate_building_visual(config, instance.position)
+
+	if building_obj == null:
 		building_obj = _create_procedural_building(config)
 
 	building_obj.name = "Building_%s" % instance.id
-	building_obj.position = world_pos
+	building_obj.position = Vector3(world_pos.x, building_obj.position.y, world_pos.z)
+	if BuildingVisualFactory.has_generated_model(config) and not BuildingManager.is_road_config_id(config.id):
+		BuildingVisualFactory.align_building_y(building_obj, instance.position)
+	else:
+		building_obj.position = world_pos
 	add_child(building_obj)
 	_connect_building_selection(building_obj, instance)
 
@@ -674,6 +685,10 @@ func _set_collision_enabled(node: Node, enabled: bool) -> void:
 
 
 ## 创建程序化建筑模型
+func _instantiate_building_visual(config: BuildingData, grid_pos: Vector2i) -> Node3D:
+	return BuildingVisualFactory.create_building_node(config, grid_pos)
+
+
 func _create_procedural_building(config: BuildingData) -> Node3D:
 	var root := Node3D.new()
 	var size_value: int = config.size + 1
