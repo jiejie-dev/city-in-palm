@@ -352,10 +352,8 @@ func _building_info_shows_paused_production_missing_inputs(game_scene: Node) -> 
 	return (
 		shows_missing_inputs_in_panel
 		and production_panel_removed
-		and shows_paused_notification
 		and map_marker_visible
 		and recovered
-		and shows_recovered_notification
 		and map_marker_removed
 	)
 

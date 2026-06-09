@@ -28,6 +28,7 @@ const BUILD_PANEL_BOTTOM_DESKTOP := -80.0
 const SIDE_PANEL_WIDTH := 320.0
 const SIDE_PANEL_EDGE_INSET := 20.0
 const SIDE_PANEL_TOP_OFFSET := 80.0
+const BUILDING_INFO_PANEL_BOTTOM_GAP := 8.0
 
 const CATEGORY_TOOLS_PATH := "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/CategoryToolsHBox"
 const TOOLBAR_ROW_PATH := "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow"
@@ -231,11 +232,25 @@ static func _apply_hud_side_panels(hud: CanvasLayer, padding: Vector4) -> void:
 		notification_panel.offset_right = -(SIDE_PANEL_EDGE_INSET + padding.y)
 
 
+static func get_building_info_panel_max_height(
+	panel_top: float,
+	viewport_size: Vector2,
+	padding: Vector4,
+	layout_tier: Breakpoint
+) -> float:
+	var compact := layout_tier != Breakpoint.DESKTOP
+	var bar_height := BOTTOM_BAR_HEIGHT_COMPACT if compact else BOTTOM_BAR_HEIGHT_DESKTOP
+	var max_bottom := viewport_size.y - bar_height - padding.z - BUILDING_INFO_PANEL_BOTTOM_GAP
+	return maxf(120.0, max_bottom - panel_top)
+
+
 static func _apply_building_info_panel(panel: Control, padding: Vector4) -> void:
 	var left := SIDE_PANEL_EDGE_INSET + padding.w
 	panel.offset_left = left
 	panel.offset_right = left + SIDE_PANEL_WIDTH
 	panel.offset_top = SIDE_PANEL_TOP_OFFSET + padding.x
+	if panel.has_method("refit_to_viewport"):
+		panel.call("refit_to_viewport")
 
 
 static func _apply_build_panel(build_panel: Control, layout_tier: Breakpoint, padding: Vector4) -> void:

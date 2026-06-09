@@ -1,10 +1,10 @@
 class_name UICursorManager
 extends RefCounted
-## 游戏内鼠标指针：默认大号箭头与推土机模式指针
+## 游戏内鼠标指针：默认箭头与推土机模式指针
 
-const DEFAULT_CURSOR_SIZE := 36
+const DEFAULT_CURSOR_SIZE := 18
 const BULLDOZER_CURSOR_SIZE := 40
-const DEFAULT_HOTSPOT := Vector2(4, 4)
+const DEFAULT_HOTSPOT := Vector2(2, 2)
 const BULLDOZER_HOTSPOT := Vector2(10, 18)
 const BULLDOZER_CURSOR_SHAPE := Input.CURSOR_CROSS
 
@@ -142,13 +142,13 @@ static func _create_arrow_texture() -> ImageTexture:
 	var fill := Color(0.96, 0.97, 0.99, 1.0)
 	var outline := Color(0.08, 0.1, 0.14, 1.0)
 	var points := PackedVector2Array([
-		Vector2(4, 4),
-		Vector2(4, 28),
-		Vector2(12, 22),
-		Vector2(18, 32),
-		Vector2(22, 30),
-		Vector2(16, 20),
-		Vector2(26, 18),
+		Vector2(2, 2),
+		Vector2(2, 14),
+		Vector2(6, 11),
+		Vector2(9, 16),
+		Vector2(11, 15),
+		Vector2(8, 10),
+		Vector2(13, 9),
 	])
 
 	for y in range(size):
@@ -158,7 +158,7 @@ static func _create_arrow_texture() -> ImageTexture:
 
 	for y in range(size):
 		for x in range(size):
-			if image.get_pixel(x, y).a < 0.5 and _is_near_polygon_edge(Vector2(x, y), points, 1.2):
+			if image.get_pixel(x, y).a < 0.5 and _is_near_polygon_edge(Vector2(x, y), points, 0.6):
 				image.set_pixel(x, y, outline)
 
 	return ImageTexture.create_from_image(image)

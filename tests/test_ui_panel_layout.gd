@@ -53,7 +53,10 @@ func test_building_info_panel_exposes_management_controls() -> void:
 	assert_false(building_info.get_node_or_null("DemolishConfirmModal") != null, "确认模态不应嵌套在建筑详情面板内")
 	assert_true(panel_script.contains("apply_panel_action_button"), "建筑详情操作按钮应使用统一悬停高亮样式")
 	assert_true(panel_script.contains("_format_management_summary"), "建筑信息面板应集中格式化状态/产能摘要")
-	assert_true(panel_script.contains("_format_construction_remaining_time"), "建筑信息面板应集中格式化建造剩余时间")
+	assert_true(
+		panel_script.contains("BuildingStatusTooltipText.format_construction_remaining_time"),
+		"建筑信息面板应复用统一格式化器显示建造剩余时间"
+	)
 	assert_true(panel_script.contains("_confirm_demolish"), "确认后才应执行拆除")
 
 	building_info.free()
@@ -76,7 +79,13 @@ func test_building_info_panel_keeps_fixed_width_and_wraps_text() -> void:
 	assert_eq(building_info.offset_right - building_info.offset_left, expected_width, "建筑详情面板宽度应固定为 320px")
 	assert_eq(building_info.custom_minimum_size.x, expected_width, "建筑详情面板最小宽度应与固定宽度一致")
 	assert_true(panel_script.contains("_show_after_layout_fit"), "选中建筑后应先布局再显示，避免高度闪烁")
+	assert_true(panel_script.contains("_finalize_show_after_layout_fit"), "首次展示前应完成二次布局，避免撑满后再收缩")
+	assert_true(panel_script.contains("_reveal_panel_after_layout"), "布局完成后再恢复可见，避免首次字体测量撑满屏幕")
+	assert_true(panel_script.contains("_set_panel_presentation_visible"), "展示前应暂时忽略鼠标并隐藏绘制")
+	assert_true(panel_script.contains("_apply_content_layout_width"), "建筑详情面板应固定内容区宽度以正确换行")
 	assert_true(panel_script.contains("_fit_panel_height_to_contents"), "建筑详情面板只应按内容调整高度，不应改变宽度")
+	assert_true(panel_script.contains("_get_max_panel_height"), "建筑详情面板高度应受底部栏限制")
+	assert_true(panel_script.contains("ContentScroll"), "内容超出时应通过滚动容器承载")
 	assert_false(panel_script.contains("offset_left ="), "建筑详情脚本不应动态修改左边距导致宽度变化")
 	assert_false(panel_script.contains("offset_right ="), "建筑详情脚本不应动态修改右边距导致宽度变化")
 	for label_path in wrapping_labels:
@@ -416,6 +425,10 @@ func test_hud_notifications_use_toast_component() -> void:
 	assert_true(hud_script.contains("TOAST_SCENE"), "HUD 通知应使用 Toast 组件")
 	assert_true(hud_script.contains("MAX_TOASTS"), "HUD 应限制同时显示的通知数量")
 	assert_true(ResourceLoader.exists("res://resources/ui/components/ui_toast.tscn"), "Toast 场景应存在")
+	assert_false(
+		hud_script.contains("PRODUCTION_STATUS_CHANGED"),
+		"生产暂停/恢复不应再通过 HUD Toast 或 Banner 提示"
+	)
 
 
 func test_main_menu_shows_autosave_summary() -> void:

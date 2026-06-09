@@ -112,7 +112,6 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
-	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 	EventSystem.subscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.subscribe(GameEvents.GAME_SAVED, _on_game_saved)
 	EventSystem.subscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
@@ -158,7 +157,6 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_BUILD_FAILED, _on_build_failed)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_feedback_refresh)
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
-	EventSystem.unsubscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVING, _on_game_saving)
 	EventSystem.unsubscribe(GameEvents.GAME_SAVED, _on_game_saved)
 	EventSystem.unsubscribe(GameEvents.BUILDING_PLACEMENT_FEEDBACK, _on_placement_feedback)
@@ -468,36 +466,6 @@ func _get_building_name(building_id: String) -> String:
 	return building_id
 
 
-func _get_resource_names_from_step(step: Dictionary) -> Dictionary:
-	var result: Dictionary = {}
-	for key in ["input", "output"]:
-		var items: Array = step.get(key, [])
-		for item in items:
-			var resource_id: String = item.get("resource_id", "")
-			if resource_id != "":
-				result[resource_id] = _get_resource_display_name(resource_id)
-	return result
-
-
-func _get_current_amounts_from_step(step: Dictionary) -> Dictionary:
-	var result: Dictionary = {}
-	var input: Array = step.get("input", [])
-	for item in input:
-		var resource_id: String = item.get("resource_id", "")
-		if resource_id != "":
-			result[resource_id] = ResourceManager.get_resource_amount(resource_id)
-	return result
-
-
-func _get_resource_display_name(resource_id: String) -> String:
-	var resource_path := "res://resources/resources/%s.tres" % resource_id
-	if FileAccess.file_exists(resource_path):
-		var resource = load(resource_path)
-		if resource is ResourceData:
-			return (resource as ResourceData).display_name
-	return resource_id
-
-
 ## 建造开始回调
 func _on_building_placed(instance) -> void:
 	if not instance is BuildingInstance:
@@ -530,44 +498,6 @@ func _on_build_failed(data) -> void:
 	var building_name: String = data.get("building_name", "建筑")
 	var reason: String = data.get("reason", "无法建造")
 	show_notification("无法建造 %s：%s" % [building_name, reason])
-
-
-func _on_production_status_changed(data) -> void:
-	if not data is Dictionary:
-		return
-
-	_bind_nodes()
-	var building_id: String = data.get("building_id", "")
-	var building_name := _get_building_name(building_id)
-	var status: String = data.get("status", "")
-	var step: Dictionary = data.get("step", {})
-	var reason := ""
-	if status == "paused":
-		reason = _feedback_formatter.format_production_blocked_reasons(data.get("blocked_reasons", []))
-		if reason == "":
-			reason = _feedback_formatter.format_missing_production_inputs(
-				step,
-				_get_current_amounts_from_step(step),
-				_get_resource_names_from_step(step)
-			)
-	var notification_text := _feedback_formatter.format_production_status_notification(
-		building_name,
-		status,
-		reason
-	)
-
-	if status == "paused" and notification_text != "":
-		if production_banner:
-			production_banner.show_banner(notification_text, UIBanner.BannerLevel.WARNING)
-		return
-
-	if status == "active" or status == "running":
-		if production_banner:
-			production_banner.clear_dismissed()
-			production_banner.hide_banner()
-
-	if notification_text != "":
-		show_notification(notification_text, 4.0)
 
 
 func _on_placement_feedback(data) -> void:

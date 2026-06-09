@@ -65,6 +65,8 @@ func test_ui_adapter_supports_game_scene_layout() -> void:
 	var adapter_script := FileAccess.get_file_as_string("res://scripts/ui/ui_adapter.gd")
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 	assert_true(adapter_script.contains("_apply_building_info_panel"), "UIAdapter 应适配建筑详情面板")
+	assert_true(adapter_script.contains("get_building_info_panel_max_height"), "UIAdapter 应计算建筑详情面板最大高度")
+	assert_true(adapter_script.contains("refit_to_viewport"), "建筑详情面板应在布局变化后重新适配高度")
 	assert_true(adapter_script.contains("_apply_hud_side_panels"), "UIAdapter 应适配 HUD 侧栏面板")
 	assert_true(adapter_script.contains("_apply_hud_overlay_panels"), "UIAdapter 应适配存档/设置面板")
 	assert_true(hud_script.contains("apply_game_scene_ui_layout"), "HUD 应触发游戏场景 UI 适配")

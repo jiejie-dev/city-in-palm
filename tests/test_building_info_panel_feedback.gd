@@ -73,10 +73,10 @@ func test_refresh_shows_construction_remaining_time() -> void:
 	instance.construction_progress = 0.25
 	panel.current_instance = instance
 
-	assert_true(panel.has_method("_format_construction_remaining_time"), "建筑信息面板需要格式化剩余建造时间")
-	if not panel.has_method("_format_construction_remaining_time"):
-		panel.free()
-		return
+	assert_true(
+		ResourceLoader.exists("res://scripts/ui/building_status_tooltip_text.gd"),
+		"剩余建造时间应通过 BuildingStatusTooltipText 格式化"
+	)
 
 	assert_true(panel.has_method("_get_configured_build_time"), "建筑信息面板需要能从配置读取建造时间")
 	if not panel.has_method("_get_configured_build_time"):
@@ -84,7 +84,8 @@ func test_refresh_shows_construction_remaining_time() -> void:
 		return
 	assert_true(float(panel.call("_get_configured_build_time", "house")) > 0.0, "住宅配置应能读到建造时间")
 
-	var remaining_text: String = panel.call("_format_construction_remaining_time", instance)
+	var config = panel.call("_get_building_config", "house")
+	var remaining_text: String = BuildingStatusTooltipText.format_construction_remaining_time(instance, config)
 	assert_true(remaining_text.begins_with("剩余: "), "剩余时间格式化应有清楚标签")
 	assert_true(remaining_text.ends_with("秒"), "剩余时间格式化应以秒为单位")
 
@@ -244,12 +245,16 @@ func test_paused_production_label_shows_missing_input_details() -> void:
 	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("irrigation_chain", "building_1")
 	chain.is_paused = true
 
-	assert_true(panel.has_method("_format_paused_production_label"), "暂停生产时面板需要格式化具体资源缺口")
-	if not panel.has_method("_format_paused_production_label"):
-		panel.free()
-		return
+	assert_true(
+		ResourceLoader.exists("res://scripts/ui/building_status_tooltip_text.gd"),
+		"暂停生产文案应集中在 BuildingStatusTooltipText"
+	)
 
-	var text: String = panel.call("_format_paused_production_label", "农场", chain_config, chain)
+	var text: String = BuildingStatusTooltipText.format_paused_production_label(
+		"农场",
+		chain_config,
+		chain
+	)
 	assert_true(text.contains("暂停"), "暂停生产文案应保留暂停状态")
 	assert_true(text.contains("缺少：水资源还差 4"), "暂停生产文案应显示具体输入资源缺口，当前为：%s" % text)
 	assert_true(text.contains("+15 粮食/8秒"), "暂停生产文案仍应显示恢复后产出，当前为：%s" % text)
@@ -277,7 +282,12 @@ func test_paused_production_label_prefers_status_report_blocked_reasons() -> voi
 		"blocked_reasons": ["道路网络未连接发电设施", "道路网络未连接水利设施"],
 	}
 
-	var text: String = panel.call("_format_paused_production_label", "木材加工厂", chain_config, chain, status_report)
+	var text: String = BuildingStatusTooltipText.format_paused_production_label(
+		"木材加工厂",
+		chain_config,
+		chain,
+		status_report
+	)
 	assert_true(text.contains("缺少市政服务：道路网络未连接发电设施，道路网络未连接水利设施"), "右侧建筑详情应显示生产暂停的具体市政/环境原因，当前为：%s" % text)
 	assert_false(text.contains("缺少：木材"), "已有阻塞原因时不应优先显示原料缺口")
 	assert_true(text.contains("+6 木材加工品/6秒"), "暂停原因旁仍应显示恢复后的产出数据，当前为：%s" % text)
@@ -288,5 +298,4 @@ func test_paused_production_label_prefers_status_report_blocked_reasons() -> voi
 func test_building_info_panel_uses_production_status_report_for_selected_building() -> void:
 	var panel_script_text := FileAccess.get_file_as_string(PANEL_SCRIPT_PATH)
 
-	assert_true(panel_script_text.contains("ProductionManager.build_chain_status_report(chain)"), "右侧建筑详情应使用生产管理器状态报告")
-	assert_true(panel_script_text.contains('"service_efficiency_multiplier"') or panel_script_text.contains("service_efficiency_multiplier"), "右侧建筑详情应能显示服务影响后的效率数据")
+	assert_true(panel_script_text.contains("BuildingStatusTooltipText.format_production_summary"), "右侧建筑详情应复用建筑状态文本格式化器")

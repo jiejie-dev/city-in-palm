@@ -14,14 +14,19 @@ var demolish_button: Button = null
 var demolish_confirm_dialog: UIConfirmModal = null
 var close_button: Button = null
 var status_dot: ColorRect = null
+var _content_scroll: ScrollContainer = null
+var _content_root: VBoxContainer = null
 
 const FIXED_PANEL_WIDTH := 320.0
+const CONTENT_MARGIN_HORIZONTAL := 12.0
 const MIN_PANEL_HEIGHT := 300.0
+const MIN_CLAMPED_PANEL_HEIGHT := 120.0
+
+const CONTENT_ROOT_PATH := "MarginContainer/ContentScroll/VBoxContainer"
 
 var current_instance: BuildingInstance = null
 var refresh_interval: float = 0.1
 var _refresh_timer: float = 0.0
-var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
 func _ready() -> void:
@@ -44,6 +49,16 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_SIZE_CHANGED and visible and current_instance:
+		call_deferred("refit_to_viewport")
+
+
+func refit_to_viewport() -> void:
+	if current_instance:
+		_fit_panel_height_to_contents()
+
+
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
 	EventSystem.unsubscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
@@ -64,31 +79,35 @@ func _process(delta: float) -> void:
 ## 绑定场景节点，兼容唯一名称引用失效的运行时情况
 func _bind_nodes() -> void:
 	if not name_label:
-		name_label = get_node_or_null("MarginContainer/VBoxContainer/Header/NameLabel") as Label
+		name_label = get_node_or_null("%s/Header/NameLabel" % CONTENT_ROOT_PATH) as Label
 	if not level_label:
-		level_label = get_node_or_null("MarginContainer/VBoxContainer/LevelLabel") as Label
+		level_label = get_node_or_null("%s/LevelLabel" % CONTENT_ROOT_PATH) as Label
 	if not management_summary_label:
-		management_summary_label = get_node_or_null("MarginContainer/VBoxContainer/ManagementSummaryLabel") as Label
+		management_summary_label = get_node_or_null("%s/ManagementSummaryLabel" % CONTENT_ROOT_PATH) as Label
 	if not status_label:
-		status_label = get_node_or_null("MarginContainer/VBoxContainer/StatusRow/StatusLabel") as Label
+		status_label = get_node_or_null("%s/StatusRow/StatusLabel" % CONTENT_ROOT_PATH) as Label
 	if not status_dot:
 		status_dot = get_node_or_null("%StatusDot") as ColorRect
 	if not construction_remaining_label:
-		construction_remaining_label = get_node_or_null("MarginContainer/VBoxContainer/ConstructionRemainingLabel") as Label
+		construction_remaining_label = get_node_or_null("%s/ConstructionRemainingLabel" % CONTENT_ROOT_PATH) as Label
 	if not progress_bar:
 		progress_bar = get_node_or_null("%ProgressBar") as ProgressBar
 	if not progress_percent_label:
 		progress_percent_label = get_node_or_null("%ProgressPercentLabel") as Label
 	if not production_label:
-		production_label = get_node_or_null("MarginContainer/VBoxContainer/ProductionLabel") as Label
+		production_label = get_node_or_null("%s/ProductionLabel" % CONTENT_ROOT_PATH) as Label
 	if not upgrade_button:
-		upgrade_button = get_node_or_null("MarginContainer/VBoxContainer/ButtonBar/UpgradeButton") as Button
+		upgrade_button = get_node_or_null("%s/ButtonBar/UpgradeButton" % CONTENT_ROOT_PATH) as Button
 	if not demolish_button:
-		demolish_button = get_node_or_null("MarginContainer/VBoxContainer/ButtonBar/DemolishButton") as Button
+		demolish_button = get_node_or_null("%s/ButtonBar/DemolishButton" % CONTENT_ROOT_PATH) as Button
 	if not demolish_confirm_dialog:
 		demolish_confirm_dialog = _find_demolish_confirm_modal()
 	if not close_button:
-		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
+		close_button = get_node_or_null("%s/Header/CloseButton" % CONTENT_ROOT_PATH) as Button
+	if not _content_scroll:
+		_content_scroll = get_node_or_null("MarginContainer/ContentScroll") as ScrollContainer
+	if not _content_root:
+		_content_root = get_node_or_null(CONTENT_ROOT_PATH) as VBoxContainer
 
 
 func _setup_demolish_confirm_modal() -> void:
@@ -115,16 +134,59 @@ func _find_demolish_confirm_modal() -> UIConfirmModal:
 func _on_building_selected(instance) -> void:
 	if instance is BuildingInstance:
 		current_instance = instance
-		visible = false
-		refresh_selected_building()
+		_set_panel_presentation_visible(false)
+		_update_display()
 		call_deferred("_show_after_layout_fit")
 
 
 func _show_after_layout_fit() -> void:
 	if not current_instance:
 		return
-	_fit_panel_height_to_contents()
+	_set_panel_presentation_visible(false)
+	_sync_panel_layout_pass()
 	show()
+	call_deferred("_finalize_show_after_layout_fit")
+
+
+func _finalize_show_after_layout_fit() -> void:
+	if not current_instance or not is_visible_in_tree():
+		return
+	_sync_panel_layout_pass()
+	call_deferred("_reveal_panel_after_layout")
+
+
+func _reveal_panel_after_layout() -> void:
+	if not current_instance or not is_visible_in_tree():
+		return
+	_sync_panel_layout_pass()
+	_set_panel_presentation_visible(true)
+
+
+func _set_panel_presentation_visible(is_presented: bool) -> void:
+	modulate.a = 1.0 if is_presented else 0.0
+	mouse_filter = Control.MOUSE_FILTER_STOP if is_presented else Control.MOUSE_FILTER_IGNORE
+
+
+func _sync_panel_layout_pass() -> void:
+	_apply_content_layout_width()
+	_remeasure_wrapping_labels()
+	if _content_root:
+		_content_root.queue_sort()
+	reset_size()
+	_fit_panel_height_to_contents()
+
+
+func _remeasure_wrapping_labels() -> void:
+	for label in [
+		name_label,
+		level_label,
+		management_summary_label,
+		status_label,
+		construction_remaining_label,
+		production_label,
+	]:
+		if label:
+			label.reset_size()
 
 
 func _on_building_completed(instance) -> void:
@@ -181,38 +243,105 @@ func _update_display() -> void:
 	var chains := _get_active_chains_for_building(current_instance.id)
 	_update_status_dot(current_instance, chains)
 	_update_construction_remaining_label(current_instance)
-
-	# 生产信息
 	if chains.size() > 0:
 		var chain: ProductionChainInstance = chains[0]
-		var chain_config: ProductionChain = _get_production_chain_config(chain.config_id)
-		if chain_config:
-			var status_report := ProductionManager.build_chain_status_report(chain)
-			_update_progress_bar(current_instance, chain)
-			if bool(status_report.get("is_paused", chain.is_paused)):
-				production_label.text = _format_paused_production_label(config.building_name, chain_config, chain, status_report)
-			else:
-				production_label.text = _format_active_production_label(config.building_name, chain_config, chain, status_report)
-		else:
-			production_label.text = ""
-	elif config.output_resources.size() > 0:
-		production_label.text = "等待生产..."
+		_update_progress_bar(current_instance, chain)
 	else:
-		production_label.text = "无生产"
+		_update_progress_bar(current_instance, null)
+
+	# 生产信息
+	production_label.text = BuildingStatusTooltipText.format_production_summary(current_instance, config)
 
 	# 升级按钮
 	if upgrade_button:
 		upgrade_button.disabled = current_instance.level >= config.max_level
 		upgrade_button.text = "升级 (Lv.%d)" % (current_instance.level + 1)
-	_fit_panel_height_to_contents()
+	if visible:
+		_apply_content_layout_width()
+		_fit_panel_height_to_contents()
+
+
+func _get_content_width() -> float:
+	return FIXED_PANEL_WIDTH - CONTENT_MARGIN_HORIZONTAL * 2.0
+
+
+func _apply_content_layout_width() -> void:
+	_bind_nodes()
+	var content_width := _get_content_width()
+	if _content_scroll:
+		_content_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_content_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	if _content_root:
+		_content_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_content_root.custom_minimum_size.x = content_width
+
+	var header := get_node_or_null("%s/Header" % CONTENT_ROOT_PATH) as HBoxContainer
+	if header:
+		header.custom_minimum_size.x = content_width
+	if name_label and close_button:
+		var close_width := close_button.custom_minimum_size.x
+		if close_width <= 0.0:
+			close_width = close_button.size.x
+		name_label.custom_minimum_size.x = maxf(0.0, content_width - close_width - 8.0)
+
+	for row_path in ["StatusRow", "ProgressRow", "ButtonBar"]:
+		var row := get_node_or_null("%s/%s" % [CONTENT_ROOT_PATH, row_path]) as HBoxContainer
+		if row:
+			row.custom_minimum_size.x = content_width
+
+	for label in [
+		level_label,
+		management_summary_label,
+		construction_remaining_label,
+		production_label,
+	]:
+		if label:
+			label.custom_minimum_size.x = content_width
 
 
 func _fit_panel_height_to_contents() -> void:
+	_bind_nodes()
+	_apply_content_layout_width()
 	custom_minimum_size.x = FIXED_PANEL_WIDTH
 	reset_size()
-	var content_height := maxf(MIN_PANEL_HEIGHT, get_combined_minimum_size().y)
-	custom_minimum_size.y = content_height
-	offset_bottom = offset_top + content_height
+
+	var margin_container := get_node_or_null("MarginContainer") as MarginContainer
+	var margin_height := CONTENT_MARGIN_HORIZONTAL * 2.0
+	if margin_container:
+		margin_height = (
+			margin_container.get_theme_constant("margin_top")
+			+ margin_container.get_theme_constant("margin_bottom")
+		)
+
+	var natural_height := MIN_CLAMPED_PANEL_HEIGHT
+	if _content_root:
+		natural_height = _content_root.get_combined_minimum_size().y + margin_height
+
+	var max_height := _get_max_panel_height()
+	var panel_height := clampf(natural_height, MIN_CLAMPED_PANEL_HEIGHT, max_height)
+	if max_height >= MIN_PANEL_HEIGHT:
+		panel_height = maxf(panel_height, minf(MIN_PANEL_HEIGHT, max_height))
+
+	custom_minimum_size.y = panel_height
+	offset_bottom = offset_top + panel_height
+
+	if _content_scroll:
+		_content_scroll.vertical_scroll_mode = (
+			ScrollContainer.SCROLL_MODE_AUTO
+			if natural_height > panel_height + 0.5
+			else ScrollContainer.SCROLL_MODE_DISABLED
+		)
+
+
+func _get_max_panel_height() -> float:
+	if not is_inside_tree():
+		return MIN_PANEL_HEIGHT
+
+	var viewport_size := get_viewport().get_visible_rect().size
+	var padding := UIAdapter.get_safe_area_padding()
+	var layout_tier := UIAdapter.detect_breakpoint(viewport_size)
+	return UIAdapter.get_building_info_panel_max_height(offset_top, viewport_size, padding, layout_tier)
 
 
 func _update_progress_bar(instance: BuildingInstance, chain: ProductionChainInstance = null) -> void:
@@ -250,7 +379,8 @@ func _update_construction_remaining_label(instance: BuildingInstance) -> void:
 	if not construction_remaining_label:
 		return
 
-	var remaining_text := _format_construction_remaining_time(instance)
+	var config := _get_building_config(instance.config_id)
+	var remaining_text := BuildingStatusTooltipText.format_construction_remaining_time(instance, config)
 	construction_remaining_label.text = remaining_text
 	construction_remaining_label.visible = remaining_text != ""
 
@@ -285,34 +415,6 @@ func _format_building_status(instance: BuildingInstance) -> String:
 	return "运行中"
 
 
-func _format_construction_remaining_time(instance: BuildingInstance) -> String:
-	if not instance or not instance.is_under_construction:
-		return ""
-
-	var config := _get_building_config(instance.config_id)
-	var build_time := config.build_time if config else 0.0
-	if build_time <= 0.0:
-		build_time = _get_configured_build_time(instance.config_id)
-	if build_time <= 0.0:
-		return ""
-
-	var remaining_progress := 1.0 - clampf(instance.construction_progress, 0.0, 1.0)
-	var build_speed := 1.0
-	if not Engine.is_editor_hint():
-		var tile := GridManager.get_tile_at(instance.position)
-		if tile and tile.build_speed_bonus > 0.0:
-			build_speed = tile.build_speed_bonus
-
-	var remaining_seconds := (remaining_progress * build_time) / build_speed
-	return "剩余: %s" % _format_seconds_ceiled(remaining_seconds)
-
-
-func _format_seconds_ceiled(seconds: float) -> String:
-	if seconds <= 0.0:
-		return "0秒"
-	return "%d秒" % ceili(seconds)
-
-
 func _format_management_summary(instance: BuildingInstance) -> String:
 	var config := _get_building_config(instance.config_id)
 	if config and (config.id == "city_hall" or config.effect_type == "administration"):
@@ -328,104 +430,10 @@ func _format_management_summary(instance: BuildingInstance) -> String:
 	]
 
 
-func _format_paused_production_label(
-	building_name: String,
-	chain_config: ProductionChain,
-	chain: ProductionChainInstance,
-	status_report: Dictionary = {}
-) -> String:
-	var step := chain.get_current_step(chain_config)
-	var resource_names := _get_resource_names_from_step(step)
-	var utility_text := _feedback_formatter.format_production_blocked_reasons(
-		status_report.get("blocked_reasons", [])
-	)
-	var missing_text := _feedback_formatter.format_missing_production_inputs(
-		step,
-		_get_current_amounts_from_step(step),
-		resource_names
-	)
-	var reason_text := utility_text if utility_text != "" else missing_text
-	var status := "暂停 - 资源不足" if reason_text == "" else "暂停 - %s" % reason_text
-	var output_summary := _feedback_formatter.format_step_output(step, chain.efficiency, resource_names)
-	var efficiency_summary := _format_production_efficiency_summary(chain, status_report)
-
-	if output_summary == "":
-		return "%s：%s %s%s" % [building_name, chain_config.chain_name, status, efficiency_summary]
-
-	return "%s：%s %s | %s%s" % [building_name, chain_config.chain_name, status, output_summary, efficiency_summary]
-
-
-func _format_active_production_label(
-	building_name: String,
-	chain_config: ProductionChain,
-	chain: ProductionChainInstance,
-	status_report: Dictionary = {}
-) -> String:
-	var step := chain.get_current_step(chain_config)
-	var line := _feedback_formatter.format_production_line(
-		building_name,
-		chain_config.chain_name,
-		chain.progress,
-		false,
-		step,
-		chain.efficiency,
-		_get_resource_names_from_step(step)
-	)
-	return "%s%s" % [line, _format_production_efficiency_summary(chain, status_report)]
-
-
-func _format_production_efficiency_summary(
-	chain: ProductionChainInstance,
-	status_report: Dictionary = {}
-) -> String:
-	var service_multiplier := float(status_report.get("service_efficiency_multiplier", 1.0))
-	var parts: Array[String] = ["效率: %d%%" % roundi(chain.efficiency * 100.0)]
-	if not is_equal_approx(service_multiplier, 1.0):
-		parts.append("服务效率: %d%%" % roundi(service_multiplier * 100.0))
-	return " | %s" % " | ".join(parts)
-
-
 func _get_active_chains_for_building(building_id: String) -> Array:
 	if Engine.is_editor_hint():
 		return []
 	return ProductionManager.get_active_chains_for_building(building_id)
-
-
-func _get_production_chain_config(chain_id: String) -> ProductionChain:
-	if Engine.is_editor_hint():
-		return null
-	return ProductionManager.get_all_chain_configs().get(chain_id)
-
-
-func _get_resource_names_from_step(step: Dictionary) -> Dictionary:
-	var result: Dictionary = {}
-	for key in ["input", "output"]:
-		var items: Array = step.get(key, [])
-		for item in items:
-			var resource_id: String = item.get("resource_id", "")
-			if resource_id != "":
-				result[resource_id] = _get_resource_display_name(resource_id)
-	return result
-
-
-func _get_current_amounts_from_step(step: Dictionary) -> Dictionary:
-	var result: Dictionary = {}
-	var input: Array = step.get("input", [])
-	for item in input:
-		var resource_id: String = item.get("resource_id", "")
-		if resource_id == "":
-			continue
-		result[resource_id] = 0 if Engine.is_editor_hint() else ResourceManager.get_resource_amount(resource_id)
-	return result
-
-
-func _get_resource_display_name(resource_id: String) -> String:
-	var resource_path := "res://resources/resources/%s.tres" % resource_id
-	if FileAccess.file_exists(resource_path):
-		var resource = load(resource_path)
-		if resource is ResourceData:
-			return (resource as ResourceData).display_name
-	return resource_id
 
 
 func _get_building_config(config_id: String) -> BuildingData:
@@ -478,6 +486,7 @@ func _on_close() -> void:
 
 func clear_selection() -> void:
 	current_instance = null
+	_set_panel_presentation_visible(true)
 	hide()
 
 
@@ -518,5 +527,4 @@ func _confirm_demolish() -> void:
 		demolish_confirm_dialog.close_modal()
 
 	BuildingManager.demolish_building(current_instance.id)
-	current_instance = null
-	hide()
+	clear_selection()

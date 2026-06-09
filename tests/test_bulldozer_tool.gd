@@ -131,3 +131,27 @@ func test_bulldozer_mode_suppresses_regular_building_selection() -> void:
 		placer_script_text.contains("GameEvents.BUILDING_SELECTED") and placer_script_text.contains("return"),
 		"普通选择事件应在推土机模式下被短路"
 	)
+
+
+func test_building_placer_shows_hover_tooltip_for_world_buildings() -> void:
+	var placer_script_text := FileAccess.get_file_as_string(BUILDING_PLACER_SCRIPT_PATH)
+
+	assert_true(
+		placer_script_text.contains("UIBuildingHoverTooltip"),
+		"世界建筑悬停应显示 tooltip 浮层"
+	)
+	assert_true(
+		placer_script_text.contains("_refresh_building_hover_tooltip"),
+		"世界建筑悬停应刷新 tooltip 浮层"
+	)
+	var tooltip_script_text := FileAccess.get_file_as_string(
+		"res://scripts/ui/ui_building_hover_tooltip.gd"
+	)
+	assert_true(
+		tooltip_script_text.contains("BuildingStatusTooltipText.format_hover"),
+		"建筑悬停 tooltip 应复用详情面板同款状态文案"
+	)
+	assert_true(
+		ResourceLoader.exists("res://resources/ui/components/ui_building_hover_tooltip.tscn"),
+		"建筑悬停 tooltip 场景应存在"
+	)

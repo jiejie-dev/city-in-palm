@@ -4,6 +4,7 @@ extends Node3D
 
 const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
 const BuildingHoverHighlighterScript = preload("res://scripts/visual/building_hover_highlighter.gd")
+const BUILDING_HOVER_TOOLTIP_SCENE := preload("res://resources/ui/components/ui_building_hover_tooltip.tscn")
 
 # 放置设置
 @export var valid_material: Material
@@ -34,6 +35,7 @@ var _last_recommended_key: String = ""
 var _last_road_preview_key: String = ""
 var _last_feedback_key: String = ""
 var _hovered_building_id: String = ""
+var _hover_tooltip: UIBuildingHoverTooltip = null
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 	EventSystem.subscribe(GameEvents.BUILDING_REMOVED, _on_building_removed)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_started)
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
+	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 	if BuildingManager.get_building_count() > 0:
 		rebuild_building_objects()
 	print("[BuildingPlacer] Ready, camera: %s" % ("OK" if _camera else "NULL"))
@@ -50,6 +53,7 @@ func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_REMOVED, _on_building_removed)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_started)
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
+	EventSystem.unsubscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
 
 
 var _left_was_pressed: bool = false
@@ -812,6 +816,7 @@ func _update_building_hover() -> void:
 	var instance := _pick_building_instance_at_screen(viewport.get_mouse_position())
 	var building_id := instance.id if instance else ""
 	if building_id == _hovered_building_id:
+		_refresh_building_hover_tooltip(instance)
 		return
 
 	if not _hovered_building_id.is_empty():
@@ -821,21 +826,63 @@ func _update_building_hover() -> void:
 
 	_hovered_building_id = building_id
 	if building_id.is_empty():
+		_clear_building_hover_tooltip()
 		return
 
 	var building_root := get_node_or_null("Building_%s" % building_id) as Node3D
 	if building_root:
 		BuildingHoverHighlighterScript.set_hover(building_root, true)
+	_refresh_building_hover_tooltip(instance)
 
 
 func _clear_building_hover() -> void:
 	if _hovered_building_id.is_empty():
+		_clear_building_hover_tooltip()
 		return
 
 	var building_root := get_node_or_null("Building_%s" % _hovered_building_id) as Node3D
 	if building_root:
 		BuildingHoverHighlighterScript.clear_hover(building_root)
 	_hovered_building_id = ""
+	_clear_building_hover_tooltip()
+
+
+func _ensure_building_hover_tooltip() -> UIBuildingHoverTooltip:
+	if _hover_tooltip:
+		return _hover_tooltip
+
+	var hud := get_node_or_null("../HUD")
+	if hud == null:
+		return null
+
+	_hover_tooltip = BUILDING_HOVER_TOOLTIP_SCENE.instantiate() as UIBuildingHoverTooltip
+	hud.add_child(_hover_tooltip)
+	return _hover_tooltip
+
+
+func _refresh_building_hover_tooltip(instance: BuildingInstance) -> void:
+	var tooltip := _ensure_building_hover_tooltip()
+	if tooltip == null:
+		return
+
+	if instance == null:
+		tooltip.hide_tooltip()
+		return
+
+	tooltip.show_for_instance(instance, get_viewport().get_mouse_position())
+
+
+func _clear_building_hover_tooltip() -> void:
+	if _hover_tooltip:
+		_hover_tooltip.hide_tooltip()
+
+
+func _on_production_status_changed(data) -> void:
+	if _hovered_building_id.is_empty() or not data is Dictionary:
+		return
+	if data.get("building_id", "") != _hovered_building_id:
+		return
+	_refresh_building_hover_tooltip(BuildingManager.get_building(_hovered_building_id))
 
 
 func _pick_building_instance_at_screen(screen_pos: Vector2) -> BuildingInstance:
