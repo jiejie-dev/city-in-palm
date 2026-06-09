@@ -181,7 +181,6 @@ func _remeasure_wrapping_labels() -> void:
 		name_label,
 		level_label,
 		management_summary_label,
-		status_label,
 		construction_remaining_label,
 		production_label,
 	]:
@@ -272,13 +271,15 @@ func _apply_content_layout_width() -> void:
 		_content_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_content_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		_content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_content_scroll.custom_minimum_size.x = content_width
 	if _content_root:
-		_content_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_content_root.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_content_root.custom_minimum_size.x = content_width
 
 	var header := get_node_or_null("%s/Header" % CONTENT_ROOT_PATH) as HBoxContainer
 	if header:
-		header.custom_minimum_size.x = content_width
+		header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		header.custom_minimum_size.x = 0
 	if name_label and close_button:
 		var close_width := close_button.custom_minimum_size.x
 		if close_width <= 0.0:
@@ -288,7 +289,19 @@ func _apply_content_layout_width() -> void:
 	for row_path in ["StatusRow", "ProgressRow", "ButtonBar"]:
 		var row := get_node_or_null("%s/%s" % [CONTENT_ROOT_PATH, row_path]) as HBoxContainer
 		if row:
-			row.custom_minimum_size.x = content_width
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.custom_minimum_size.x = 0
+
+	if status_label:
+		status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		status_label.custom_minimum_size.x = 0
+		status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if progress_bar:
+		progress_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		progress_bar.custom_minimum_size = Vector2(0, progress_bar.custom_minimum_size.y)
+	if progress_percent_label:
+		progress_percent_label.size_flags_horizontal = Control.SIZE_SHRINK_END
+		progress_percent_label.custom_minimum_size.x = 56.0
 
 	for label in [
 		level_label,

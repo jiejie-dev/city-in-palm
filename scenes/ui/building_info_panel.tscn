@@ -30,11 +30,11 @@ vertical_scroll_mode = 0
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/ContentScroll"]
 layout_mode = 2
-size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="MarginContainer/ContentScroll/VBoxContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="NameLabel" type="Label" parent="MarginContainer/ContentScroll/VBoxContainer/Header"]
 unique_name_in_owner = true
@@ -68,6 +68,7 @@ autowrap_mode = 3
 
 [node name="StatusRow" type="HBoxContainer" parent="MarginContainer/ContentScroll/VBoxContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="StatusDot" type="ColorRect" parent="MarginContainer/ContentScroll/VBoxContainer/StatusRow"]
@@ -82,7 +83,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 text = "运行中"
-autowrap_mode = 3
+autowrap_mode = 0
 
 [node name="ConstructionRemainingLabel" type="Label" parent="MarginContainer/ContentScroll/VBoxContainer"]
 unique_name_in_owner = true
@@ -93,6 +94,7 @@ autowrap_mode = 3
 
 [node name="ProgressRow" type="HBoxContainer" parent="MarginContainer/ContentScroll/VBoxContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="ProgressBar" type="ProgressBar" parent="MarginContainer/ContentScroll/VBoxContainer/ProgressRow"]
@@ -120,6 +122,7 @@ autowrap_mode = 3
 
 [node name="ButtonBar" type="HBoxContainer" parent="MarginContainer/ContentScroll/VBoxContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 10
 alignment = 1
 

@@ -70,7 +70,6 @@ func test_building_info_panel_keeps_fixed_width_and_wraps_text() -> void:
 		"%NameLabel",
 		"%LevelLabel",
 		"%ManagementSummaryLabel",
-		"%StatusLabel",
 		"%ConstructionRemainingLabel",
 		"%ProductionLabel",
 	]
