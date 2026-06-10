@@ -775,7 +775,10 @@ func start_bulldozer_mode() -> void:
 		return
 	clear_building_selection()
 	if build_panel:
-		build_panel.visible = false
+		if build_panel.has_method("close_panel"):
+			build_panel.call("close_panel")
+		else:
+			build_panel.visible = false
 	if building_placer and building_placer.is_placing:
 		building_placer.cancel_placement()
 	if bulldozer_tool and bulldozer_tool.has_method("enter_mode"):

@@ -210,6 +210,44 @@ func test_build_panel_can_open_specific_category_from_toolbar() -> void:
 	build_panel.free()
 
 
+func test_build_panel_reopens_at_correct_position_after_esc_close() -> void:
+	var build_panel_scene: PackedScene = load("res://scenes/ui/build_panel.tscn")
+	var build_panel := build_panel_scene.instantiate() as Control
+	var panel_script: Script = ResourceLoader.load(
+		BUILD_PANEL_SCRIPT_PATH,
+		"",
+		ResourceLoader.CACHE_MODE_IGNORE
+	)
+
+	assert_true(panel_script != null, "建造面板脚本必须能重新加载")
+	if panel_script:
+		build_panel.set_script(panel_script)
+	assert_true(build_panel.has_method("open_category"), "建造面板需要按底部工具栏分类打开")
+	assert_true(build_panel.has_method("close_panel"), "建造面板需要统一关闭入口以重置动画状态")
+	if not build_panel.has_method("open_category") or not build_panel.has_method("close_panel"):
+		build_panel.free()
+		return
+
+	var rest_offset_top := build_panel.offset_top
+	var rest_offset_bottom := build_panel.offset_bottom
+
+	build_panel.call("open_category", Constants.BuildingCategory.RESIDENTIAL)
+	build_panel.call("close_panel")
+
+	assert_false(build_panel.visible, "ESC 关闭后建造面板应隐藏")
+	assert_eq(build_panel.offset_top, rest_offset_top, "关闭后应恢复建造面板顶部偏移")
+	assert_eq(build_panel.offset_bottom, rest_offset_bottom, "关闭后应恢复建造面板底部偏移")
+	assert_eq(build_panel.modulate.a, 1.0, "关闭后应恢复建造面板不透明度")
+
+	build_panel.call("open_category", Constants.BuildingCategory.RESIDENTIAL)
+
+	assert_true(build_panel.visible, "再次点击分类按钮后建造面板应重新显示")
+	assert_eq(build_panel.offset_top, rest_offset_top + 24.0, "再次打开时建造面板应从正确起始位置开始上滑动画")
+	assert_eq(build_panel.offset_bottom, rest_offset_bottom + 24.0, "再次打开时建造面板底部偏移应与顶部同步")
+
+	build_panel.free()
+
+
 func test_locked_toolbar_categories_show_buildings_instead_of_category_lock_hint() -> void:
 	var build_panel_scene: PackedScene = load("res://scenes/ui/build_panel.tscn")
 	var build_panel := build_panel_scene.instantiate() as Control
@@ -253,6 +291,7 @@ func test_build_panel_building_buttons_hover_preview_and_click_build() -> void:
 	assert_true(panel_script.contains("tooltip_text = _format_building_detail_tooltip(building)"), "鼠标悬停建筑按钮时应通过浮层显示详情和资源消耗")
 	assert_true(panel_script.contains("mouse_entered.connect(_on_building_hovered.bind(building))"), "鼠标悬停建筑按钮时应记录当前预览建筑")
 	assert_true(panel_script.contains("card_pressed.connect(_on_building_build_requested.bind(building))"), "点击建筑卡片应直接开始建造")
+	assert_true(panel_script.contains("clear_category_tool_selection"), "选择建筑开始放置后应清除底栏分类按钮选中状态")
 	assert_true(panel_script.contains("func _on_building_hovered"), "建造面板需要悬停预览入口")
 	assert_true(panel_script.contains("func _on_building_build_requested"), "建造面板需要点击即建造入口")
 	assert_false(panel_script.contains("build_btn.pressed.connect(_on_build_pressed)"), "右侧详情不应再要求二次点击建造按钮")
@@ -307,6 +346,9 @@ func test_hud_tool_buttons_open_mapped_build_categories() -> void:
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.PARKS)"), "公园按钮应打开公园分类")
 	assert_true(hud_script.contains("_on_category_tool_pressed.bind(Constants.BuildingCategory.SPECIAL)"), "特殊按钮应打开特殊分类")
 	assert_true(hud_script.contains("open_category"), "HUD 应调用建造面板的分类打开入口")
+	assert_true(hud_script.contains("_should_toggle_off_build_panel"), "HUD 应支持再次点击已选分类时关闭建造面板")
+	assert_true(hud_script.contains("_close_build_panel"), "HUD 应统一关闭建造面板并清除分类选中")
+	assert_true(hud_script.contains("clear_category_tool_selection()"), "HUD 关闭建造面板时应清除底栏分类选中")
 	assert_true(hud_script.contains("_clear_building_selection()"), "HUD 打开建造分类前应清除建筑选中")
 	assert_true(hud_script.contains("clear_building_selection"), "HUD 应通过游戏场景清除建筑详情面板")
 	assert_false(hud_script.contains("build_panel.visible = should_show"), "HUD 不应继续打开包含全部分类的旧建造面板")

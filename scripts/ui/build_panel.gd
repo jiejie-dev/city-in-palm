@@ -7,6 +7,8 @@ var close_button: Button = null
 var selected_building: BuildingData = null
 var recommended_building_id := ""
 var _current_category_filter := -1
+var _slide_rest_offset_top := 0.0
+var _slide_rest_offset_bottom := 0.0
 var _feedback_formatter := PlayerFeedbackFormatter.new()
 
 
@@ -61,13 +63,29 @@ func set_recommended_building_id(building_id: String) -> void:
 
 func open_category(category: int) -> void:
 	_bind_nodes()
+	_capture_slide_rest_offsets()
+	_reset_slide_state()
 	visible = true
 	selected_building = null
 	_current_category_filter = category
 	_populate_categories(recommended_building_id != "", category)
 	if category_tabs and category_tabs.get_child_count() > 0:
 		category_tabs.current_tab = 0
-	preload("res://scripts/ui/ui_animations.gd").slide_up(self)
+	UIAnimations.slide_up(self)
+
+
+func close_panel() -> void:
+	_reset_slide_state()
+	hide()
+
+
+func _capture_slide_rest_offsets() -> void:
+	_slide_rest_offset_top = offset_top
+	_slide_rest_offset_bottom = offset_bottom
+
+
+func _reset_slide_state() -> void:
+	UIAnimations.reset_slide(self, _slide_rest_offset_top, _slide_rest_offset_bottom)
 
 
 ## 绑定场景节点，兼容唯一名称引用失效的运行时情况
@@ -465,9 +483,16 @@ func _on_build_pressed() -> void:
 		var placer := get_node_or_null("../BuildingPlacer") as BuildingPlacer
 		if placer:
 			placer.start_placement(selected_building.id)
-		hide()
+		close_panel()
+		_clear_hud_category_tool_selection()
+
+
+func _clear_hud_category_tool_selection() -> void:
+	var hud := get_node_or_null("../HUD")
+	if hud and hud.has_method("clear_category_tool_selection"):
+		hud.call("clear_category_tool_selection")
 
 
 ## 关闭面板
 func _on_close() -> void:
-	hide()
+	close_panel()

@@ -372,9 +372,7 @@ func _try_close_top_overlay() -> bool:
 		system_menu.close_modal()
 		return true
 
-	var build_panel := get_node_or_null("../BuildPanel")
-	if build_panel and build_panel.visible:
-		build_panel.hide()
+	if _close_build_panel():
 		return true
 
 	return false
@@ -700,10 +698,30 @@ func _on_category_tool_pressed(category: int) -> void:
 	if game_scene and game_scene.has_method("stop_bulldozer_mode"):
 		game_scene.call("stop_bulldozer_mode", false)
 	var build_panel := get_node_or_null("../BuildPanel")
+	if _should_toggle_off_build_panel(category, build_panel):
+		_close_build_panel(build_panel)
+		return
 	if build_panel and build_panel.has_method("open_category"):
 		_sync_build_panel_recommendation(build_panel)
 		build_panel.call("open_category", category)
 	_update_tool_selection(category)
+
+
+func _should_toggle_off_build_panel(category: int, build_panel: Node) -> bool:
+	return build_panel != null and build_panel.visible and category == _active_tool_category
+
+
+func _close_build_panel(build_panel: Node = null) -> bool:
+	if build_panel == null:
+		build_panel = get_node_or_null("../BuildPanel")
+	if build_panel == null or not build_panel.visible:
+		return false
+	if build_panel.has_method("close_panel"):
+		build_panel.call("close_panel")
+	else:
+		build_panel.hide()
+	clear_category_tool_selection()
+	return true
 
 
 func _on_bulldozer_pressed() -> void:
