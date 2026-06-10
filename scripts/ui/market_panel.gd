@@ -81,11 +81,9 @@ func _refresh_display() -> void:
 
 func _create_market_row(item: Dictionary) -> Control:
 	var resource_id := str(item.get("resource_id", ""))
-	var glyph := UIIconRegistry.get_resource_glyph(resource_id)
 	var row: UIActionListRow = ACTION_LIST_ROW_SCENE.instantiate()
 	row.setup_content(
-		"%s %s · 现价 %.1f（基准 %.1f）" % [
-			glyph,
+		"%s · 现价 %.1f（基准 %.1f）" % [
 			item.get("display_name", ""),
 			float(item.get("price", 0.0)),
 			float(item.get("base_price", 0.0)),
@@ -95,7 +93,10 @@ func _create_market_row(item: Dictionary) -> Control:
 			int(item.get("max_stock", 0)),
 			float(item.get("demand", 0.0)),
 			float(item.get("supply", 0.0)),
-		]
+		],
+		"",
+		UIColorPalette.get_text_secondary(),
+		UIIconRegistry.get_resource_icon(resource_id)
 	)
 	row.add_action("buy", "买10", UIActionListRow.ActionVariant.SECONDARY)
 	row.add_action("sell", "卖10", UIActionListRow.ActionVariant.SECONDARY)

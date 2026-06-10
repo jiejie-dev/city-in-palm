@@ -33,16 +33,20 @@
 | C1 | 系统菜单按钮分层 | 继续 Primary；保存/读取/设置 Secondary；返回主菜单 Danger |
 | C2 | 设置 Slider 定制 | `apply_slider_style` 统一轨道/填充/滑块；复选框与标签换肤 |
 
-### Sprint D（后续）
+### Sprint D（本阶段）
 
-- D：`assets/ui/icons/` 矢量图标替换 emoji 占位
+| ID | 内容 | 验收标准 |
+|----|------|----------|
+| D1 | 资源 SVG 资产 | `assets/ui/icons/resources/*.svg` 覆盖 HUD 基础资源 + 人口 |
+| D2 | `UIIconRegistry` 纹理加载 | `get_resource_icon` 优先纹理，缺失回退 emoji |
+| D3 | HUD / 市场接入 | 资源 Chip 与市场列表行显示矢量图标 |
 
 ---
 
 ## 设计约定
 
 - 样式入口：`UIPanelStyles`（`make_primary_button`、`make_secondary_button`、`apply_panel_style`、`apply_tab_container_style`）
-- 图标占位：`UIIconRegistry.get_resource_glyph(resource_id)`，后续 Sprint D 换纹理
+- 图标：`UIIconRegistry.get_resource_display(resource_id)` 优先 SVG 纹理，缺失回退 emoji
 - 资源告警：HUD 基础资源 `amount <= 0` 触发警告着色
 - 倍速：`UISpeedButtonGroup` 发射 `speed_selected(index)`，HUD 同步 `GameManager.time_scale`
 
@@ -66,6 +70,8 @@
 | `resources/ui/components/ui_info_list_row.tscn` | B2 信息列表行 |
 | `scripts/ui/market_panel.gd` / `tech_tree_panel.gd` / `milestone_panel.gd` | B3 面板接入 |
 | `tests/test_ui_list_row.gd` | B 组件与面板断言 |
+| `assets/ui/icons/resources/*.svg` | D1 资源矢量图标 |
+| `tests/test_ui_icon_registry.gd` | D 图标资产与接入断言 |
 
 ---
 

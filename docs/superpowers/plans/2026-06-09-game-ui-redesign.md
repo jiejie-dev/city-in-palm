@@ -840,9 +840,15 @@ Expected: PASS ✅（2026-06-09 验证通过）
 - [x] 系统菜单 Primary/Secondary/Danger 按钮分层
 - [x] 设置面板 Slider / CheckBox / 标签换肤
 
-### Task 19–20: Sprint D（待办）
+### Task 19: Sprint D 矢量图标
 
-- [ ] `assets/ui/icons/` 矢量图标替换 emoji
+- [x] `assets/ui/icons/resources/*.svg` 资源图标资产
+- [x] `UIIconRegistry` 纹理加载与 emoji 回退
+- [x] HUD 资源 Chip 与市场列表行接入
+
+### Task 20: UI-5 收尾（可选）
+
+- [ ] 全量 UI 回归与截图验收
 
 ---
 

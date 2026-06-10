@@ -401,24 +401,26 @@ func _update_resource_display() -> void:
 
 	var pop_chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
 	var max_population := maxi(GameManager.max_population, 1)
+	var population_display := UIIconRegistry.get_population_display()
 	pop_chip.setup(
 		"人口",
 		GameManager.population,
-		null,
+		population_display.get("icon"),
 		GameManager.population >= max_population,
-		UIIconRegistry.get_population_glyph()
+		population_display.get("glyph", "")
 	)
 	resource_bar.add_child(pop_chip)
 
 	for resource_id in ResourceData.Ids.HUD_BASIC_RESOURCE_IDS:
 		var amount := ResourceManager.get_resource_amount(resource_id)
+		var display := UIIconRegistry.get_resource_display(resource_id)
 		var chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
 		chip.setup(
 			_get_resource_display_name(resource_id),
 			amount,
-			null,
+			display.get("icon"),
 			_should_warn_resource(resource_id, amount),
-			UIIconRegistry.get_resource_glyph(resource_id)
+			display.get("glyph", "")
 		)
 		resource_bar.add_child(chip)
 

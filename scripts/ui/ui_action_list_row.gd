@@ -6,6 +6,7 @@ signal action_pressed(action_id: String)
 
 enum ActionVariant { PRIMARY, SECONDARY }
 
+@onready var _title_icon: TextureRect = %TitleIcon
 @onready var _title_label: Label = %TitleLabel
 @onready var _detail_label: Label = %DetailLabel
 @onready var _status_label: Label = %StatusLabel
@@ -20,8 +21,12 @@ func setup_content(
 	title: String,
 	detail: String = "",
 	status: String = "",
-	status_color: Color = UIColorPalette.get_text_secondary()
+	status_color: Color = UIColorPalette.get_text_secondary(),
+	title_icon: Texture2D = null
 ) -> void:
+	if _title_icon:
+		_title_icon.texture = title_icon
+		_title_icon.visible = title_icon != null
 	if _title_label:
 		_title_label.text = title
 	if _detail_label:
