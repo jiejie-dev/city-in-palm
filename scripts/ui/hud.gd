@@ -37,7 +37,7 @@ var tech_button: Button = null
 var milestone_button: Button = null
 var time_label: Label = null
 var speed_button_group: UISpeedButtonGroup = null
-var city_summary_label: Label = null
+var city_status_badge: UICityStatusBadge = null
 var save_slots_panel: Control = null
 var settings_panel: Control = null
 var notification_panel: VBoxContainer = null
@@ -229,8 +229,8 @@ func _bind_nodes() -> void:
 		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection/TimeLabel") as Label
 	if not speed_button_group:
 		speed_button_group = get_node_or_null("%SpeedButtonGroup") as UISpeedButtonGroup
-	if not city_summary_label:
-		city_summary_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityStatusPill/MarginContainer/CitySummaryLabel") as Label
+	if not city_status_badge:
+		city_status_badge = get_node_or_null("%CityStatusBadge") as UICityStatusBadge
 	if not save_slots_panel:
 		save_slots_panel = get_node_or_null("SaveSlotsPanel") as Control
 	if not settings_panel:
@@ -482,17 +482,8 @@ func _update_time_display() -> void:
 
 func _update_city_summary_display() -> void:
 	_bind_nodes()
-	if not city_summary_label:
-		return
-
-	city_summary_label.text = "%s | %s Lv.%d | 人口 %d/%d | 发展度 %d" % [
-		GameManager.city_name if GameManager.city_name != "" else "未命名城市",
-		CityLevelManager.get_milestone_name(GameManager.city_level),
-		GameManager.city_level,
-		GameManager.population,
-		GameManager.max_population,
-		CityLevelManager.development_xp,
-	]
+	if city_status_badge:
+		city_status_badge.refresh()
 
 
 ## 资源变更回调

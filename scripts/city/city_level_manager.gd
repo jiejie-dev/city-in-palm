@@ -336,6 +336,70 @@ func evaluate_level(level: int) -> Dictionary:
 	}
 
 
+func get_next_level_progress_ratio(current_level: int) -> float:
+	var next_level := get_next_level(current_level)
+	if next_level < 0:
+		return 1.0
+
+	var current_milestone := get_milestone(current_level)
+	var next_milestone := get_milestone(next_level)
+	if current_milestone.is_empty() or next_milestone.is_empty():
+		return 0.0
+
+	var population := GameManager.population
+	var pop_floor := int(current_milestone.get("min_population", 0))
+	var pop_target := int(next_milestone.get("min_population", 0))
+	var pop_ratio := 1.0
+	if pop_target > pop_floor:
+		pop_ratio = clampf(float(population - pop_floor) / float(pop_target - pop_floor), 0.0, 1.0)
+
+	var xp_floor := int(current_milestone.get("min_development_xp", 0))
+	var xp_target := int(next_milestone.get("min_development_xp", 0))
+	var xp_ratio := 1.0
+	if xp_target > xp_floor:
+		xp_ratio = clampf(float(development_xp - xp_floor) / float(xp_target - xp_floor), 0.0, 1.0)
+
+	return minf(pop_ratio, xp_ratio)
+
+
+func format_hud_status_tooltip(current_level: int) -> String:
+	var city_name := GameManager.city_name if GameManager.city_name != "" else "未命名城市"
+	var report := get_progress_report(current_level)
+	var lines: PackedStringArray = []
+	lines.append(city_name)
+	lines.append(
+		"Lv.%d %s（%s）" % [
+			current_level,
+			report.get("current_name", ""),
+			report.get("current_tier", ""),
+		]
+	)
+
+	var pop_required := int(get_milestone(current_level).get("min_population", 0))
+	var xp_required := int(get_milestone(current_level).get("min_development_xp", 0))
+	if not report.get("is_max_level", false):
+		var next_milestone := get_milestone(int(report.get("next_level", -1)))
+		pop_required = int(next_milestone.get("min_population", pop_required))
+		xp_required = int(next_milestone.get("min_development_xp", xp_required))
+
+	lines.append("人口 %d / %d" % [GameManager.population, pop_required])
+	lines.append("发展度 %d / %d" % [development_xp, xp_required])
+	lines.append("建筑 %d" % BuildingManager.get_building_count())
+
+	if report.get("is_max_level", false):
+		lines.append("已达最高里程碑")
+		return "\n".join(lines)
+
+	lines.append("")
+	lines.append("下一级：%s（%s）" % [report.get("next_name", ""), report.get("next_tier", "")])
+
+	var unlock_summary: String = str(report.get("unlock_summary", ""))
+	if unlock_summary != "":
+		lines.append("解锁预览：%s" % unlock_summary)
+
+	return "\n".join(lines)
+
+
 func get_progress_report(current_level: int) -> Dictionary:
 	var current_milestone := get_milestone(current_level)
 	var next_level := get_next_level(current_level)

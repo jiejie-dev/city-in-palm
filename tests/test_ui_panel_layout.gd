@@ -567,12 +567,12 @@ func test_main_menu_reports_loading_state_before_slot_load() -> void:
 func test_hud_shows_city_summary_and_loaded_feedback() -> void:
 	var hud_scene: PackedScene = load(HUD_SCENE_PATH)
 	var hud := hud_scene.instantiate()
-	var city_summary_label := hud.get_node_or_null("%CitySummaryLabel") as Label
+	var city_status_badge := hud.get_node_or_null("%CityStatusBadge")
 	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
 
-	assert_true(city_summary_label != null, "HUD 顶部需要展示当前城市摘要")
+	assert_true(city_status_badge != null, "HUD 顶部需要展示城市等级徽章")
 	assert_true(hud_script.contains("已载入"), "读档进入游戏后需要给玩家明确提示")
-	assert_true(hud_script.contains("_update_city_summary_display"), "HUD 应集中刷新城市摘要")
+	assert_true(hud_script.contains("_update_city_summary_display"), "HUD 应集中刷新城市状态徽章")
 
 	hud.free()
 

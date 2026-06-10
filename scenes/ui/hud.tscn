@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots_panel.tscn" id="2"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_banner.tscn" id="6"]
 [ext_resource type="Script" path="res://scripts/ui/ui_glass_bar.gd" id="12"]
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_speed_button_group.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_city_status_badge.tscn" id="14"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -37,23 +38,19 @@ theme_override_constants/separation = 12
 
 [node name="CityStatusPill" type="PanelContainer" parent="TopBar/MarginContainer/HBoxContainer"]
 layout_mode = 2
-custom_minimum_size = Vector2(320, 0)
+mouse_filter = 1
 
 [node name="MarginContainer" type="MarginContainer" parent="TopBar/MarginContainer/HBoxContainer/CityStatusPill"]
+mouse_filter = 1
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_bottom = 6
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_bottom = 4
 
-[node name="CitySummaryLabel" type="Label" parent="TopBar/MarginContainer/HBoxContainer/CityStatusPill/MarginContainer"]
+[node name="CityStatusBadge" parent="TopBar/MarginContainer/HBoxContainer/CityStatusPill/MarginContainer" instance=ExtResource("14")]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "新城市 Lv.1 | 建筑 0"
-vertical_alignment = 1
-autowrap_mode = 3
-modulate = Color(1, 1, 1, 0.82)
 
 [node name="CityMetricsPill" type="PanelContainer" parent="TopBar/MarginContainer/HBoxContainer"]
 layout_mode = 2

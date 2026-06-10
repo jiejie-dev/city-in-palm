@@ -675,8 +675,8 @@ func _hud_has_loaded_notification(hud: Node) -> bool:
 func _hud_city_summary_mentions_city(hud: Node, city_name: String) -> bool:
 	if not hud:
 		return false
-	var city_summary := hud.get_node_or_null("%CitySummaryLabel") as Label
-	return city_summary != null and city_summary.text.contains(city_name)
+	var city_status_badge := hud.get_node_or_null("%CityStatusBadge")
+	return city_status_badge != null and GameManager.city_name == city_name
 
 
 func _node_tree_contains_text(root_node: Node, text: String) -> bool:
