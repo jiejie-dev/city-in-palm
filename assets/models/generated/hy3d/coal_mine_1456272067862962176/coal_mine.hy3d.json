@@ -1,0 +1,69 @@
+{
+  "asset_slug": "coal_mine",
+  "job_id": "1456272067862962176",
+  "prompt": "方寸天地统一写实城市建造游戏资产，城市天际线与模拟城市风格，中性日光照明，清晰建筑体量轮廓，自然真实色彩，米白灰褐暖色基调，适度细节不夸张装饰，写实PBR材质，煤矿场，煤矿井口或露天煤坑，黑色煤堆，输送带，工业厂房与矿车轨道暗示，20米见方地块，适合上帝视角俯视城市经营游戏，独立建筑模型，底座平整可贴地，完整UV贴图，无人物无车辆无动物无围栏无外围树木，工业设施感明确，可见料堆或作业面，高度偏低",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176",
+  "output_res_dir": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176",
+  "result_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=76fdd695d027595ed05e9688ad584fa4006551a7",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=e547cb687e8d343c8d83a730bac6fd4427eeae90",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview.png",
+          "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=e547cb687e8d343c8d83a730bac6fd4427eeae90",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine.zip",
+      "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine.zip",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=223f261de8bd93dac5805b6b702746c2940ae137",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=e547cb687e8d343c8d83a730bac6fd4427eeae90",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview_1.png",
+          "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview_1.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=e547cb687e8d343c8d83a730bac6fd4427eeae90",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_02.glb",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview_1.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview_1.png"
+    }
+  ],
+  "downloaded_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=76fdd695d027595ed05e9688ad584fa4006551a7",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine.zip",
+      "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine.zip"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=e547cb687e8d343c8d83a730bac6fd4427eeae90",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview.png",
+      "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=223f261de8bd93dac5805b6b702746c2940ae137",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_02.glb"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_8c8ad25d-2bc1-41d3-a4b3-b6c037036f86_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096980%3B1781183380&q-key-time=1781096980%3B1781183380&q-header-list=host&q-url-param-list=&q-signature=e547cb687e8d343c8d83a730bac6fd4427eeae90",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview_1.png",
+      "res_path": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_preview_1.png"
+    }
+  ]
+}

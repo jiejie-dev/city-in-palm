@@ -1,0 +1,69 @@
+{
+  "asset_slug": "water_well",
+  "job_id": "1456281321672007680",
+  "prompt": "方寸天地统一写实城市建造游戏资产，城市天际线与模拟城市风格，中性日光照明，清晰建筑体量轮廓，自然真实色彩，米白灰褐暖色基调，适度细节不夸张装饰，写实PBR材质，水井，井口与小型泵房，砖砌或混凝土井台，乡村取水设施，10米见方地块，适合上帝视角俯视城市经营游戏，独立建筑模型，底座平整可贴地，完整UV贴图，无人物无车辆无动物无围栏无外围树木",
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680",
+  "output_res_dir": "res://assets/models/generated/hy3d/water_well_1456281321672007680",
+  "result_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/d3e2e93b-36f4-4001-8d95-29c4417c0701_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=ad2ea8e9352cf321a4de24495fe3bfc9f72c0cd1",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_d3e2e93b-36f4-4001-8d95-29c4417c0701_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=0511ee28f943b8134467a5cdea62613fda23d004",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview.png",
+          "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_d3e2e93b-36f4-4001-8d95-29c4417c0701_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=0511ee28f943b8134467a5cdea62613fda23d004",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well.zip",
+      "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well.zip",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/d3e2e93b-36f4-4001-8d95-29c4417c0701_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=602f0bcb52ece25a7bcd0331fd0ae329934161fd",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_d3e2e93b-36f4-4001-8d95-29c4417c0701_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=0511ee28f943b8134467a5cdea62613fda23d004",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview_1.png",
+          "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview_1.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_d3e2e93b-36f4-4001-8d95-29c4417c0701_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=0511ee28f943b8134467a5cdea62613fda23d004",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_02.glb",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview_1.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview_1.png"
+    }
+  ],
+  "downloaded_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/d3e2e93b-36f4-4001-8d95-29c4417c0701_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=ad2ea8e9352cf321a4de24495fe3bfc9f72c0cd1",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well.zip",
+      "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well.zip"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_d3e2e93b-36f4-4001-8d95-29c4417c0701_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=0511ee28f943b8134467a5cdea62613fda23d004",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview.png",
+      "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/d3e2e93b-36f4-4001-8d95-29c4417c0701_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=602f0bcb52ece25a7bcd0331fd0ae329934161fd",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_02.glb"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_d3e2e93b-36f4-4001-8d95-29c4417c0701_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781099196%3B1781185596&q-key-time=1781099196%3B1781185596&q-header-list=host&q-url-param-list=&q-signature=0511ee28f943b8134467a5cdea62613fda23d004",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview_1.png",
+      "res_path": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_preview_1.png"
+    }
+  ]
+}

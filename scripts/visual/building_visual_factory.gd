@@ -8,19 +8,28 @@ const DETACHED_VILLA_GLB := "res://assets/models/generated/hy3d/city_house_14558
 
 const MODEL_BY_CONFIG_ID := {
 	"detached_villa": DETACHED_VILLA_GLB,
+	"stone_cottage": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_02.glb",
+	"wooden_cottage": "res://assets/models/generated/hy3d/wooden_cottage_1456271036525551616/wooden_cottage_02.glb",
 	"grocery_store": "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
 	"farm": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	"greenhouse": "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	"city_hall": "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
 	"police_station": "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
 	"quarry": "res://assets/models/generated/hy3d/quarry_1455862544962666497/quarry_02.glb",
+	"coal_mine": "res://assets/models/generated/hy3d/coal_mine_1456272067862962176/coal_mine_02.glb",
 	"woodcutter": "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_02.glb",
+	"park": "res://assets/models/generated/hy3d/park_1456273184860659712/park_02.glb",
+	"water_well": "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_02.glb",
 }
 
 const CATEGORY_FALLBACK_MODEL := {
+	Constants.BuildingCategory.RESIDENTIAL: "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_02.glb",
 	Constants.BuildingCategory.COMMERCIAL: "res://assets/models/generated/hy3d/grocery_store_1455657324139749376/grocery_store_02.glb",
+	Constants.BuildingCategory.INDUSTRIAL: "res://assets/models/generated/hy3d/woodcutter_1455862545101086720/woodcutter_02.glb",
 	Constants.BuildingCategory.AGRICULTURE: "res://assets/models/generated/hy3d/farm_1455658540232097792/farm_02.glb",
 	Constants.BuildingCategory.CIVIC: "res://assets/models/generated/hy3d/city_hall_1455658540215320576/city_hall_02.glb",
+	Constants.BuildingCategory.PARKS: "res://assets/models/generated/hy3d/park_1456273184860659712/park_02.glb",
+	Constants.BuildingCategory.WATER: "res://assets/models/generated/hy3d/water_well_1456281321672007680/water_well_02.glb",
 }
 
 
