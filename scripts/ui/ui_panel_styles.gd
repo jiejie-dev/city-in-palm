@@ -89,8 +89,20 @@ static func apply_panel_action_button(button: Button, base_style: StyleBoxFlat) 
 	apply_button_stylebox(button, base_style)
 
 
+static func make_list_row_panel() -> StyleBoxFlat:
+	var style := make_glass_panel(10.0)
+	style.bg_color = Palette.get_panel_background().darkened(0.04)
+	style.shadow_size = 2
+	style.shadow_offset = Vector2(0, 1)
+	return style
+
+
 static func apply_panel_style(panel: PanelContainer) -> void:
 	panel.add_theme_stylebox_override("panel", make_glass_panel())
+
+
+static func apply_list_row_style(panel: PanelContainer) -> void:
+	panel.add_theme_stylebox_override("panel", make_list_row_panel())
 
 
 static func apply_tab_container_style(tabs: TabContainer) -> void:

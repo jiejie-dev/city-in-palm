@@ -1,6 +1,8 @@
 extends UIModalFrame
 ## 科技树面板
 
+const ACTION_LIST_ROW_SCENE := preload("res://resources/ui/components/ui_action_list_row.tscn")
+
 var category_tabs: TabContainer = null
 var close_button: Button = null
 var research_status_label: Label = null
@@ -12,6 +14,8 @@ func _ready() -> void:
 	super._ready()
 	_bind_nodes()
 	set_modal_title("科技树")
+	if category_tabs:
+		UIPanelStyles.apply_tab_container_style(category_tabs)
 	if cancel_research_button and not cancel_research_button.pressed.is_connected(_on_cancel_research_pressed):
 		cancel_research_button.pressed.connect(_on_cancel_research_pressed)
 
@@ -78,7 +82,7 @@ func _populate_categories() -> void:
 
 		var tab := VBoxContainer.new()
 		tab.name = TechnologyData.category_display_name(category)
-		tab.add_theme_constant_override("separation", 8)
+		tab.add_theme_constant_override("separation", 10)
 		category_tabs.add_child(tab)
 
 		for tech in technologies:
@@ -86,55 +90,35 @@ func _populate_categories() -> void:
 
 
 func _create_tech_row(tech: TechnologyData) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	var row: UIActionListRow = ACTION_LIST_ROW_SCENE.instantiate()
+	var status_text := ""
+	var status_color := UIColorPalette.get_text_secondary()
 
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var title := Label.new()
-	title.text = tech.display_name
-	title.add_theme_font_size_override("font_size", 16)
-	info.add_child(title)
-
-	var desc := Label.new()
-	desc.text = tech.description
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.modulate = Color(1.0, 1.0, 1.0, 0.75)
-	info.add_child(desc)
-
-	var status := Label.new()
 	if ResearchManager.is_researched(tech.id):
-		status.text = "已完成"
-		status.modulate = Color(0.45, 0.95, 0.55)
+		status_text = "已完成"
+		status_color = UIColorPalette.get_primary_green()
 	elif ResearchManager.current_research_id == tech.id:
-		status.text = "研究中"
-		status.modulate = Color(0.95, 0.82, 0.25)
+		status_text = "研究中"
+		status_color = UIColorPalette.get_warning_orange()
 	elif ResearchManager.can_research(tech.id):
-		status.text = "可研究 · 消耗 %.0f 点" % tech.research_cost
+		status_text = "可研究 · 消耗 %.0f 点" % tech.research_cost
+		status_color = UIColorPalette.get_primary_blue()
 	else:
-		status.text = _format_prerequisites(tech)
-		status.modulate = Color(1.0, 0.65, 0.35)
-	info.add_child(status)
+		status_text = _format_prerequisites(tech)
+		status_color = UIColorPalette.get_warning_orange()
 
-	row.add_child(info)
+	row.setup_content(tech.display_name, tech.description, status_text, status_color)
 
-	var action := Button.new()
-	action.custom_minimum_size = Vector2(96, 0)
 	if ResearchManager.is_researched(tech.id):
-		action.text = "已完成"
-		action.disabled = true
+		row.add_action("research", "已完成", UIActionListRow.ActionVariant.SECONDARY, true)
 	elif ResearchManager.current_research_id == tech.id:
-		action.text = "研究中"
-		action.disabled = true
+		row.add_action("research", "研究中", UIActionListRow.ActionVariant.SECONDARY, true)
 	elif ResearchManager.can_research(tech.id):
-		action.text = "研究"
-		action.pressed.connect(_on_start_research_pressed.bind(tech.id))
+		row.add_action("research", "研究", UIActionListRow.ActionVariant.PRIMARY)
+		row.action_pressed.connect(_on_tech_row_action.bind(tech.id))
 	else:
-		action.text = "锁定"
-		action.disabled = true
+		row.add_action("research", "锁定", UIActionListRow.ActionVariant.SECONDARY, true)
 
-	row.add_child(action)
 	return row
 
 
@@ -182,7 +166,7 @@ func _update_research_status() -> void:
 		cancel_research_button.visible = true
 
 
-func _on_start_research_pressed(tech_id: String) -> void:
+func _on_tech_row_action(tech_id: String, _action_id: String) -> void:
 	if ResearchManager.start_research(tech_id):
 		_populate_categories()
 		_update_research_status()

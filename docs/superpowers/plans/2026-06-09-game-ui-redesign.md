@@ -829,9 +829,14 @@ Expected: PASS ✅（2026-06-09 验证通过）
 - [x] `UIToast` / `UIPlacementHint` `_ready` 玻璃底
 - [x] HUD 改用 `ui_placement_hint.tscn` 预制体
 
-### Task 17–20: Sprint B～D（待办）
+### Task 17: Sprint B 列表行组件化
 
-- [ ] 市场/科技/里程碑列表行组件化
+- [x] `UIActionListRow` + `UIInfoListRow` 玻璃列表行
+- [x] 市场/科技/里程碑面板改用预制体
+- [x] 科技树 Tab 换肤
+
+### Task 18–20: Sprint C～D（待办）
+
 - [ ] 系统菜单按钮分层、设置 Slider 定制
 - [ ] `assets/ui/icons/` 矢量图标替换 emoji
 

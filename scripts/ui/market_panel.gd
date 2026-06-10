@@ -1,6 +1,8 @@
 extends UIModalFrame
 ## 本地市场面板
 
+const ACTION_LIST_ROW_SCENE := preload("res://resources/ui/components/ui_action_list_row.tscn")
+
 var close_button: Button = null
 var market_list: VBoxContainer = null
 var auto_trade_toggle: CheckButton = null
@@ -78,50 +80,35 @@ func _refresh_display() -> void:
 
 
 func _create_market_row(item: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var title := Label.new()
-	title.text = "%s · 现价 %.1f（基准 %.1f）" % [
-		item.get("display_name", ""),
-		float(item.get("price", 0.0)),
-		float(item.get("base_price", 0.0)),
-	]
-	info.add_child(title)
-
-	var detail := Label.new()
-	detail.text = "库存 %d/%d | 需求 %.1f | 供给 %.1f" % [
-		int(item.get("stock", 0)),
-		int(item.get("max_stock", 0)),
-		float(item.get("demand", 0.0)),
-		float(item.get("supply", 0.0)),
-	]
-	detail.modulate = Color(1.0, 1.0, 1.0, 0.75)
-	info.add_child(detail)
-	row.add_child(info)
-
 	var resource_id := str(item.get("resource_id", ""))
-	var buy_button := Button.new()
-	buy_button.text = "买10"
-	buy_button.pressed.connect(_on_trade_pressed.bind(resource_id, 10, true))
-	row.add_child(buy_button)
-
-	var sell_button := Button.new()
-	sell_button.text = "卖10"
-	sell_button.pressed.connect(_on_trade_pressed.bind(resource_id, 10, false))
-	row.add_child(sell_button)
-
+	var glyph := UIIconRegistry.get_resource_glyph(resource_id)
+	var row: UIActionListRow = ACTION_LIST_ROW_SCENE.instantiate()
+	row.setup_content(
+		"%s %s · 现价 %.1f（基准 %.1f）" % [
+			glyph,
+			item.get("display_name", ""),
+			float(item.get("price", 0.0)),
+			float(item.get("base_price", 0.0)),
+		],
+		"库存 %d/%d | 需求 %.1f | 供给 %.1f" % [
+			int(item.get("stock", 0)),
+			int(item.get("max_stock", 0)),
+			float(item.get("demand", 0.0)),
+			float(item.get("supply", 0.0)),
+		]
+	)
+	row.add_action("buy", "买10", UIActionListRow.ActionVariant.SECONDARY)
+	row.add_action("sell", "卖10", UIActionListRow.ActionVariant.SECONDARY)
+	row.action_pressed.connect(_on_market_row_action.bind(resource_id))
 	return row
 
 
-func _on_trade_pressed(resource_id: String, amount: int, is_buy: bool) -> void:
-	if is_buy:
-		MarketManager.buy_from_market(resource_id, amount)
-	else:
-		MarketManager.sell_to_market(resource_id, amount)
+func _on_market_row_action(resource_id: String, action_id: String) -> void:
+	match action_id:
+		"buy":
+			MarketManager.buy_from_market(resource_id, 10)
+		"sell":
+			MarketManager.sell_to_market(resource_id, 10)
 	_refresh_display()
 
 

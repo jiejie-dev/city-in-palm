@@ -1,6 +1,8 @@
 extends UIModalFrame
 ## 城市里程碑面板 — 参考天际线发展度界面
 
+const INFO_LIST_ROW_SCENE := preload("res://resources/ui/components/ui_info_list_row.tscn")
+
 var close_button: Button = null
 var summary_label: Label = null
 var progress_bar: ProgressBar = null
@@ -96,40 +98,27 @@ func _calculate_dual_progress_percent(report: Dictionary) -> float:
 
 func _create_milestone_row(milestone: Dictionary) -> Control:
 	var level: int = int(milestone.get("level", 0))
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-
-	var title := Label.new()
-	var status_prefix := "○"
+	var row: UIInfoListRow = INFO_LIST_ROW_SCENE.instantiate()
+	var state := UIInfoListRow.RowState.PENDING
 	if level < GameManager.city_level:
-		status_prefix = "✓"
+		state = UIInfoListRow.RowState.COMPLETED
 	elif level == GameManager.city_level:
-		status_prefix = "●"
+		state = UIInfoListRow.RowState.CURRENT
 
-	title.text = "%s Lv.%d %s（%s）" % [
-		status_prefix,
-		level,
-		milestone.get("name", ""),
-		milestone.get("tier", ""),
-	]
-	row.add_child(title)
-
-	var detail := Label.new()
-	detail.text = "人口≥%d | 发展度≥%d | 奖励金币 %d" % [
-		int(milestone.get("min_population", 0)),
-		int(milestone.get("min_development_xp", 0)),
-		int(milestone.get("reward_gold", 0)),
-	]
-	detail.modulate = Color(1.0, 1.0, 1.0, 0.75)
-	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(detail)
-
-	var unlock := Label.new()
-	unlock.text = "解锁：%s" % milestone.get("unlock_summary", "")
-	unlock.modulate = Color(0.82, 0.9, 1.0)
-	unlock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(unlock)
-
+	row.setup(
+		"Lv.%d %s（%s）" % [
+			level,
+			milestone.get("name", ""),
+			milestone.get("tier", ""),
+		],
+		"人口≥%d | 发展度≥%d | 奖励金币 %d" % [
+			int(milestone.get("min_population", 0)),
+			int(milestone.get("min_development_xp", 0)),
+			int(milestone.get("reward_gold", 0)),
+		],
+		"解锁：%s" % milestone.get("unlock_summary", ""),
+		state
+	)
 	return row
 
 
