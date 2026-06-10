@@ -12,12 +12,30 @@ var _syncing := false
 
 func _ready() -> void:
 	super._ready()
+	_apply_settings_control_styles()
 	master_volume_slider.value_changed.connect(_on_setting_changed.unbind(1))
 	camera_drag_slider.value_changed.connect(_on_setting_changed.unbind(1))
 	camera_zoom_slider.value_changed.connect(_on_setting_changed.unbind(1))
 	auto_save_toggle.toggled.connect(_on_setting_changed.unbind(1))
 	set_modal_title("设置")
 	sync_from_settings()
+
+
+func _apply_settings_control_styles() -> void:
+	for slider in [master_volume_slider, camera_drag_slider, camera_zoom_slider]:
+		UIPanelStyles.apply_slider_style(slider)
+	UIPanelStyles.apply_checkbox_style(auto_save_toggle)
+	for label in _get_setting_labels():
+		UIPanelStyles.apply_setting_label_style(label)
+
+
+func _get_setting_labels() -> Array[Label]:
+	var labels: Array[Label] = []
+	for label_name in ["VolumeLabel", "CameraDragLabel", "CameraZoomLabel"]:
+		var label := get_node_or_null("ModalPanel/MarginContainer/VBoxContainer/%s" % label_name) as Label
+		if label:
+			labels.append(label)
+	return labels
 
 
 func open_settings_panel() -> void:

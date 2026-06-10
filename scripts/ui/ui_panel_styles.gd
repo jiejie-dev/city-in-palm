@@ -105,6 +105,63 @@ static func apply_list_row_style(panel: PanelContainer) -> void:
 	panel.add_theme_stylebox_override("panel", make_list_row_panel())
 
 
+static var _slider_grabber_texture: ImageTexture
+
+
+static func apply_slider_style(slider: Slider) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.1, 0.1, 0.12, 0.92)
+	track.set_corner_radius_all(UITokens.RADIUS_PROGRESS)
+	track.set_content_margin(SIDE_TOP, 6)
+	track.set_content_margin(SIDE_BOTTOM, 6)
+
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Palette.get_primary_blue().darkened(0.08)
+	fill.set_corner_radius_all(UITokens.RADIUS_PROGRESS)
+
+	var fill_highlight := fill.duplicate() as StyleBoxFlat
+	fill_highlight.bg_color = Palette.get_primary_blue().lightened(0.06)
+
+	var grabber := _get_slider_grabber_texture()
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill_highlight)
+	slider.add_theme_icon_override("grabber", grabber)
+	slider.add_theme_icon_override("grabber_highlight", grabber)
+	slider.custom_minimum_size.y = 28
+
+
+static func apply_checkbox_style(checkbox: CheckBox) -> void:
+	checkbox.add_theme_color_override("font_color", Palette.get_text_primary())
+	checkbox.add_theme_color_override("font_hover_color", Palette.get_text_primary())
+	checkbox.add_theme_color_override("font_pressed_color", Palette.get_text_primary())
+	checkbox.add_theme_font_size_override("font_size", 15)
+
+
+static func apply_setting_label_style(label: Label) -> void:
+	label.add_theme_color_override("font_color", Palette.get_text_primary())
+	label.add_theme_font_size_override("font_size", 15)
+
+
+static func _get_slider_grabber_texture() -> ImageTexture:
+	if _slider_grabber_texture:
+		return _slider_grabber_texture
+
+	var size := 16
+	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	var center := Vector2(float(size) / 2.0, float(size) / 2.0)
+	var radius := float(size) / 2.0 - 1.5
+	var grabber_color := Color(0.94, 0.96, 1.0)
+	for y in range(size):
+		for x in range(size):
+			if Vector2(float(x) + 0.5, float(y) + 0.5).distance_to(center) <= radius:
+				image.set_pixel(x, y, grabber_color)
+
+	_slider_grabber_texture = ImageTexture.create_from_image(image)
+	return _slider_grabber_texture
+
+
 static func apply_tab_container_style(tabs: TabContainer) -> void:
 	var unselected := make_secondary_button()
 	unselected.set_content_margin_all(6)

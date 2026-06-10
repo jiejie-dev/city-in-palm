@@ -26,9 +26,15 @@
 | B2 | `UIInfoListRow` | 纵向信息卡片，支持 PENDING/CURRENT/COMPLETED 状态色 |
 | B3 | 面板接入 | 市场/科技/里程碑动态列表改用预制体，移除内联 `Label`/`Button` 拼装 |
 
-### Sprint C～D（后续）
+### Sprint C（本阶段）
 
-- C：系统菜单按钮分层、设置 Slider 定制  
+| ID | 内容 | 验收标准 |
+|----|------|----------|
+| C1 | 系统菜单按钮分层 | 继续 Primary；保存/读取/设置 Secondary；返回主菜单 Danger |
+| C2 | 设置 Slider 定制 | `apply_slider_style` 统一轨道/填充/滑块；复选框与标签换肤 |
+
+### Sprint D（后续）
+
 - D：`assets/ui/icons/` 矢量图标替换 emoji 占位
 
 ---

@@ -835,9 +835,13 @@ Expected: PASS ✅（2026-06-09 验证通过）
 - [x] 市场/科技/里程碑面板改用预制体
 - [x] 科技树 Tab 换肤
 
-### Task 18–20: Sprint C～D（待办）
+### Task 18: Sprint C 系统菜单与设置控件
 
-- [ ] 系统菜单按钮分层、设置 Slider 定制
+- [x] 系统菜单 Primary/Secondary/Danger 按钮分层
+- [x] 设置面板 Slider / CheckBox / 标签换肤
+
+### Task 19–20: Sprint D（待办）
+
 - [ ] `assets/ui/icons/` 矢量图标替换 emoji
 
 ---

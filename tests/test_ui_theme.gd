@@ -38,3 +38,16 @@ func test_main_menu_uses_game_theme() -> void:
 	assert_true(main_menu_script.contains("make_primary_button"), "主菜单应使用 Primary 按钮样式")
 	assert_true(main_menu_script.contains("make_secondary_button"), "主菜单应使用 Secondary 按钮样式")
 	menu.free()
+
+
+func test_system_menu_applies_button_variants() -> void:
+	var script_text := FileAccess.get_file_as_string("res://scripts/ui/system_menu_panel.gd")
+	assert_true(script_text.contains("make_primary_button"), "系统菜单继续按钮应使用 Primary 样式")
+	assert_true(script_text.contains("make_secondary_button"), "系统菜单次要入口应使用 Secondary 样式")
+	assert_true(script_text.contains("make_danger_button"), "返回主菜单应使用 Danger 样式")
+
+
+func test_settings_panel_applies_slider_styles() -> void:
+	var script_text := FileAccess.get_file_as_string("res://scripts/ui/settings_panel.gd")
+	assert_true(script_text.contains("apply_slider_style"), "设置面板应为滑块应用定制样式")
+	assert_true(script_text.contains("apply_checkbox_style"), "设置面板应为复选框应用定制样式")

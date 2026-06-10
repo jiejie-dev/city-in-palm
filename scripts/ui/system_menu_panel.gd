@@ -14,6 +14,7 @@ var _leaving_game: bool = false
 func _ready() -> void:
 	super._ready()
 	set_modal_title("系统菜单")
+	_apply_menu_button_styles()
 
 	resume_button.pressed.connect(_on_resume_pressed)
 	menu_save_button.pressed.connect(_on_save_pressed)
@@ -22,6 +23,13 @@ func _ready() -> void:
 	return_main_menu_button.pressed.connect(_on_return_main_menu_pressed)
 	return_main_menu_confirm_dialog.confirmed.connect(_on_return_confirmed)
 	modal_closed.connect(_on_modal_closed)
+
+
+func _apply_menu_button_styles() -> void:
+	UIPanelStyles.apply_button_stylebox(resume_button, UIPanelStyles.make_primary_button())
+	for button in [menu_save_button, menu_load_button, menu_settings_button]:
+		UIPanelStyles.apply_button_stylebox(button, UIPanelStyles.make_secondary_button())
+	UIPanelStyles.apply_button_stylebox(return_main_menu_button, UIPanelStyles.make_danger_button())
 
 
 func open_panel() -> void:
