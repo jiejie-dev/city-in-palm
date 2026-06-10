@@ -83,44 +83,12 @@ AUDIO_PRESETS: Dict[str, AudioPreset] = {
         prompt_suffix=PROMPT_SUFFIX_AMBIENT
         + ", soft urban hum, distant traffic, occasional horn far away, livable city",
     ),
-    "sfx_build": AudioPreset(
-        id="sfx_build",
-        display_name="建造确认音效",
-        output_path="assets/audio/sfx/build_confirm.mp3",
-        used_by="SoundEffects.build_sound、SoundEffectsManager.play_build()",
-        prompt_suffix=PROMPT_SUFFIX_SFX
-        + ", positive construction confirm, hammer and wood tap, satisfying placement",
-    ),
-    "sfx_upgrade": AudioPreset(
-        id="sfx_upgrade",
-        display_name="升级音效",
-        output_path="assets/audio/sfx/upgrade.mp3",
-        used_by="SoundEffects.upgrade_sound、SoundEffectsManager.play_upgrade()",
-        prompt_suffix=PROMPT_SUFFIX_SFX
-        + ", bright ascending chime, level up sparkle, rewarding progression",
-    ),
-    "sfx_ui_click": AudioPreset(
-        id="sfx_ui_click",
-        display_name="UI 点击音效",
-        output_path="assets/audio/sfx/button_click.mp3",
-        used_by="SoundEffects.button_click",
-        prompt_suffix=PROMPT_SUFFIX_SFX
-        + ", soft modern UI click, subtle glass tap, clean interface feedback",
-    ),
-    "sfx_collect": AudioPreset(
-        id="sfx_collect",
-        display_name="资源收集音效",
-        output_path="assets/audio/sfx/collect.mp3",
-        used_by="SoundEffects.collect_sound",
-        prompt_suffix=PROMPT_SUFFIX_SFX
-        + ", coin or resource pickup, light sparkle, rewarding but not annoying",
-    ),
     "generic": AudioPreset(
         id="generic",
-        display_name="通用音频",
+        display_name="通用音乐/背景乐",
         output_path="assets/audio/generated/minimax/{asset_slug}_{task_id}.mp3",
-        used_by="通用生成目录，Agent 需告知 res_path 供手动引用",
-        prompt_suffix="",
+        used_by="通用长音频目录，Agent 需告知 res_path 供手动引用",
+        prompt_suffix=PROMPT_SUFFIX_BGM,
     ),
 }
 
@@ -142,5 +110,6 @@ def list_presets() -> Dict[str, dict]:
             "used_by": preset.used_by,
             "is_instrumental": preset.is_instrumental,
             "default_model": preset.default_model,
+            "skill_scope": "long_music_bgm_ambient",
         }
     return result

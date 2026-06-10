@@ -1,14 +1,33 @@
 ---
 name: minimax-music-generation
 description: >
-  通过 MiniMax Music 2.6 API 生成游戏音频素材（BGM、环境音、UI/建造音效），
-  支持纯器乐、歌词歌曲与翻唱；自动下载到 Godot 项目预设路径并返回 res:// 引用位置。
-  适用于用户提到 MiniMax、音乐生成、BGM、背景音乐、音效、main_menu_theme 等素材需求时使用。
+  专用于生成长音乐、纯音乐、背景音乐（BGM）及可循环环境铺底，通过 MiniMax Music 2.6 API 实现；
+  支持纯器乐、歌词歌曲与翻唱；落盘 assets/audio/music/ 与 assets/audio/ambient/。
+  不用于短音效（点击、敲击、键盘、警告等单次 one-shot SFX）——那些请用 tencent-aigc-audio-generation。
+  触发词：BGM、背景音乐、纯音乐、主题曲、环境铺底、loop、main_menu_theme、MiniMax 音乐。
 ---
 
-# MiniMax 音乐生成 Skill
+# MiniMax 长音乐 / BGM 生成 Skill
 
-基于 [MiniMax 音乐生成 API](https://platform.minimaxi.com/docs/guides/music-generation)，调用 Music 2.6 为 **City-in-Palm** 生成 BGM / 环境音 / 音效，落盘到项目 `assets/audio/` 并返回 `local_path` / `res_path` / `used_by`。
+## 技能分工（必读，最高优先级）
+
+本项目有 **两个** 音频生成技能，Agent **必须** 按素材时长与用途选择，不可混用：
+
+| 素材类型 | 使用技能 | 典型例子 |
+|----------|----------|----------|
+| **短音效 / 单次事件音**（通常 &lt; 5 秒，播完即停） | `tencent-aigc-audio-generation` | 点击、敲击、键盘、警告、建造确认、升级、收集 |
+| **长音乐 / 纯音乐 / BGM / 可循环铺底** | **本技能** `minimax-music-generation` | 主菜单 BGM、游戏内背景音乐、夜间曲、庆典曲、自然/城市环境铺底 |
+
+**判断口诀：**
+
+```
+播一次就结束、给 UI/操作反馈  →  tencent-aigc-audio-generation
+要循环播放、有旋律/氛围铺底  →  本技能（MiniMax）
+```
+
+若用户只说「生成音乐」且未说明长短：有「点击/敲击/警告/音效/SFX」等词 → 腾讯云技能；有「BGM/背景音乐/主题曲/纯音乐」等词 → 本技能。
+
+基于 [MiniMax 音乐生成 API](https://platform.minimaxi.com/docs/guides/music-generation)，调用 Music 2.6 为 **City-in-Palm** 生成 **BGM 与可循环环境铺底**，落盘到 `assets/audio/music/`、`assets/audio/ambient/` 并返回 `res_path` / `used_by`。
 
 | 场景 | 脚本 | 说明 |
 |------|------|------|
@@ -18,7 +37,7 @@ description: >
 | 翻唱前处理 | `scripts/main.py --mode cover-preprocess` | 免费提取歌词与特征 ID |
 | 翻唱生成 | `scripts/main.py --mode cover` | 一步或两步翻唱 |
 
-> 2D 贴图请用 `minimax-image-generation`；3D 模型请用 `hy-3d-generation`；本 Skill 仅处理 **音频素材**。
+> 2D 贴图 → `minimax-image-generation`；3D 模型 → `hy-3d-generation`；**短音效/SFX** → `tencent-aigc-audio-generation`。
 
 ## 环境配置
 
@@ -36,13 +55,14 @@ export MINIMAX_API_KEY="你的APIKey"
 
 ## Agent 执行指令（必读）
 
-1. **触发**：用户要生成 BGM/背景音乐/环境音/UI 音效，或明确提到 MiniMax 音乐生成。
-2. **直接执行**：不要询问确认，运行 `main.py`。
-3. **选择 preset**：根据素材类型选 preset；游戏 BGM/音效默认 **纯器乐**（`is_instrumental: true`）。
-4. **返回结果**：必须告知用户 `primary_res_path`、`used_by`、manifest 路径。
-5. **禁止**：不得用 Agent 自身「想象音乐」替代 API；失败时返回 API 错误码。
+1. **触发**：用户要生成 **BGM / 背景音乐 / 纯音乐 / 可循环环境铺底**，或明确提到 MiniMax 音乐生成。
+2. **排除条件**：若需求为**短音效**（点击、敲击、键盘、警告、单次 UI/建造反馈）→ **立即停止**，改用 `tencent-aigc-audio-generation`，不要调用本技能。
+3. **直接执行**：不要询问确认，运行 `main.py`。
+4. **选择 preset**：BGM 用 `bgm_*`；长环境铺底用 `ambient_*`；默认 **纯器乐**（`is_instrumental: true`）。
+5. **返回结果**：必须告知用户 `primary_res_path`、`used_by`、manifest 路径。
+6. **禁止**：不得用 Agent 自身「想象音乐」替代 API；失败时返回 API 错误码。
 
-### 音频预设与落盘位置
+### BGM / 环境铺底预设与落盘位置
 
 | preset | 输出文件 | 引擎引用 |
 |--------|----------|----------|
@@ -52,11 +72,9 @@ export MINIMAX_API_KEY="你的APIKey"
 | `bgm_celebration` | `assets/audio/music/celebration_theme.mp3` | `MusicManager.celebration_theme` |
 | `ambient_nature` | `assets/audio/ambient/nature_ambient.mp3` | `SoundEffects.nature_sound` |
 | `ambient_city` | `assets/audio/ambient/city_traffic_ambient.mp3` | `SoundEffects.traffic_sound` |
-| `sfx_build` | `assets/audio/sfx/build_confirm.mp3` | `SoundEffects.build_sound` |
-| `sfx_upgrade` | `assets/audio/sfx/upgrade.mp3` | `SoundEffects.upgrade_sound` |
-| `sfx_ui_click` | `assets/audio/sfx/button_click.mp3` | `SoundEffects.button_click` |
-| `sfx_collect` | `assets/audio/sfx/collect.mp3` | `SoundEffects.collect_sound` |
-| `generic` | `assets/audio/generated/minimax/{asset_slug}_{task_id}.mp3` | 通用 |
+| `generic` | `assets/audio/generated/minimax/{asset_slug}_{task_id}.mp3` | 通用长音乐 |
+
+短音效 preset（`sfx_*`）见 `tencent-aigc-audio-generation`。
 
 查看完整列表：
 
@@ -77,10 +95,10 @@ python3 <SKILL_DIR>/scripts/main.py \
   --preset bgm_gameplay \
   --prompt "Calm productive city builder, light percussion, steady rhythm"
 
-# UI 点击音效
+# 自然环境铺底（可循环）
 python3 <SKILL_DIR>/scripts/main.py \
-  --preset sfx_ui_click \
-  --prompt "Soft modern glass UI tap, clean and subtle"
+  --preset ambient_nature \
+  --prompt "Peaceful countryside, gentle birds and wind, seamless ambient bed"
 
 # 带歌词主题曲（先写词再谱曲）
 python3 <SKILL_DIR>/scripts/main.py \
@@ -103,7 +121,7 @@ python3 <SKILL_DIR>/scripts/main.py \
 | 参数 | 说明 |
 |------|------|
 | `--prompt` | 音乐风格/情绪/场景（英文风格词 + 中文场景均可） |
-| `--preset` | 音频预设，默认 `generic`；BGM/SFX 预设默认纯器乐 |
+| `--preset` | BGM/环境铺底预设，默认 `generic`；默认纯器乐 |
 | `--model` | `music-2.6`（默认）、`music-2.6-free`、`music-cover` |
 | `--instrumental` | 显式纯音乐（preset 已默认 true） |
 | `--vocal` | 带演唱，覆盖 preset 默认 |
@@ -156,7 +174,8 @@ godot --headless --path <PROJECT_ROOT> --import
 ## Prompt 写作要点
 
 - **BGM**：描述情绪、乐器、节奏、是否适合循环；preset 会自动追加「城市建造游戏、可循环、无突兀峰值」等约束。
-- **音效**：描述单次事件、时长感（短促）、用途（UI 点击 / 建造确认）；避免写成完整歌曲。
+- **环境铺底**：描述氛围与循环感，避免写成单次点击/敲击类短音。
+- **短音效**：不要用本技能；改用 `tencent-aigc-audio-generation`。
 - **风格词**：API 对英文风格标签效果好，如 `Ambient, Calm, Piano, City Builder, Loopable`。
 
 更多模板见 [reference.md](reference.md)。

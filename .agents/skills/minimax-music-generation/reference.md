@@ -1,6 +1,8 @@
-# MiniMax 游戏音频 Prompt 参考
+# MiniMax 长音乐 / BGM Prompt 参考
 
-本文件供 Agent 构造 `--prompt` 时使用。`--preset` 会自动追加 BGM/环境音/音效的技术后缀。
+本文件供 Agent 构造 **BGM、纯音乐、可循环环境铺底** 的 `--prompt` 时使用。
+
+> **短音效**（点击、敲击、键盘、警告等单次事件音）请使用 `tencent-aigc-audio-generation`，不要用本技能。
 
 ## 通用后缀（已由 preset 自动添加，无需重复写）
 
@@ -15,12 +17,6 @@ modern realistic city builder game, no sudden loud peaks
 
 ```
 ambient soundscape, subtle, seamless loop feel, low dynamic range, no vocals
-```
-
-**音效：**
-
-```
-short game sound effect, single event, crisp, no vocals, under 5 seconds feel
 ```
 
 ## 分类型 Prompt 模板
@@ -73,43 +69,22 @@ Soft urban hum, distant traffic, occasional far horn,
 livable mid-size city, no speech
 ```
 
-### sfx_build（建造确认）
-
-```
-Positive construction confirm, light hammer and wood tap,
-satisfying placement feedback, single hit
-```
-
-### sfx_upgrade（升级）
-
-```
-Bright ascending chime, level up sparkle,
-rewarding progression, two-note rise
-```
-
-### sfx_ui_click（UI 点击）
-
-```
-Soft modern glass UI tap, clean interface feedback,
-very short, neutral pitch
-```
-
-### sfx_collect（资源收集）
-
-```
-Light coin or resource pickup, subtle sparkle,
-rewarding but not annoying, single event
-```
-
 ## 推荐生成参数
 
 | 类型 | preset | model | instrumental |
 |------|--------|-------|--------------|
 | 主菜单/游戏 BGM | bgm_* | music-2.6 | true（默认） |
-| 环境音 | ambient_* | music-2.6 | true |
-| UI/建造音效 | sfx_* | music-2.6 | true |
+| 环境铺底 | ambient_* | music-2.6 | true |
 | 主题曲（有人声） | generic | music-2.6 | false（`--vocal`） |
 | 翻唱 | cover | music-cover | 视参考曲 |
+| **短音效** | — | — | 改用 `tencent-aigc-audio-generation` |
+
+## 与腾讯云技能的分工
+
+| 需求 | 使用技能 |
+|------|----------|
+| 点击、敲击、键盘、警告、建造确认等 **短音效** | `tencent-aigc-audio-generation` |
+| 主菜单 BGM、游戏内背景音乐、纯音乐、长环境铺底 | **本技能** |
 
 ## 带歌词流程（可选）
 
@@ -131,7 +106,7 @@ python3 scripts/main.py \
 1. 确认 `primary_res_path` 与 preset 表一致
 2. 运行 `godot --headless --path . --import`
 3. BGM：在 `MusicManager` 或主菜单/游戏场景绑定 `AudioStreamPlayer.stream`
-4. 音效：扩展 `SoundEffects` Resource 或替换 `SoundEffectsManager` 中的程序化 tone
+4. 短音效：使用 `tencent-aigc-audio-generation` 生成后绑定 `assets/audio/sfx/`
 5. MP3 在 Godot 4 GL Compatibility 下可直接作为 `AudioStream` 使用
 
 ## 翻唱注意

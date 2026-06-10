@@ -52,8 +52,8 @@ class MinimaxMusicPresetTests(unittest.TestCase):
         self.assertTrue(str(path).endswith("assets/audio/music/main_menu_theme.mp3"))
 
     def test_preset_info_includes_used_by(self):
-        info = preset_info("sfx_ui_click")
-        self.assertIn("button_click", info["used_by"])
+        info = preset_info("bgm_main_menu")
+        self.assertIn("main_menu_theme", info["used_by"])
         self.assertTrue(info["example_res_path"].startswith("res://"))
 
     def test_res_path_for_relative_file(self):
@@ -64,8 +64,8 @@ class MinimaxMusicPresetTests(unittest.TestCase):
             "res://assets/audio/music/gameplay_theme.mp3",
         )
 
-    def test_sfx_presets_are_instrumental(self):
-        for preset_id in ("sfx_build", "sfx_upgrade", "sfx_ui_click"):
+    def test_bgm_and_ambient_presets_are_instrumental(self):
+        for preset_id in ("bgm_main_menu", "bgm_gameplay", "ambient_nature"):
             preset = get_preset(preset_id)
             self.assertTrue(preset.is_instrumental)
 
