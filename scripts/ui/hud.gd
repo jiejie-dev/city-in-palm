@@ -739,6 +739,8 @@ func _on_milestone_pressed() -> void:
 
 func _on_city_level_up(data = null) -> void:
 	_update_city_summary_display()
+	if data is Dictionary and data.get("is_clamped", false):
+		return
 	var milestone_name := CityLevelManager.get_milestone_name(GameManager.city_level)
 	var reward_gold := 0
 	if data is Dictionary:

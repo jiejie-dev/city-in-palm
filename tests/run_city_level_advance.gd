@@ -29,6 +29,18 @@ func _run() -> void:
 	city_level_manager.call("sync_and_try_advance")
 	_check(int(game_manager.get("city_level")) == 3, "应晋升至 Lv.3 (got %d)" % int(game_manager.get("city_level")))
 
+	game_manager.set("city_level", 13)
+	game_manager.set("population", 100)
+	city_level_manager.set("development_xp", 200_000)
+	city_level_manager.call("sync_and_try_advance")
+	_check(
+		int(game_manager.get("city_level")) == 1,
+		"100人口+高发展度不应保持13级 (got %d)" % int(game_manager.get("city_level"))
+	)
+
+	var qualified: int = city_level_manager.call("get_highest_qualified_level")
+	_check(qualified == 1, "100人口最高合格等级应为1 (got %d)" % qualified)
+
 	_finish()
 
 

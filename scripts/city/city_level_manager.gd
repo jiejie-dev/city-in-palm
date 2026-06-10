@@ -371,18 +371,25 @@ func get_progress_report(current_level: int) -> Dictionary:
 	}
 
 
+## 根据当前人口与发展度，返回实际可达的最高里程碑等级（双条件缺一不可）
+func get_highest_qualified_level() -> int:
+	var snapshot := _collect_city_snapshot()
+	var highest := 1
+	for milestone in MILESTONES:
+		var level := int(milestone.get("level", 0))
+		if level <= 0:
+			continue
+		var min_pop := int(milestone.get("min_population", 0))
+		var min_xp := int(milestone.get("min_development_xp", 0))
+		if snapshot.population >= min_pop and development_xp >= min_xp:
+			highest = level
+		else:
+			break
+	return highest
+
+
 func try_advance_city_level(current_level: int) -> int:
-	var level := current_level
-	while true:
-		var next_level := get_next_level(level)
-		if next_level < 0:
-			break
-		var evaluation := evaluate_level(next_level)
-		if not evaluation.get("can_upgrade", false):
-			break
-		level = next_level
-		_grant_milestone_reward(evaluation)
-	return level
+	return maxi(current_level, get_highest_qualified_level())
 
 
 func format_progress_text(report: Dictionary) -> String:
@@ -450,23 +457,44 @@ func on_daily_passive_tick() -> void:
 
 func sync_and_try_advance() -> void:
 	var previous_level := GameManager.city_level
-	var new_level: int = try_advance_city_level(previous_level)
-	if new_level <= previous_level:
+	var qualified_level := get_highest_qualified_level()
+	if qualified_level == previous_level:
 		return
 
-	GameManager.city_level = new_level
+	if qualified_level < previous_level:
+		GameManager.city_level = qualified_level
+		print(
+			"[CityLevelManager] Milestone clamped: Lv.%d -> Lv.%d (requirements not met)" % [
+				previous_level,
+				qualified_level,
+			]
+		)
+		EventSystem.publish(GameEvents.CITY_LEVEL_UP, {
+			"previous_level": previous_level,
+			"city_level": qualified_level,
+			"milestone_name": get_milestone_name(qualified_level),
+			"milestone_tier": get_milestone_tier(qualified_level),
+			"report": get_progress_report(qualified_level),
+			"is_clamped": true,
+		})
+		return
+
+	for level in range(previous_level + 1, qualified_level + 1):
+		_grant_milestone_reward(evaluate_level(level))
+
+	GameManager.city_level = qualified_level
 	print(
 		"[CityLevelManager] Milestone reached: Lv.%d %s" % [
-			new_level,
-			get_milestone_name(new_level),
+			qualified_level,
+			get_milestone_name(qualified_level),
 		]
 	)
 	EventSystem.publish(GameEvents.CITY_LEVEL_UP, {
 		"previous_level": previous_level,
-		"city_level": new_level,
-		"milestone_name": get_milestone_name(new_level),
-		"milestone_tier": get_milestone_tier(new_level),
-		"report": get_progress_report(new_level),
+		"city_level": qualified_level,
+		"milestone_name": get_milestone_name(qualified_level),
+		"milestone_tier": get_milestone_tier(qualified_level),
+		"report": get_progress_report(qualified_level),
 	})
 
 
