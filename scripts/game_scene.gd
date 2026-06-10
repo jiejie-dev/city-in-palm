@@ -55,15 +55,7 @@ func _ready() -> void:
 
 	_reset_bulldozer_state_on_enter()
 
-	# 设置相机初始位置（网格中心上方）
-	var center_x: float = GridManager.grid_width * Constants.CELL_SIZE / 2.0
-	var center_z: float = GridManager.grid_height * Constants.CELL_SIZE / 2.0
-	_update_camera_zoom_limits()
-	camera.rotation_degrees = Vector3(camera_tilt, 0, 0)
-	var initial_height := 80.0
-	camera.position.y = initial_height
-	_update_bottom_ui_camera_offset()
-	_frame_map_for_full_view(initial_height, false)
+	_initialize_camera_view()
 	call_deferred("_sync_debug_heatmap_legend")
 	_setup_world_environment()
 
@@ -845,6 +837,25 @@ func _get_bulldozer_cursor_extra_controls() -> Array:
 	if build_panel:
 		extras.append(build_panel)
 	return extras
+
+
+func _initialize_camera_view() -> void:
+	_update_camera_zoom_limits()
+	camera.rotation_degrees = Vector3(camera_tilt, 0, 0)
+
+	var pending_view_state := _get_pending_view_state_save_data()
+	if not pending_view_state.is_empty():
+		call_deferred("apply_view_state_save_data", pending_view_state)
+		return
+
+	var initial_height := 80.0
+	camera.position.y = initial_height
+	_update_bottom_ui_camera_offset()
+	_frame_map_for_full_view(initial_height, false)
+
+
+func _get_pending_view_state_save_data() -> Dictionary:
+	return SaveSystem.get_pending_view_state()
 
 
 func get_view_state_save_data() -> Dictionary:

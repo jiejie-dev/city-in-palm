@@ -101,10 +101,14 @@ func test_persists_view_state_for_camera_and_time_scale() -> void:
 
 	assert_true(save_system_script.contains('"view_state"'), "存档应包含视图状态字段")
 	assert_true(save_system_script.contains("_get_view_state_save_data"), "SaveSystem 应收集视图状态")
-	assert_true(save_system_script.contains("apply_view_state_save_data"), "读档后应恢复视图状态")
+	assert_true(save_system_script.contains("get_pending_view_state"), "SaveSystem 应暴露待恢复的视图状态")
+	assert_true(save_system_script.contains("get_view_state_save_data"), "读档后应在游戏场景就绪时恢复视图状态")
 	assert_true(game_scene_script.contains("func get_view_state_save_data"), "游戏场景应提供视图状态序列化")
+	assert_true(game_scene_script.contains("_initialize_camera_view"), "游戏场景进入时应优先恢复存档视图")
+	assert_true(game_scene_script.contains("get_pending_view_state"), "游戏场景应从 SaveSystem 读取待恢复视图")
 	assert_true(game_scene_script.contains("camera_yaw"), "视图状态应包含相机朝向")
 	assert_true(hud_script.contains("func sync_speed_from_manager"), "HUD 读档后应同步速度按钮")
+	assert_true(hud_script.contains("get_last_loaded_save_data"), "HUD 初始化时应同步已载入存档的时间流速")
 
 
 func _create_save_system() -> Node:

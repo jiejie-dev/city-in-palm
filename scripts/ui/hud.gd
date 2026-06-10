@@ -122,6 +122,8 @@ func _ready() -> void:
 	# 初始化显示
 	_sync_tutorial_from_current_game()
 	_restore_tutorial_from_last_loaded_save()
+	if not SaveSystem.get_last_loaded_save_data().is_empty():
+		sync_speed_from_manager()
 	_update_resource_display()
 	_update_time_display()
 	_update_city_summary_display()

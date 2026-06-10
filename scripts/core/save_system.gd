@@ -206,6 +206,14 @@ func get_last_loaded_save_data() -> Dictionary:
 	return _last_loaded_save_data.duplicate(true)
 
 
+func get_pending_view_state() -> Dictionary:
+	if _last_loaded_save_data.is_empty():
+		return {}
+
+	var view_state: Variant = _last_loaded_save_data.get("view_state", {})
+	return view_state if view_state is Dictionary else {}
+
+
 func clear_last_loaded_save_data() -> void:
 	_last_loaded_save_data.clear()
 
@@ -355,11 +363,16 @@ func _notify_game_loaded(save_data: Dictionary) -> void:
 	if placer and placer.has_method("rebuild_building_objects"):
 		placer.call("rebuild_building_objects")
 
-	if current_scene.has_method("apply_view_state_save_data"):
-		current_scene.call_deferred(
-			"apply_view_state_save_data",
-			save_data.get("view_state", {})
-		)
+	var view_state: Dictionary = save_data.get("view_state", {})
+	if view_state.is_empty():
+		return
+
+	# 主菜单读档时当前场景还不是 game_scene，改由 game_scene._ready 恢复视图状态。
+	if (
+		current_scene.has_method("apply_view_state_save_data")
+		and current_scene.has_method("get_view_state_save_data")
+	):
+		current_scene.call_deferred("apply_view_state_save_data", view_state)
 
 
 ## 获取存档信息
