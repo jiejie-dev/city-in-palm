@@ -43,9 +43,10 @@ static func create_building_node(config: BuildingData, grid_pos: Vector2i) -> No
 		if imported:
 			var pivot := Node3D.new()
 			pivot.name = "BuildingVisualPivot"
+			pivot.add_child(_create_footprint_pad(config))
 			pivot.add_child(imported)
-			_fit_model_to_footprint(imported, config)
-			_snap_model_to_footprint_origin(imported)
+			_fit_model_body_to_footprint(imported, config)
+			_snap_model_body_on_pad(imported, UrbanWalkwaySpec.PLATFORM_THICKNESS)
 			ModelMaterialHelperScript.prepare_node(imported)
 			_add_selection_collision(pivot, config)
 			return pivot
@@ -75,43 +76,102 @@ static func _instantiate_glb(model_path: String) -> Node3D:
 	return instance
 
 
-static func align_building_y(node: Node3D, grid_pos: Vector2i) -> void:
+static func align_building_y(
+	node: Node3D,
+	grid_pos: Vector2i,
+	size: Constants.BuildingSize = Constants.BuildingSize.SMALL
+) -> void:
 	var bounds := _calculate_bounds(node)
-	var surface_y := TerrainHeight.get_surface_height(
-		grid_pos.x,
-		grid_pos.y,
-		GridManager.get_tile_at(grid_pos)
-	)
-	node.position.y = surface_y - bounds.position.y
+	var platform_bottom := TerrainHeight.get_platform_bottom_y_for_footprint(grid_pos, size)
+	node.position.y = platform_bottom - bounds.position.y
 
 
-static func apply_world_footprint_position(node: Node3D, world_pos: Vector3, grid_pos: Vector2i) -> void:
+static func apply_world_footprint_position(
+	node: Node3D,
+	world_pos: Vector3,
+	grid_pos: Vector2i,
+	size: Constants.BuildingSize = Constants.BuildingSize.SMALL
+) -> void:
 	node.position.x = world_pos.x
 	node.position.z = world_pos.z
-	align_building_y(node, grid_pos)
+	align_building_y(node, grid_pos, size)
 
 
-static func _fit_model_to_footprint(node: Node3D, config: BuildingData) -> void:
+static func _create_footprint_pad(config: BuildingData) -> MeshInstance3D:
+	var pad_height := UrbanWalkwaySpec.PLATFORM_THICKNESS
+	var extent := BuildingArtSpec.get_full_footprint_extent(config)
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(extent, pad_height, extent)
+
+	var pad := MeshInstance3D.new()
+	pad.name = "FootprintPad"
+	pad.mesh = mesh
+	pad.position.y = pad_height * 0.5
+	pad.material_override = _create_footprint_pad_material(config)
+	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	BuildingFootprintPadHighlighter.remember_base_color(pad)
+	return pad
+
+
+static func _create_footprint_pad_material(config: BuildingData) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	material.roughness = 0.92
+	material.metallic = 0.0
+	material.albedo_color = _get_footprint_pad_color(config)
+	return material
+
+
+static func _get_footprint_pad_color(config: BuildingData) -> Color:
+	match config.category:
+		Constants.BuildingCategory.RESIDENTIAL:
+			return Color(0.76, 0.74, 0.70)
+		Constants.BuildingCategory.COMMERCIAL:
+			return Color(0.72, 0.71, 0.68)
+		Constants.BuildingCategory.INDUSTRIAL:
+			return Color(0.46, 0.45, 0.43)
+		Constants.BuildingCategory.AGRICULTURE:
+			return Color(0.58, 0.50, 0.38)
+		Constants.BuildingCategory.HEALTHCARE, Constants.BuildingCategory.EDUCATION:
+			return Color(0.78, 0.78, 0.76)
+		Constants.BuildingCategory.CIVIC:
+			return Color(0.74, 0.73, 0.71)
+		Constants.BuildingCategory.WATER:
+			return Color(0.68, 0.68, 0.66)
+		Constants.BuildingCategory.POWER, Constants.BuildingCategory.LOGISTICS:
+			return Color(0.50, 0.49, 0.47)
+		Constants.BuildingCategory.PARKS:
+			return Color(0.40, 0.56, 0.34)
+		Constants.BuildingCategory.SPECIAL:
+			return Color(0.70, 0.69, 0.66)
+		Constants.BuildingCategory.TRANSPORTATION:
+			return Color(0.55, 0.54, 0.52)
+		_:
+			return Color(0.72, 0.71, 0.68)
+
+
+static func _fit_model_body_to_footprint(node: Node3D, config: BuildingData) -> void:
 	var bounds := _calculate_bounds(node)
 	if bounds.size.length_squared() <= 0.0001:
 		return
 
-	var footprint := BuildingArtSpec.get_footprint_extent(config)
+	var body_extent := BuildingArtSpec.get_footprint_extent(config)
 	var target_height := BuildingArtSpec.get_target_height(config)
-	var horizontal_scale := footprint / maxf(maxf(bounds.size.x, bounds.size.z), 0.001)
+	var horizontal_scale := body_extent / maxf(maxf(bounds.size.x, bounds.size.z), 0.001)
 	var vertical_scale := target_height / maxf(bounds.size.y, 0.001)
 
 	node.scale = Vector3(horizontal_scale, vertical_scale, horizontal_scale)
 	node.set_meta("visual_base_scale", node.scale)
 
 
-static func _snap_model_to_footprint_origin(node: Node3D) -> void:
+static func _snap_model_body_on_pad(node: Node3D, pad_height: float) -> void:
 	var bounds := _calculate_bounds(node)
 	if bounds.size.length_squared() <= 0.0001:
 		return
 
 	var shift := Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	node.position -= shift
+	node.position.y += pad_height
 
 
 static func _calculate_bounds(node: Node3D) -> AABB:

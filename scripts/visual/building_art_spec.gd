@@ -2,13 +2,22 @@ class_name BuildingArtSpec
 extends RefCounted
 ## 建筑视觉尺寸规范，对齐 docs/09-art-style-guide.md
 
-const FOOTPRINT_FILL_RATIO := 0.76
+const FOOTPRINT_PAD_HEIGHT := UrbanWalkwaySpec.PLATFORM_THICKNESS
+const FOOTPRINT_PAD_FILL_RATIO := 1.0
+const FOOTPRINT_BODY_FILL_RATIO := 0.76
 const ROAD_WIDTH_RATIO := 0.58
 
 
+## 程序化 footprint 地台边长（完整逻辑占地，如 1×1 = 10m）
+static func get_full_footprint_extent(config: BuildingData) -> float:
+	var size_value: int = config.size + 1
+	return float(size_value) * Constants.CELL_SIZE * FOOTPRINT_PAD_FILL_RATIO
+
+
+## 建筑主体水平缩放目标边长（留边，如 1×1 ≈ 7.6m）
 static func get_footprint_extent(config: BuildingData) -> float:
 	var size_value: int = config.size + 1
-	return float(size_value) * Constants.CELL_SIZE * FOOTPRINT_FILL_RATIO
+	return float(size_value) * Constants.CELL_SIZE * FOOTPRINT_BODY_FILL_RATIO
 
 
 static func get_target_height(config: BuildingData) -> float:

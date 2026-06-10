@@ -2,9 +2,7 @@ class_name RoadVisualFactory
 extends RefCounted
 ## 按道路类型生成可视化网格与材质。
 
-const ROAD_SURFACE_Y := 0.14
-const ROAD_CLEARANCE := 0.05
-const ROAD_THICKNESS := 0.08
+const ROAD_THICKNESS := UrbanWalkwaySpec.PLATFORM_THICKNESS
 
 const ROAD_STYLE := {
 	"dirt_road": {
@@ -57,22 +55,21 @@ static func create_road_node(config_id: String, grid_pos: Vector2i) -> Node3D:
 	root.name = "RoadVisual_%s" % config_id
 
 	var style: Dictionary = ROAD_STYLE.get(config_id, ROAD_STYLE["dirt_road"])
-	var base_y := TerrainHeight.get_road_base_y(grid_pos)
-	var center_y := base_y + ROAD_SURFACE_Y + ROAD_CLEARANCE
+	var platform_bottom := TerrainHeight.get_platform_bottom_y(grid_pos)
 
 	var body := MeshInstance3D.new()
 	body.mesh = _create_road_mesh(config_id)
 	body.material_override = _create_road_material(style)
-	body.position.y = center_y + ROAD_THICKNESS * 0.5
+	body.position.y = platform_bottom + ROAD_THICKNESS * 0.5
 	root.add_child(body)
 
-	_add_road_shoulders(root, config_id, style, center_y)
+	_add_road_shoulders(root, config_id, style, platform_bottom)
 
 	if float(style.get("lane_width_ratio", 0.0)) > 0.0:
 		var lane := MeshInstance3D.new()
 		lane.mesh = _create_lane_marking_mesh(float(style["lane_width_ratio"]))
 		lane.material_override = _create_lane_material(style)
-		lane.position.y = center_y + ROAD_THICKNESS + 0.01
+		lane.position.y = platform_bottom + ROAD_THICKNESS + 0.01
 		root.add_child(lane)
 
 	var static_body := StaticBody3D.new()
@@ -81,7 +78,7 @@ static func create_road_node(config_id: String, grid_pos: Vector2i) -> Node3D:
 	shape.size = Vector3(Constants.CELL_SIZE * _get_road_width_ratio(config_id), ROAD_THICKNESS, Constants.CELL_SIZE * _get_road_width_ratio(config_id))
 	collision.shape = shape
 	static_body.add_child(collision)
-	static_body.position.y = center_y + ROAD_THICKNESS * 0.5
+	static_body.position.y = platform_bottom + ROAD_THICKNESS * 0.5
 	root.add_child(static_body)
 
 	return root
@@ -109,7 +106,7 @@ static func _get_road_width_ratio(config_id: String) -> float:
 			return BuildingArtSpec.ROAD_WIDTH_RATIO
 
 
-static func _add_road_shoulders(root: Node3D, config_id: String, style: Dictionary, center_y: float) -> void:
+static func _add_road_shoulders(root: Node3D, config_id: String, style: Dictionary, platform_bottom: float) -> void:
 	if config_id in ["expressway", "six_lane_road"]:
 		return
 
@@ -134,7 +131,7 @@ static func _add_road_shoulders(root: Node3D, config_id: String, style: Dictiona
 		shoulder.material_override = shoulder_material
 		shoulder.position = Vector3(
 			side * (road_width * 0.5 + shoulder_size.x * 0.5),
-			center_y + ROAD_THICKNESS * 0.42,
+			platform_bottom + ROAD_THICKNESS * 0.42,
 			0.0
 		)
 		root.add_child(shoulder)

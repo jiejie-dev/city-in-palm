@@ -89,6 +89,35 @@ static func get_height_at_world(world_x: float, world_z: float, tile: GridTileDa
 			return noise * 0.1
 
 
+static func get_urban_terrain_y(grid_pos: Vector2i) -> float:
+	return get_road_base_y(grid_pos)
+
+
+static func get_urban_terrain_y_for_footprint(origin: Vector2i, size: Constants.BuildingSize) -> float:
+	var size_value: int = size + 1
+	var max_h := 0.0
+	for dx in range(size_value + 1):
+		for dy in range(size_value + 1):
+			max_h = maxf(max_h, get_corner_height(origin.x + dx, origin.y + dy))
+	return max_h
+
+
+static func get_platform_bottom_y(grid_pos: Vector2i) -> float:
+	return get_urban_terrain_y(grid_pos) + UrbanWalkwaySpec.URBAN_LIFT
+
+
+static func get_platform_bottom_y_for_footprint(origin: Vector2i, size: Constants.BuildingSize) -> float:
+	return get_urban_terrain_y_for_footprint(origin, size) + UrbanWalkwaySpec.URBAN_LIFT
+
+
+static func get_walkable_y(grid_pos: Vector2i) -> float:
+	return get_urban_terrain_y(grid_pos) + UrbanWalkwaySpec.WALKABLE_Y_OFFSET
+
+
+static func get_walkable_y_for_footprint(origin: Vector2i, size: Constants.BuildingSize) -> float:
+	return get_urban_terrain_y_for_footprint(origin, size) + UrbanWalkwaySpec.WALKABLE_Y_OFFSET
+
+
 static func get_road_base_y(grid_pos: Vector2i) -> float:
 	var max_h := 0.0
 	for dx in range(2):

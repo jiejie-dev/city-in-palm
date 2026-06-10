@@ -501,6 +501,7 @@ func clear_selection() -> void:
 	current_instance = null
 	_set_panel_presentation_visible(true)
 	hide()
+	EventSystem.publish(GameEvents.BUILDING_SELECTION_CLEARED)
 
 
 ## 升级

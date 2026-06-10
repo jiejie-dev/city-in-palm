@@ -14,6 +14,7 @@ const BUILDING_UPGRADED: String = "building_upgraded"
 const BUILDING_REMOVED: String = "building_removed"
 const BUILDING_COMPLETED: String = "building_completed"
 const BUILDING_SELECTED: String = "building_selected"
+const BUILDING_SELECTION_CLEARED: String = "building_selection_cleared"
 const BUILDING_BUILD_FAILED: String = "building_build_failed"
 const BUILDING_PLACEMENT_FEEDBACK: String = "building_placement_feedback"
 

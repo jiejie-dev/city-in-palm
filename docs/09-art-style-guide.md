@@ -20,7 +20,11 @@
 
 **统一前缀关键词**：城市天际线/模拟城市风格、中性日光、米白灰褐暖色基调、清晰体量、写实 PBR、适度细节。
 
-**占地比例**：1×1 = 10m、2×2 = 20m、3×3 = 30m、4×4 = 40m；模型需底座平整，供 `BuildingVisualFactory` 贴地缩放。
+**占地比例**：1×1 = 10m、2×2 = 20m、3×3 = 30m、4×4 = 40m；运行时由 `BuildingVisualFactory` 生成完整 footprint 程序化地台，GLB 主体按 `BuildingArtSpec` 留边缩放并落在地台之上。
+
+**城市可行走面**：道路顶面与建筑地台顶面共用 `UrbanWalkwaySpec`（`URBAN_LIFT` + `PLATFORM_THICKNESS` = `WALKABLE_Y_OFFSET`）；地形基准统一为 `TerrainHeight.get_urban_terrain_y*()`，与道路 `get_road_base_y` 一致，便于日后行人 NavMesh 从室内走到马路无台阶。
+
+**混元生3D 主体**：prompt 要求无独立底座地台、主体直接落地；占格边界由程序化地台负责，不由模型自带底座定义。
 
 全量 85 栋建筑的文生3D 提示词已写入上述 reference，含已接入与待生成状态，供后续批量生成。
 
@@ -48,7 +52,7 @@
 
 - 严格 **单层**；禁止两层及以上、阁楼跃层、现代玻璃幕墙、豪华别墅造型。
 - 门窗尺寸克制，避免大面积落地窗与三角形高层窗。
-- 模型需 **底座平整**，便于 `BuildingVisualFactory` 贴地摆放。
+- 混元主体 **无独立底座地台**，底面平整即可；占格与可行走高度由运行时 **FootprintPad**（`UrbanWalkwaySpec.PLATFORM_THICKNESS`，与道路同厚）及 `TerrainHeight.get_platform_bottom_y_for_footprint()` 定义，地台顶面 = 道路 walkable 顶面。
 - 比例以 **10m × 10m** 格子为基准；代码侧默认按 `BuildingArtSpec` 住宅高度比（约 0.82×边长）缩放，低密三档后续可引入按 `config_id` 的高度覆盖（T1 偏低、T3 略高）。
 
 **简易住宅模型**：T3 待按 [`.agents/skills/hy-3d-generation/reference.md`](../.agents/skills/hy-3d-generation/reference.md) 重新生成单层平房 `simple_house`；在模型就绪前，游戏内使用程序化色块占位。

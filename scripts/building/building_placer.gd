@@ -4,6 +4,9 @@ extends Node3D
 
 const ModelMaterialHelperScript = preload("res://scripts/visual/model_material_helper.gd")
 const BuildingHoverHighlighterScript = preload("res://scripts/visual/building_hover_highlighter.gd")
+const BuildingFootprintPadHighlighterScript = preload(
+	"res://scripts/visual/building_footprint_pad_highlighter.gd"
+)
 const BUILDING_HOVER_TOOLTIP_SCENE := preload("res://resources/ui/components/ui_building_hover_tooltip.tscn")
 
 # 放置设置
@@ -35,12 +38,15 @@ var _last_recommended_key: String = ""
 var _last_road_preview_key: String = ""
 var _last_feedback_key: String = ""
 var _hovered_building_id: String = ""
+var _selected_building_id: String = ""
 var _hover_tooltip: UIBuildingHoverTooltip = null
 
 
 func _ready() -> void:
 	_camera = get_viewport().get_camera_3d()
 	EventSystem.subscribe(GameEvents.BUILDING_REMOVED, _on_building_removed)
+	EventSystem.subscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
+	EventSystem.subscribe(GameEvents.BUILDING_SELECTION_CLEARED, _on_building_selection_cleared)
 	EventSystem.subscribe(GameEvents.GAME_STARTED, _on_game_started)
 	EventSystem.subscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.subscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
@@ -51,6 +57,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	EventSystem.unsubscribe(GameEvents.BUILDING_REMOVED, _on_building_removed)
+	EventSystem.unsubscribe(GameEvents.BUILDING_SELECTED, _on_building_selected)
+	EventSystem.unsubscribe(GameEvents.BUILDING_SELECTION_CLEARED, _on_building_selection_cleared)
 	EventSystem.unsubscribe(GameEvents.GAME_STARTED, _on_game_started)
 	EventSystem.unsubscribe(GameEvents.GAME_LOADED, _on_game_loaded)
 	EventSystem.unsubscribe(GameEvents.PRODUCTION_STATUS_CHANGED, _on_production_status_changed)
@@ -217,7 +225,8 @@ func _update_preview_position() -> void:
 			BuildingVisualFactory.apply_world_footprint_position(
 				preview_object,
 				world_pos,
-				current_grid_position
+				current_grid_position,
+				current_config.size
 			)
 	elif preview_object:
 		preview_object.position = world_pos
@@ -721,7 +730,7 @@ func _spawn_building_object(instance: BuildingInstance) -> void:
 
 	building_obj.name = "Building_%s" % instance.id
 	if BuildingVisualFactory.has_generated_model(config) and not BuildingManager.is_road_config_id(config.id):
-		BuildingVisualFactory.apply_world_footprint_position(building_obj, world_pos, instance.position)
+		BuildingVisualFactory.apply_world_footprint_position(building_obj, world_pos, instance.position, config.size)
 	else:
 		building_obj.position = world_pos
 	add_child(building_obj)
@@ -749,6 +758,7 @@ func rebuild_building_objects() -> void:
 ## 清空场景中的建筑对象
 func clear_building_objects() -> void:
 	_clear_building_hover()
+	_on_building_selection_cleared()
 	for child in get_children():
 		if str(child.name).begins_with("Building_"):
 			remove_child(child)
@@ -766,10 +776,38 @@ func _on_game_loaded(_data = null) -> void:
 func _on_building_removed(instance) -> void:
 	if not instance is BuildingInstance:
 		return
+	if instance.id == _selected_building_id:
+		_clear_selected_building_visual()
+		_selected_building_id = ""
 	var building_node := get_node_or_null("Building_%s" % instance.id)
 	if building_node:
 		remove_child(building_node)
 		building_node.queue_free()
+
+
+func _on_building_selected(instance) -> void:
+	if not instance is BuildingInstance:
+		return
+	if instance.id == _selected_building_id:
+		return
+	_clear_selected_building_visual()
+	_selected_building_id = instance.id
+	var building_root := get_node_or_null("Building_%s" % _selected_building_id) as Node3D
+	if building_root:
+		BuildingFootprintPadHighlighterScript.set_selected(building_root, true)
+
+
+func _on_building_selection_cleared(_data = null) -> void:
+	_clear_selected_building_visual()
+	_selected_building_id = ""
+
+
+func _clear_selected_building_visual() -> void:
+	if _selected_building_id.is_empty():
+		return
+	var building_root := get_node_or_null("Building_%s" % _selected_building_id) as Node3D
+	if building_root:
+		BuildingFootprintPadHighlighterScript.clear_selected(building_root)
 
 
 func _connect_building_selection(node: Node, instance: BuildingInstance) -> void:
