@@ -1,0 +1,73 @@
+{
+  "job_id": "1456269919448195072",
+  "status": "success",
+  "asset_slug": "stone_cottage",
+  "result_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/18c54333-d40b-4368-981c-64ed640da083_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=027d5a231dcc4bffe19c780bf01026e7dc944ab1",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_18c54333-d40b-4368-981c-64ed640da083_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=74741cd0d18b1fef194ddec4468690b7d76ed9cf",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview.png",
+          "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_18c54333-d40b-4368-981c-64ed640da083_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=74741cd0d18b1fef194ddec4468690b7d76ed9cf",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage.zip",
+      "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage.zip",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/18c54333-d40b-4368-981c-64ed640da083_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=814c9113a3d472f6244422e3c544fcf6dc5fe83c",
+      "preview_images": [
+        {
+          "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_18c54333-d40b-4368-981c-64ed640da083_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=74741cd0d18b1fef194ddec4468690b7d76ed9cf",
+          "view_type": "preview",
+          "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview_1.png",
+          "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview_1.png"
+        }
+      ],
+      "preview_image_url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_18c54333-d40b-4368-981c-64ed640da083_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=74741cd0d18b1fef194ddec4468690b7d76ed9cf",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_02.glb",
+      "preview_image_local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview_1.png",
+      "preview_image_res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview_1.png"
+    }
+  ],
+  "output_dir": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072",
+  "output_res_dir": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072",
+  "downloaded_files": [
+    {
+      "type": "OBJ",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/18c54333-d40b-4368-981c-64ed640da083_0.zip?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=027d5a231dcc4bffe19c780bf01026e7dc944ab1",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage.zip",
+      "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage.zip"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_18c54333-d40b-4368-981c-64ed640da083_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=74741cd0d18b1fef194ddec4468690b7d76ed9cf",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview.png",
+      "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview.png"
+    },
+    {
+      "type": "GLB",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/18c54333-d40b-4368-981c-64ed640da083_0.glb?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=814c9113a3d472f6244422e3c544fcf6dc5fe83c",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_02.glb",
+      "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_02.glb"
+    },
+    {
+      "type": "preview_image",
+      "url": "https://hunyuan-prod-1258344699.cos.ap-guangzhou.tencentcos.cn/3d/output/1307758021/preview_18c54333-d40b-4368-981c-64ed640da083_0.png?q-sign-algorithm=sha1&q-ak=AKIDpRovliU1IJ5ctufBSVIq8AwTlnZ5MN8d&q-sign-time=1781096467%3B1781182867&q-key-time=1781096467%3B1781182867&q-header-list=host&q-url-param-list=&q-signature=74741cd0d18b1fef194ddec4468690b7d76ed9cf",
+      "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview_1.png",
+      "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage_preview_1.png"
+    }
+  ],
+  "manifest": {
+    "local_path": "/Users/j/repos/games/city-in-palm/assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage.hy3d.json",
+    "res_path": "res://assets/models/generated/hy3d/stone_cottage_1456269919448195072/stone_cottage.hy3d.json"
+  }
+}

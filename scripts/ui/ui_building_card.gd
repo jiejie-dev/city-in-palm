@@ -12,6 +12,8 @@ var _locked := false
 var _recommended := false
 var _hovered := false
 var _icon_texture: Texture2D = null
+var _detail_tooltip := ""
+var _building_id := ""
 
 @onready var _body: Control = $CardBody
 @onready var _icon_rect: TextureRect = $CardBody/IconRect
@@ -30,10 +32,6 @@ func _ready() -> void:
 		UIIconRegistry.configure_icon_texture_rect(_icon_rect)
 	if _lock_icon:
 		UIIconRegistry.configure_icon_texture_rect(_lock_icon)
-	if not mouse_entered.is_connected(_on_card_mouse_entered):
-		mouse_entered.connect(_on_card_mouse_entered)
-	if not mouse_exited.is_connected(_on_card_mouse_exited):
-		mouse_exited.connect(_on_card_mouse_exited)
 	if _click_button:
 		if not _click_button.mouse_entered.is_connected(_on_card_mouse_entered):
 			_click_button.mouse_entered.connect(_on_card_mouse_entered)
@@ -41,13 +39,31 @@ func _ready() -> void:
 			_click_button.mouse_exited.connect(_on_card_mouse_exited)
 	_apply_card_style()
 	_sync_visuals()
+	_apply_detail_tooltip()
+
+
+func set_detail_tooltip(text: String) -> void:
+	_detail_tooltip = text
+	_apply_detail_tooltip()
+
+
+func _apply_detail_tooltip() -> void:
+	tooltip_text = _detail_tooltip
+	var button := _click_button if _click_button else get_node_or_null("CardBody/ClickButton") as Button
+	if button:
+		button.tooltip_text = _detail_tooltip
 
 
 func setup_from_building_data(building: BuildingData, unlocked: bool, recommended: bool) -> void:
+	_building_id = building.id if building else ""
 	var icon := UIIconRegistry.get_building_icon(building.id)
 	if icon == null and building.icon:
 		icon = building.icon
 	setup_with_icon(icon, unlocked, recommended)
+
+
+func get_building_id() -> String:
+	return _building_id
 
 
 func setup_with_icon(icon: Texture2D, unlocked: bool, recommended: bool) -> void:
@@ -89,8 +105,22 @@ func _on_card_mouse_entered() -> void:
 
 
 func _on_card_mouse_exited() -> void:
-	_hovered = false
+	call_deferred("_update_hover_from_pointer")
+
+
+func _update_hover_from_pointer() -> void:
+	var hovered := _is_pointer_over_card()
+	if _hovered == hovered:
+		return
+	_hovered = hovered
 	_apply_card_style()
+
+
+func _is_pointer_over_card() -> bool:
+	var target: Control = _click_button if _click_button else self
+	if target == null:
+		return false
+	return target.get_global_rect().has_point(target.get_global_mouse_position())
 
 
 func _sync_visuals() -> void:

@@ -88,16 +88,17 @@ func _setup_world_environment() -> void:
 	sky.sky_material = sky_material
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.38
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.95
 	# 俯视缩放时指数雾会把建筑/地皮/水面统一洗灰，城市建造场景保持无雾
 	env.fog_enabled = false
 	world_env.environment = env
 	add_child(world_env)
 
 	if directional_light:
-		directional_light.light_energy = 1.45
+		directional_light.light_energy = 1.0
+		directional_light.light_specular = 0.55
 		directional_light.shadow_enabled = true
 		directional_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 

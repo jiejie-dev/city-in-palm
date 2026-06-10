@@ -283,8 +283,8 @@ func test_build_panel_preserves_subcategory_tab_on_refresh() -> void:
 	assert_true(panel_script.contains("func _restore_active_tab"), "刷新面板内容后应恢复用户选中的标签")
 	assert_true(panel_script.contains("_on_resource_changed"), "资源变化会触发面板刷新")
 	assert_true(
-		panel_script.contains("_populate_categories(false, _current_category_filter)"),
-		"资源刷新时不应强制跳回推荐建筑所在标签"
+		panel_script.contains("_refresh_building_card_details"),
+		"资源刷新应就地更新卡片详情，避免重建导致悬停态丢失"
 	)
 
 
@@ -301,7 +301,8 @@ func test_build_panel_uses_square_grid_building_buttons() -> void:
 func test_build_panel_building_buttons_hover_preview_and_click_build() -> void:
 	var panel_script := FileAccess.get_file_as_string(BUILD_PANEL_SCRIPT_PATH)
 
-	assert_true(panel_script.contains("tooltip_text = _format_building_detail_tooltip(building)"), "鼠标悬停建筑按钮时应通过浮层显示详情和资源消耗")
+	assert_true(panel_script.contains("set_detail_tooltip"), "鼠标悬停建筑按钮时应通过浮层显示详情和资源消耗")
+	assert_true(panel_script.contains("_format_building_detail_tooltip(building)"), "建造面板需要集中生成悬停浮层详情")
 	assert_true(panel_script.contains("mouse_entered.connect(_on_building_hovered.bind(building))"), "鼠标悬停建筑按钮时应记录当前预览建筑")
 	assert_true(panel_script.contains("card_pressed.connect(_on_building_build_requested.bind(building))"), "点击建筑卡片应直接开始建造")
 	assert_true(panel_script.contains("clear_category_tool_selection"), "选择建筑开始放置后应清除底栏分类按钮选中状态")

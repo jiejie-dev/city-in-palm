@@ -349,9 +349,10 @@ func _add_building_buttons(
 			_is_building_unlocked(building),
 			_is_recommended_building(building)
 		)
-		card.tooltip_text = _format_building_detail_tooltip(building)
+		var tooltip := _format_building_detail_tooltip(building)
 		if _is_recommended_building(building):
-			card.tooltip_text = "%s\n当前目标推荐建造" % card.tooltip_text
+			tooltip = "%s\n当前目标推荐建造" % tooltip
+		card.set_detail_tooltip(tooltip)
 		card.mouse_entered.connect(_on_building_hovered.bind(building))
 		card.card_pressed.connect(_on_building_build_requested.bind(building))
 		grid.add_child(card)
@@ -362,6 +363,34 @@ func _add_building_buttons(
 				"tab_index": tab_index,
 			}
 	return result
+
+
+func _refresh_building_card_details() -> void:
+	_bind_nodes()
+	if not category_tabs:
+		return
+	_walk_building_cards(category_tabs, _refresh_building_card)
+
+
+func _refresh_building_card(card: UIBuildingCard) -> void:
+	var building := BuildingDatabase.get_building_config(card.get_building_id())
+	if building == null:
+		return
+	var unlocked := _is_building_unlocked(building)
+	var recommended := _is_recommended_building(building)
+	card.setup_from_building_data(building, unlocked, recommended)
+	var tooltip := _format_building_detail_tooltip(building)
+	if recommended:
+		tooltip = "%s\n当前目标推荐建造" % tooltip
+	card.set_detail_tooltip(tooltip)
+
+
+func _walk_building_cards(node: Node, callback: Callable) -> void:
+	if node is UIBuildingCard:
+		callback.call(node)
+		return
+	for child in node.get_children():
+		_walk_building_cards(child, callback)
 
 
 func _format_building_button_text(building: BuildingData) -> String:
@@ -443,10 +472,10 @@ func _can_request_build(building: BuildingData) -> bool:
 	return _is_building_unlocked(building) and building.has_build_cost()
 
 
-## 资源变化时刷新当前建筑成本
+## 资源变化时刷新建筑卡片详情，避免重建导致悬停态丢失
 func _on_resource_changed(_data = null) -> void:
 	if visible:
-		_populate_categories(false, _current_category_filter)
+		_refresh_building_card_details()
 
 
 func _get_current_amounts(build_cost: Array) -> Dictionary:

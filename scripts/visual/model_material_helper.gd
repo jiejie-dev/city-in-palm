@@ -2,6 +2,11 @@ class_name ModelMaterialHelper
 extends RefCounted
 ## 确保导入 GLB 在 GL Compatibility 下正确显示材质与阴影。
 
+const ALBEDO_TINT := Color(0.90, 0.90, 0.88, 1.0)
+const MIN_ROUGHNESS := 0.72
+const MAX_METALLIC := 0.08
+const METALLIC_SPECULAR := 0.32
+
 
 static func prepare_node(node: Node, cast_shadow: bool = true) -> void:
 	if node is MeshInstance3D:
@@ -47,7 +52,16 @@ static func _prepare_mesh_instance(mesh_instance: MeshInstance3D, cast_shadow: b
 			standard.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 			if standard.albedo_texture:
 				standard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_tame_pbr_for_outdoor(standard)
 		mesh_instance.set_surface_override_material(surface_idx, material)
+
+
+static func _tame_pbr_for_outdoor(standard: StandardMaterial3D) -> void:
+	standard.albedo_color *= ALBEDO_TINT
+	standard.metallic = minf(standard.metallic, MAX_METALLIC)
+	standard.metallic_specular = METALLIC_SPECULAR
+	standard.metallic_texture = null
+	standard.roughness = maxf(standard.roughness, MIN_ROUGHNESS)
 
 
 static func _set_mesh_alpha(mesh_instance: MeshInstance3D, alpha: float) -> void:
