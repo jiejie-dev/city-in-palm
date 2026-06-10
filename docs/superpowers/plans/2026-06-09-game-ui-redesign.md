@@ -805,6 +805,38 @@ Expected: PASS ✅（2026-06-09 验证通过）
 
 ---
 
+## UI-5 视觉抛光（Sprint A～D）
+
+**Spec:** `docs/superpowers/specs/2026-06-10-ui-polish-phase-design.md`
+
+### Task 13: Sprint A1 主菜单抛光
+
+- [x] Primary/Secondary 按钮分层
+- [x] 自动存档摘要玻璃卡片（`ContinueSummaryCard`）
+- [x] 背景径向暗角（`Vignette`）
+
+### Task 14: Sprint A2–A3 HUD 资源与倍速
+
+- [x] `UIIconRegistry` + 资源 Chip emoji 图标与 `set_warning`
+- [x] `UISpeedButtonGroup` 替换单按钮倍速
+
+### Task 15: Sprint A4 建造面板玻璃化
+
+- [x] `apply_panel_style` + `apply_tab_container_style`
+
+### Task 16: Sprint A5 Toast / 放置提示
+
+- [x] `UIToast` / `UIPlacementHint` `_ready` 玻璃底
+- [x] HUD 改用 `ui_placement_hint.tscn` 预制体
+
+### Task 17–20: Sprint B～D（待办）
+
+- [ ] 市场/科技/里程碑列表行组件化
+- [ ] 系统菜单按钮分层、设置 Slider 定制
+- [ ] `assets/ui/icons/` 矢量图标替换 emoji
+
+---
+
 ## 计划自检
 
 | 规格章节 | 对应 Task |

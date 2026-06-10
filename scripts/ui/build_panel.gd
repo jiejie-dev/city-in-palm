@@ -41,6 +41,9 @@ const TECH_DISPLAY_NAMES := {
 
 func _ready() -> void:
 	_bind_nodes()
+	UIPanelStyles.apply_panel_style(self)
+	if category_tabs:
+		UIPanelStyles.apply_tab_container_style(category_tabs)
 	if close_button and not close_button.pressed.is_connected(_on_close):
 		close_button.pressed.connect(_on_close)
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)

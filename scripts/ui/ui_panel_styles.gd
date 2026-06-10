@@ -91,3 +91,17 @@ static func apply_panel_action_button(button: Button, base_style: StyleBoxFlat) 
 
 static func apply_panel_style(panel: PanelContainer) -> void:
 	panel.add_theme_stylebox_override("panel", make_glass_panel())
+
+
+static func apply_tab_container_style(tabs: TabContainer) -> void:
+	var unselected := make_secondary_button()
+	unselected.set_content_margin_all(6)
+	var selected := make_primary_button()
+	selected.set_content_margin_all(6)
+	var hovered := unselected.duplicate() as StyleBoxFlat
+	hovered.bg_color = hovered.bg_color.lightened(0.06)
+	tabs.add_theme_stylebox_override("tab_unselected", unselected)
+	tabs.add_theme_stylebox_override("tab_selected", selected)
+	tabs.add_theme_stylebox_override("tab_hovered", hovered)
+	tabs.add_theme_constant_override("h_separation", 8)
+	tabs.add_theme_font_size_override("font_size", 14)

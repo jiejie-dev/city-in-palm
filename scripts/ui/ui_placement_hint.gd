@@ -4,6 +4,10 @@ extends PanelContainer
 enum HintState { OK, WARNING, ERROR }
 
 
+func _ready() -> void:
+	UIPanelStyles.apply_panel_style(self)
+
+
 func set_hint(text: String, state: HintState) -> void:
 	var message_label := _get_message_label()
 	if message_label:

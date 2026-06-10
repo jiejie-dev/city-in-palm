@@ -36,7 +36,7 @@ var market_button: Button = null
 var tech_button: Button = null
 var milestone_button: Button = null
 var time_label: Label = null
-var speed_button: Button = null
+var speed_button_group: UISpeedButtonGroup = null
 var city_summary_label: Label = null
 var save_slots_panel: Control = null
 var settings_panel: Control = null
@@ -105,8 +105,8 @@ func _ready() -> void:
 		save_slots_panel.load_requested.connect(_on_load_requested)
 	if save_slots_panel and not save_slots_panel.save_completed.is_connected(_on_save_completed):
 		save_slots_panel.save_completed.connect(_on_save_completed)
-	if speed_button and not speed_button.pressed.is_connected(_on_speed_pressed):
-		speed_button.pressed.connect(_on_speed_pressed)
+	if speed_button_group and not speed_button_group.speed_selected.is_connected(_on_speed_selected):
+		speed_button_group.speed_selected.connect(_on_speed_selected)
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.subscribe(GameEvents.BUILDING_PLACED, _on_building_placed)
 	EventSystem.subscribe(GameEvents.BUILDING_COMPLETED, _on_building_completed)
@@ -226,8 +226,8 @@ func _bind_nodes() -> void:
 		menu_button = get_node_or_null("%MenuButton") as Button
 	if not time_label:
 		time_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection/TimeLabel") as Label
-	if not speed_button:
-		speed_button = get_node_or_null("TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection/SpeedButton") as Button
+	if not speed_button_group:
+		speed_button_group = get_node_or_null("%SpeedButtonGroup") as UISpeedButtonGroup
 	if not city_summary_label:
 		city_summary_label = get_node_or_null("TopBar/MarginContainer/HBoxContainer/CityStatusPill/MarginContainer/CitySummaryLabel") as Label
 	if not save_slots_panel:
@@ -400,16 +400,31 @@ func _update_resource_display() -> void:
 		child.queue_free()
 
 	var pop_chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
-	pop_chip.setup("人口", GameManager.population)
+	var max_population := maxi(GameManager.max_population, 1)
+	pop_chip.setup(
+		"人口",
+		GameManager.population,
+		null,
+		GameManager.population >= max_population,
+		UIIconRegistry.get_population_glyph()
+	)
 	resource_bar.add_child(pop_chip)
 
 	for resource_id in ResourceData.Ids.HUD_BASIC_RESOURCE_IDS:
+		var amount := ResourceManager.get_resource_amount(resource_id)
 		var chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
 		chip.setup(
 			_get_resource_display_name(resource_id),
-			ResourceManager.get_resource_amount(resource_id)
+			amount,
+			null,
+			_should_warn_resource(resource_id, amount),
+			UIIconRegistry.get_resource_glyph(resource_id)
 		)
 		resource_bar.add_child(chip)
+
+
+func _should_warn_resource(resource_id: String, amount: int) -> bool:
+	return amount <= 0
 
 
 func _get_resource_display_name(resource_id: String) -> String:
@@ -430,7 +445,7 @@ func _get_resource_display_name(resource_id: String) -> String:
 ## 更新时间显示
 func _update_time_display() -> void:
 	_bind_nodes()
-	if not time_label or not speed_button:
+	if not time_label:
 		return
 
 	var game_time := GameManager.game_time
@@ -438,8 +453,8 @@ func _update_time_display() -> void:
 	var minutes := fmod(game_time, 60.0)
 	time_label.text = "%02d:%02d" % [int(hours), int(minutes)]
 
-	# 显示游戏速度
-	speed_button.text = "x%.1f" % GameManager.time_scale
+	if speed_button_group:
+		speed_button_group.set_selected_index(current_speed_index)
 
 
 func _update_city_summary_display() -> void:
@@ -852,9 +867,9 @@ func open_settings_panel() -> void:
 
 
 ## 切换游戏速度
-func _on_speed_pressed() -> void:
+func _on_speed_selected(index: int) -> void:
 	_play_ui_click()
-	current_speed_index = (current_speed_index + 1) % speed_options.size()
+	current_speed_index = index
 	GameManager.set_time_scale(speed_options[current_speed_index])
 
 

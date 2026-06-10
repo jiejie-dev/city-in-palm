@@ -7,6 +7,10 @@ enum ToastLevel { INFO, SUCCESS, WARNING, DANGER }
 @onready var _accent: ColorRect = $MarginContainer/HBoxContainer/AccentBar
 
 
+func _ready() -> void:
+	UIPanelStyles.apply_panel_style(self)
+
+
 func show_message(text: String, duration: float = 3.0, level: ToastLevel = ToastLevel.INFO) -> void:
 	if _label:
 		_label.text = text

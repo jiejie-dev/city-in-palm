@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/save_slots_panel.tscn" id="2"]
@@ -12,6 +12,16 @@ offsets = PackedFloat32Array(0, 1)
 gradient = SubResource("Gradient_bg")
 fill_from = Vector2(0.5, 0)
 fill_to = Vector2(0.5, 1)
+
+[sub_resource type="Gradient" id="Gradient_vignette"]
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0.62)
+offsets = PackedFloat32Array(0.42, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_vignette"]
+gradient = SubResource("Gradient_vignette")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -33,6 +43,17 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_bg")
 expand_mode = 1
 
+[node name="Vignette" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_vignette")
+expand_mode = 1
+
 [node name="VBoxContainer" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 8
@@ -41,12 +62,12 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -150.0
-offset_top = -200.0
+offset_top = -220.0
 offset_right = 150.0
-offset_bottom = 200.0
+offset_bottom = 220.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="VBoxContainer"]
 layout_mode = 2
@@ -63,7 +84,7 @@ modulate = Color(1, 1, 1, 0.7)
 
 [node name="Spacer" type="Control" parent="VBoxContainer"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 40)
+custom_minimum_size = Vector2(0, 24)
 
 [node name="NewGameButton" type="Button" parent="VBoxContainer"]
 unique_name_in_owner = true
@@ -79,8 +100,42 @@ custom_minimum_size = Vector2(300, 52)
 theme_override_font_sizes/font_size = 20
 text = "继续游戏"
 
+[node name="ContinueSummaryCard" type="PanelContainer" parent="VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(300, 72)
+
+[node name="MarginContainer" type="MarginContainer" parent="VBoxContainer/ContinueSummaryCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="VBoxContainer" type="VBoxContainer" parent="VBoxContainer/ContinueSummaryCard/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SummaryTitleLabel" type="Label" parent="VBoxContainer/ContinueSummaryCard/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "未命名城市"
+horizontal_alignment = 1
+
+[node name="SummaryDetailLabel" type="Label" parent="VBoxContainer/ContinueSummaryCard/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.72)
+theme_override_font_sizes/font_size = 13
+text = "Lv.1 | 人口 0/0 | 建筑 0"
+horizontal_alignment = 1
+autowrap_mode = 3
+
 [node name="SaveInfoLabel" type="Label" parent="VBoxContainer"]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 custom_minimum_size = Vector2(300, 44)
 theme_override_font_sizes/font_size = 14

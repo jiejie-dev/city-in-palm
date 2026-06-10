@@ -9,9 +9,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/milestone_panel.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_tool_button.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_icon_button.tscn" id="11"]
-[ext_resource type="Script" path="res://scripts/ui/ui_placement_hint.gd" id="5"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_placement_hint.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://resources/ui/components/ui_banner.tscn" id="6"]
 [ext_resource type="Script" path="res://scripts/ui/ui_glass_bar.gd" id="12"]
+[ext_resource type="PackedScene" path="res://resources/ui/components/ui_speed_button_group.tscn" id="13"]
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -92,11 +93,9 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "08:00"
 
-[node name="SpeedButton" type="Button" parent="TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection"]
+[node name="SpeedButtonGroup" parent="TopBar/MarginContainer/HBoxContainer/TimeControlPill/MarginContainer/TimeSection" instance=ExtResource("13")]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(76, 0)
-text = "x1.0"
 
 [node name="MarketButton" parent="TopBar/MarginContainer/HBoxContainer" instance=ExtResource("11")]
 unique_name_in_owner = true
@@ -246,7 +245,7 @@ layout_mode = 2
 tooltip_text = "打开系统菜单"
 text = "☰"
 
-[node name="PlacementHintLabel" type="PanelContainer" parent="."]
+[node name="PlacementHintLabel" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 12
@@ -257,33 +256,6 @@ offset_top = -148.0
 offset_bottom = -112.0
 grow_horizontal = 2
 grow_vertical = 0
-script = ExtResource("5")
-
-[node name="MarginContainer" type="MarginContainer" parent="PlacementHintLabel"]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 8
-
-[node name="HBoxContainer" type="HBoxContainer" parent="PlacementHintLabel/MarginContainer"]
-layout_mode = 2
-theme_override_constants/separation = 10
-alignment = 1
-
-[node name="AccentBar" type="ColorRect" parent="PlacementHintLabel/MarginContainer/HBoxContainer"]
-custom_minimum_size = Vector2(4, 0)
-layout_mode = 2
-color = Color(0.3, 0.7, 0.4, 1)
-
-[node name="MessageLabel" type="Label" parent="PlacementHintLabel/MarginContainer/HBoxContainer"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 18
-text = "石砌小屋 可建造 | 地块 50,50"
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
 
 [node name="NotificationPanel" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
