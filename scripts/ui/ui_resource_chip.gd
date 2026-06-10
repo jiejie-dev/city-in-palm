@@ -7,6 +7,11 @@ extends HBoxContainer
 @onready var _value_label: Label = $ValueLabel
 
 
+func _ready() -> void:
+	var icon_rect := _icon if _icon else get_node_or_null("Icon") as TextureRect
+	UIIconRegistry.configure_icon_texture_rect(icon_rect)
+
+
 func setup(
 	display_name: String,
 	amount: int,

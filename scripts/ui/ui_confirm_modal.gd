@@ -45,30 +45,8 @@ func open_confirm(
 
 
 func _ensure_fullscreen_overlay_host() -> void:
-	var host := _resolve_hud_canvas()
-	if host == null:
-		return
-	if get_parent() != host:
-		host.add_child(self)
+	# 确认框保留在 SaveSlotsPanel / SystemMenuPanel 等宿主下，仅铺满当前宿主区域。
 	_apply_fullscreen_layout()
-
-
-func _resolve_hud_canvas() -> CanvasLayer:
-	var current := get_parent()
-	while current:
-		if current is CanvasLayer and current.name == "HUD":
-			return current as CanvasLayer
-		if current is CanvasLayer:
-			return current as CanvasLayer
-		current = current.get_parent()
-
-	var scene_root := get_tree().current_scene if is_inside_tree() else null
-	if scene_root:
-		var hud := scene_root.get_node_or_null("HUD")
-		if hud is CanvasLayer:
-			return hud as CanvasLayer
-
-	return null
 
 
 func _apply_fullscreen_layout() -> void:

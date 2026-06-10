@@ -231,8 +231,7 @@ func _ensure_icon_texture() -> void:
 	texture_rect.offset_top = ICON_TEXTURE_INSET
 	texture_rect.offset_right = -ICON_TEXTURE_INSET
 	texture_rect.offset_bottom = -ICON_TEXTURE_INSET
-	texture_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
-	texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	UIIconRegistry.configure_icon_texture_rect(texture_rect)
 	texture_rect.visible = false
 	add_child(texture_rect)
 

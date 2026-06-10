@@ -266,13 +266,11 @@ func _setup_action_icon_buttons() -> void:
 func _configure_hud_action_button(button: Button, action_id: String, tooltip: String) -> void:
 	if not button or not button.has_method("configure"):
 		return
-	var display := UIIconRegistry.get_hud_action_display(action_id)
-	button.call(
-		"configure",
-		display.get("glyph", ""),
-		tooltip,
-		display.get("icon")
-	)
+	var texture: Texture2D = UIIconRegistry.get_hud_action_icon(action_id)
+	var glyph: String = ""
+	if texture == null:
+		glyph = UIIconRegistry.get_hud_action_glyph(action_id)
+	button.call("configure", glyph, tooltip, texture)
 
 
 func _setup_category_tool_buttons() -> void:
@@ -422,26 +420,28 @@ func _update_resource_display() -> void:
 
 	var pop_chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
 	var max_population := maxi(GameManager.max_population, 1)
-	var population_display := UIIconRegistry.get_population_display()
+	var pop_icon: Texture2D = UIIconRegistry.get_population_icon()
+	var pop_glyph: String = "" if pop_icon else UIIconRegistry.get_population_glyph()
 	pop_chip.setup(
 		"人口",
 		GameManager.population,
-		population_display.get("icon"),
+		pop_icon,
 		GameManager.population >= max_population,
-		population_display.get("glyph", "")
+		pop_glyph
 	)
 	resource_bar.add_child(pop_chip)
 
 	for resource_id in ResourceData.Ids.HUD_BASIC_RESOURCE_IDS:
 		var amount := ResourceManager.get_resource_amount(resource_id)
-		var display := UIIconRegistry.get_resource_display(resource_id)
+		var resource_icon: Texture2D = UIIconRegistry.get_resource_icon(resource_id)
+		var resource_glyph: String = "" if resource_icon else UIIconRegistry.get_resource_glyph(resource_id)
 		var chip: UIResourceChip = RESOURCE_CHIP_SCENE.instantiate()
 		chip.setup(
 			_get_resource_display_name(resource_id),
 			amount,
-			display.get("icon"),
+			resource_icon,
 			_should_warn_resource(resource_id, amount),
-			display.get("glyph", "")
+			resource_glyph
 		)
 		resource_bar.add_child(chip)
 

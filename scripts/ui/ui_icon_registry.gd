@@ -1,7 +1,9 @@
 class_name UIIconRegistry
 extends RefCounted
 ## 资源与 HUD 图标：优先加载 `assets/ui/icons/` 矢量纹理，缺失时回退 emoji
+## SVG 导入倍率见 `SVG_IMPORT_SCALE`（与 `assets/ui/icons/**/*.svg.import` 同步）
 
+const SVG_IMPORT_SCALE := 4.0
 const RESOURCE_ICON_DIR := "res://assets/ui/icons/resources/"
 const TOOL_ICON_DIR := "res://assets/ui/icons/tools/"
 const POPULATION_ID := "population"
@@ -108,6 +110,14 @@ static func get_hud_action_glyph(action_id: String) -> String:
 
 static func get_population_glyph() -> String:
 	return POPULATION_GLYPH
+
+
+static func configure_icon_texture_rect(texture_rect: TextureRect) -> void:
+	if texture_rect == null:
+		return
+	texture_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	texture_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
 
 static func get_resource_display(resource_id: String) -> Dictionary:

@@ -17,9 +17,12 @@ func setup(icon: Texture2D, caption: String, category: int) -> void:
 	caption_text = caption
 	category_id = category
 	tooltip_text = caption
-	var display := UIIconRegistry.get_category_display(category)
-	var texture := icon if icon else display.get("icon")
-	var glyph: String = display.get("glyph", "")
+	var texture: Texture2D = icon
+	var glyph: String = ""
+	if texture == null:
+		texture = UIIconRegistry.get_category_icon(category)
+	if texture == null:
+		glyph = UIIconRegistry.get_category_glyph(category)
 	configure(glyph, caption, texture)
 
 
@@ -32,5 +35,8 @@ func set_compact_mode(enabled: bool) -> void:
 
 
 func _apply_category_icon() -> void:
-	var display := UIIconRegistry.get_category_display(category_id)
-	configure(display.get("glyph", ""), caption_text, display.get("icon"))
+	var texture: Texture2D = UIIconRegistry.get_category_icon(category_id)
+	var glyph: String = ""
+	if texture == null:
+		glyph = UIIconRegistry.get_category_glyph(category_id)
+	configure(glyph, caption_text, texture)

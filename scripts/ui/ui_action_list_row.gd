@@ -15,6 +15,7 @@ enum ActionVariant { PRIMARY, SECONDARY }
 
 func _ready() -> void:
 	UIPanelStyles.apply_list_row_style(self)
+	UIIconRegistry.configure_icon_texture_rect(_title_icon)
 
 
 func setup_content(
