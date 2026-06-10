@@ -100,19 +100,27 @@ func update_production(delta: float) -> void:
 
 	for instance_id in _active_chains:
 		var instance: ProductionChainInstance = _active_chains[instance_id]
-		if not instance.is_active or instance.is_paused:
-			continue
-
 		var config: ProductionChain = _chain_configs.get(instance.config_id)
 		if not config:
 			continue
 
 		var service_effect := _get_service_effect_for_chain(instance, config)
 		if bool(service_effect.get("is_blocked", false)):
-			instance.is_active = false
-			instance.is_paused = true
-			_publish_chain_status_changed(instance)
+			if not instance.is_paused:
+				instance.is_active = false
+				instance.is_paused = true
+				_publish_chain_status_changed(instance)
 			continue
+
+		if instance.is_paused or not instance.is_active:
+			if _has_enough_input_resources(instance, config):
+				instance.efficiency = _calculate_instance_efficiency(instance, config, service_effect)
+				instance.is_paused = false
+				instance.is_active = true
+				_consume_input_resources(instance, config)
+				_publish_chain_status_changed(instance)
+			continue
+
 		instance.efficiency = _calculate_instance_efficiency(instance, config, service_effect)
 
 		# 更新当前步骤的进度

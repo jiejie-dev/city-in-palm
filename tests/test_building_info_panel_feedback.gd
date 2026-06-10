@@ -262,6 +262,40 @@ func test_paused_production_label_shows_missing_input_details() -> void:
 	panel.free()
 
 
+func test_paused_coal_mine_label_shows_service_reason_not_generic_shortage() -> void:
+	var chain_config: ProductionChain = ProductionChainScript.new()
+	chain_config.chain_name = "煤矿采集"
+	chain_config.steps = [{
+		"input": [],
+		"output": [{"resource_id": "coal", "amount_per_cycle": 8}],
+		"production_time": 10.0
+	}]
+	var chain: ProductionChainInstance = ProductionChainInstanceScript.create("coal_mine_chain", "building_coal")
+	chain.is_paused = true
+	var status_report := {
+		"blocked_reasons": ["夜间缺少电力照明"],
+		"missing_inputs": {},
+		"utility_status": {
+			"has_road": true,
+			"has_power": false,
+			"has_water": false,
+			"blocked_reasons": ["道路网络未连接发电设施", "道路网络未连接水利设施"],
+		},
+	}
+
+	var text: String = BuildingStatusTooltipText.format_paused_production_label(
+		"煤矿场",
+		chain_config,
+		chain,
+		status_report
+	)
+	assert_true(
+		text.contains("缺少市政服务：夜间缺少电力照明"),
+		"无输入资源的采集建筑应显示具体市政阻塞原因，当前为：%s" % text
+	)
+	assert_false(text.contains("资源不足"), "无输入缺口时不应显示笼统的资源不足，当前为：%s" % text)
+
+
 func test_paused_production_label_prefers_status_report_blocked_reasons() -> void:
 	var panel_script: Script = ResourceLoader.load(
 		PANEL_SCRIPT_PATH,

@@ -60,21 +60,52 @@ func format_missing_production_inputs(
 	current_amounts: Dictionary,
 	resource_names: Dictionary = {}
 ) -> String:
-	var missing_parts: Array[String] = []
-	var input: Array = step.get("input", [])
+	return format_missing_inputs_report(
+		_build_missing_inputs_from_step(step, current_amounts),
+		resource_names
+	)
 
-	for item in input:
-		var resource_id: String = item.get("resource_id", "")
-		var amount: int = item.get("amount_per_cycle", 0)
-		var current: int = current_amounts.get(resource_id, 0)
-		var missing: int = amount - current
+
+func format_missing_inputs_report(
+	missing_inputs: Dictionary,
+	resource_names: Dictionary = {}
+) -> String:
+	var missing_parts: Array[String] = []
+
+	for resource_id in missing_inputs:
+		var entry: Dictionary = missing_inputs[resource_id]
+		var missing: int = int(entry.get("missing", 0))
 		if missing > 0:
-			missing_parts.append("%s还差 %d" % [_get_resource_name(resource_id, resource_names), missing])
+			missing_parts.append(
+				"%s还差 %d" % [_get_resource_name(str(resource_id), resource_names), missing]
+			)
 
 	if missing_parts.is_empty():
 		return ""
 
 	return "缺少：%s" % "，".join(missing_parts)
+
+
+func format_production_pause_reason(
+	status_report: Dictionary,
+	step: Dictionary = {},
+	current_amounts: Dictionary = {},
+	resource_names: Dictionary = {}
+) -> String:
+	var utility_text := format_production_blocked_reasons(status_report.get("blocked_reasons", []))
+	if utility_text != "":
+		return utility_text
+
+	var missing_text := format_missing_inputs_report(status_report.get("missing_inputs", {}), resource_names)
+	if missing_text != "":
+		return missing_text
+
+	if not step.is_empty():
+		missing_text = format_missing_production_inputs(step, current_amounts, resource_names)
+		if missing_text != "":
+			return missing_text
+
+	return _format_fallback_production_pause_reason(status_report)
 
 
 func format_production_blocked_reasons(blocked_reasons: Array) -> String:
@@ -98,7 +129,7 @@ func format_production_status_notification(
 	if status == "paused":
 		if reason != "":
 			return "%s 生产暂停：%s" % [building_name, reason]
-		return "%s 生产暂停：资源不足" % building_name
+		return "%s 生产暂停：等待生产条件恢复" % building_name
 	if status == "active" or status == "running":
 		return "%s 生产已恢复" % building_name
 	return ""
@@ -141,6 +172,45 @@ func format_building_started(building_name: String, build_time: float) -> String
 		building_name,
 		_format_seconds(build_time),
 	]
+
+
+func _build_missing_inputs_from_step(step: Dictionary, current_amounts: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	var input: Array = step.get("input", [])
+
+	for item in input:
+		var resource_id: String = item.get("resource_id", "")
+		var amount: int = item.get("amount_per_cycle", 0)
+		if resource_id == "" or amount <= 0:
+			continue
+
+		var current: int = current_amounts.get(resource_id, 0)
+		var missing := amount - current
+		if missing > 0:
+			result[resource_id] = {
+				"required": amount,
+				"current": current,
+				"missing": missing,
+			}
+
+	return result
+
+
+func _format_fallback_production_pause_reason(status_report: Dictionary) -> String:
+	var utility_status: Dictionary = status_report.get("utility_status", {})
+	var utility_reasons: Array = utility_status.get("blocked_reasons", [])
+	var utility_text := format_production_blocked_reasons(utility_reasons)
+	if utility_text != "":
+		return utility_text
+
+	if not bool(utility_status.get("has_power", true)):
+		return "缺少市政服务：道路网络未连接发电设施"
+	if not bool(utility_status.get("has_water", true)):
+		return "缺少市政服务：道路网络未连接水利设施"
+	if not bool(utility_status.get("has_road", true)):
+		return "缺少市政服务：建筑未连接道路"
+
+	return "等待生产条件恢复"
 
 
 func _get_resource_name(resource_id: String, resource_names: Dictionary) -> String:

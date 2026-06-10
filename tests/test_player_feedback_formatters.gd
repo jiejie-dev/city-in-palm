@@ -119,6 +119,34 @@ func test_formats_missing_production_inputs() -> void:
 	)
 
 
+func test_formats_production_pause_reason_for_empty_input_chain() -> void:
+	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
+	if not ResourceLoader.exists(FORMATTER_PATH):
+		return
+
+	var formatter = _create_formatter()
+	assert_true(formatter.has_method("format_production_pause_reason"), "需要汇总生产暂停原因")
+	if not formatter.has_method("format_production_pause_reason"):
+		return
+
+	var status_report := {
+		"blocked_reasons": ["夜间缺少电力照明"],
+		"missing_inputs": {},
+		"utility_status": {
+			"has_road": true,
+			"has_power": false,
+			"has_water": false,
+			"blocked_reasons": ["道路网络未连接发电设施"],
+		},
+	}
+
+	assert_eq(
+		formatter.format_production_pause_reason(status_report),
+		"缺少市政服务：夜间缺少电力照明",
+		"无输入资源时也应显示具体市政阻塞原因"
+	)
+
+
 func test_formats_production_status_notification() -> void:
 	assert_true(ResourceLoader.exists(FORMATTER_PATH), "需要玩家反馈文本格式化器")
 	if not ResourceLoader.exists(FORMATTER_PATH):

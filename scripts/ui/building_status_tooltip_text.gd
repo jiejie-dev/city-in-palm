@@ -89,16 +89,13 @@ static func format_paused_production_label(
 ) -> String:
 	var step := chain.get_current_step(chain_config)
 	var resource_names := _get_resource_names_from_step(step)
-	var utility_text := _get_formatter().format_production_blocked_reasons(
-		status_report.get("blocked_reasons", [])
-	)
-	var missing_text := _get_formatter().format_missing_production_inputs(
+	var reason_text := _get_formatter().format_production_pause_reason(
+		status_report,
 		step,
 		_get_current_amounts_from_step(step),
 		resource_names
 	)
-	var reason_text := utility_text if utility_text != "" else missing_text
-	var status := "暂停 - 资源不足" if reason_text == "" else "暂停 - %s" % reason_text
+	var status := "暂停 - %s" % reason_text
 	var output_summary := _get_formatter().format_step_output(step, chain.efficiency, resource_names)
 	var efficiency_summary := _format_production_efficiency_summary(chain, status_report)
 
