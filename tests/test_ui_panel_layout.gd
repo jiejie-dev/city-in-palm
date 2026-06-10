@@ -189,7 +189,7 @@ func test_build_panel_can_open_specific_category_from_toolbar() -> void:
 		"",
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
-	var category_tabs := build_panel.get_node_or_null("%CategoryTabs") as TabContainer
+	var category_tabs := build_panel.get_node_or_null("%CategoryTabs") as UIChromeTabContainer
 
 	assert_true(panel_script != null, "建造面板脚本必须能重新加载")
 	if panel_script:
@@ -203,7 +203,7 @@ func test_build_panel_can_open_specific_category_from_toolbar() -> void:
 	build_panel.call("open_category", Constants.BuildingCategory.WATER)
 
 	assert_true(build_panel.visible, "点击水利工具后应显示建造面板")
-	assert_true(category_tabs.get_child_count() > 1, "有子分类的工具面板应把子分类显示为标签页")
+	assert_true(category_tabs.get_tab_count() > 1, "有子分类的工具面板应把子分类显示为标签页")
 	assert_eq(category_tabs.get_tab_title(0), "取水", "水利工具打开后第一个标签应是子分类而不是水利大类")
 	assert_false(_tab_titles_include(category_tabs, "水利"), "工具面板不应再显示当前大分类标签")
 
@@ -256,7 +256,7 @@ func test_locked_toolbar_categories_show_buildings_instead_of_category_lock_hint
 		"",
 		ResourceLoader.CACHE_MODE_IGNORE
 	)
-	var category_tabs := build_panel.get_node_or_null("%CategoryTabs") as TabContainer
+	var category_tabs := build_panel.get_node_or_null("%CategoryTabs") as UIChromeTabContainer
 
 	assert_true(panel_script != null, "建造面板脚本必须能重新加载")
 	if panel_script:
@@ -273,6 +273,19 @@ func test_locked_toolbar_categories_show_buildings_instead_of_category_lock_hint
 	assert_true(_node_tree_has_button(category_tabs), "未达城市等级的工具分类也应展示可预览的建筑/设施按钮")
 
 	build_panel.free()
+
+
+func test_build_panel_preserves_subcategory_tab_on_refresh() -> void:
+	var panel_script := FileAccess.get_file_as_string(BUILD_PANEL_SCRIPT_PATH)
+
+	assert_true(panel_script.contains("_active_subcategory_tab"), "建造面板需要记录当前子分类标签索引")
+	assert_true(panel_script.contains("func _on_subcategory_tab_changed"), "建造面板需要监听用户切换标签")
+	assert_true(panel_script.contains("func _restore_active_tab"), "刷新面板内容后应恢复用户选中的标签")
+	assert_true(panel_script.contains("_on_resource_changed"), "资源变化会触发面板刷新")
+	assert_true(
+		panel_script.contains("_populate_categories(false, _current_category_filter)"),
+		"资源刷新时不应强制跳回推荐建筑所在标签"
+	)
 
 
 func test_build_panel_uses_square_grid_building_buttons() -> void:
@@ -750,8 +763,8 @@ func _is_right_docked(panel: Control) -> bool:
 	return panel.anchor_left >= 0.99 and panel.anchor_right >= 0.99
 
 
-func _tab_titles_include(tabs: TabContainer, title: String) -> bool:
-	for i in range(tabs.get_child_count()):
+func _tab_titles_include(tabs: UIChromeTabContainer, title: String) -> bool:
+	for i in range(tabs.get_tab_count()):
 		if tabs.get_tab_title(i) == title:
 			return true
 	return false

@@ -3,47 +3,70 @@ extends PanelContainer
 
 signal card_pressed
 
+const CARD_SIZE := 64
+const ICON_SIZE := 44
+const LOCK_BADGE_SIZE := 16
+const LOCK_ICON_SIZE := 11
+
 var _locked := false
 var _recommended := false
+var _hovered := false
+var _icon_texture: Texture2D = null
 
-@onready var _name_label: Label = $MarginContainer/VBoxContainer/NameLabel
-@onready var _size_label: Label = $MarginContainer/VBoxContainer/SizeLabel
-@onready var _icon_placeholder: ColorRect = $MarginContainer/VBoxContainer/IconPlaceholder
-@onready var _lock_overlay: Control = $LockOverlay
-@onready var _requirement_label: Label = $LockOverlay/VBoxContainer/RequirementLabel
-@onready var _recommended_badge: Label = $RecommendedBadge
-@onready var _click_button: Button = $ClickButton
+@onready var _body: Control = $CardBody
+@onready var _icon_rect: TextureRect = $CardBody/IconRect
+@onready var _lock_badge: PanelContainer = $CardBody/LockBadge
+@onready var _lock_icon: TextureRect = $CardBody/LockBadge/LockIcon
+@onready var _recommended_badge: Label = $CardBody/RecommendedBadge
+@onready var _click_button: Button = $CardBody/ClickButton
 
 
 func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if _click_button and not _click_button.pressed.is_connected(_on_click_button_pressed):
 		_click_button.pressed.connect(_on_click_button_pressed)
+	if _icon_rect:
+		UIIconRegistry.configure_icon_texture_rect(_icon_rect)
+	if _lock_icon:
+		UIIconRegistry.configure_icon_texture_rect(_lock_icon)
+	if not mouse_entered.is_connected(_on_card_mouse_entered):
+		mouse_entered.connect(_on_card_mouse_entered)
+	if not mouse_exited.is_connected(_on_card_mouse_exited):
+		mouse_exited.connect(_on_card_mouse_exited)
+	if _click_button:
+		if not _click_button.mouse_entered.is_connected(_on_card_mouse_entered):
+			_click_button.mouse_entered.connect(_on_card_mouse_entered)
+		if not _click_button.mouse_exited.is_connected(_on_card_mouse_exited):
+			_click_button.mouse_exited.connect(_on_card_mouse_exited)
 	_apply_card_style()
+	_sync_visuals()
 
 
 func setup_from_building_data(building: BuildingData, unlocked: bool, recommended: bool) -> void:
-	if unlocked:
-		setup_available(building.building_name, _format_size(building.size), recommended)
-	else:
-		setup_locked(building.building_name, _format_requirement(building))
+	var icon := UIIconRegistry.get_building_icon(building.id)
+	if icon == null and building.icon:
+		icon = building.icon
+	setup_with_icon(icon, unlocked, recommended)
 
 
-func setup_locked(name: String, requirement: String) -> void:
+func setup_with_icon(icon: Texture2D, unlocked: bool, recommended: bool) -> void:
+	_icon_texture = icon
+	_locked = not unlocked
+	_recommended = recommended and unlocked
+	_sync_visuals()
+
+
+func setup_locked(_name: String, _requirement: String) -> void:
 	_locked = true
 	_recommended = false
-	_set_name(name)
-	_update_size_label("")
-	_set_lock_overlay(true, requirement)
-	_set_recommended_badge(false)
+	_sync_visuals()
 
 
-func setup_available(name: String, size_text: String, recommended: bool) -> void:
+func setup_available(_name: String, _size_text: String, recommended: bool) -> void:
 	_locked = false
 	_recommended = recommended
-	_set_name(name)
-	_update_size_label(size_text)
-	_set_lock_overlay(false, "")
-	_set_recommended_badge(recommended)
+	_sync_visuals()
 
 
 func is_locked() -> bool:
@@ -60,79 +83,75 @@ func _on_click_button_pressed() -> void:
 	card_pressed.emit()
 
 
-func _set_name(name: String) -> void:
-	var label := _name_label if _name_label else get_node_or_null(
-		"MarginContainer/VBoxContainer/NameLabel"
-	) as Label
-	if label:
-		label.text = name
+func _on_card_mouse_entered() -> void:
+	_hovered = true
+	_apply_card_style()
 
 
-func _update_size_label(size_text: String) -> void:
-	var label := _size_label if _size_label else get_node_or_null(
-		"MarginContainer/VBoxContainer/SizeLabel"
-	) as Label
-	if label:
-		label.text = size_text
-		label.visible = size_text != ""
+func _on_card_mouse_exited() -> void:
+	_hovered = false
+	_apply_card_style()
 
 
-func _set_lock_overlay(visible_state: bool, requirement: String) -> void:
-	var overlay := _lock_overlay if _lock_overlay else get_node_or_null("LockOverlay") as Control
-	if overlay:
-		overlay.visible = visible_state
-	var req_label := _requirement_label if _requirement_label else get_node_or_null(
-		"LockOverlay/VBoxContainer/RequirementLabel"
-	) as Label
-	if req_label:
-		req_label.text = requirement
+func _sync_visuals() -> void:
+	var icon_rect := _icon_rect if _icon_rect else get_node_or_null("CardBody/IconRect") as TextureRect
+	if icon_rect:
+		icon_rect.texture = _icon_texture
+		icon_rect.visible = _icon_texture != null
+		icon_rect.modulate = Color.BLACK if _locked else Color.WHITE
 
+	var lock_badge := _lock_badge if _lock_badge else get_node_or_null("CardBody/LockBadge") as PanelContainer
+	if lock_badge:
+		lock_badge.visible = _locked
+		_apply_lock_badge_style(lock_badge)
 
-func _set_recommended_badge(visible_state: bool) -> void:
+	var lock_icon := _lock_icon if _lock_icon else get_node_or_null("CardBody/LockBadge/LockIcon") as TextureRect
+	if lock_icon:
+		if _locked and lock_icon.texture == null:
+			lock_icon.texture = UIIconRegistry.get_lock_icon()
+
 	var badge := _recommended_badge if _recommended_badge else get_node_or_null(
-		"RecommendedBadge"
+		"CardBody/RecommendedBadge"
 	) as Label
 	if badge:
-		badge.visible = visible_state
+		badge.visible = _recommended
+	_apply_card_style()
 
 
-func _format_size(size: Constants.BuildingSize) -> String:
-	match size:
-		Constants.BuildingSize.SMALL:
-			return "1×1"
-		Constants.BuildingSize.MEDIUM:
-			return "2×2"
-		Constants.BuildingSize.LARGE:
-			return "3×3"
-		Constants.BuildingSize.HUGE:
-			return "4×4"
-		_:
-			return "1×1"
-
-
-func _format_requirement(building: BuildingData) -> String:
-	var requirements: Array[String] = []
-	var city_level := GameManager.city_level if GameManager else 1
-	var researched_techs: Array = []
-	if Engine.get_main_loop() and Engine.get_main_loop().root.has_node("ResearchManager"):
-		researched_techs = ResearchManager.researched_techs
-
-	if building.required_city_level > city_level:
-		requirements.append("城市等级%d" % building.required_city_level)
-	for tech_id in building.required_technologies:
-		if not researched_techs.has(tech_id):
-			var tech := TechDatabase.get_technology(tech_id)
-			requirements.append(tech.display_name if tech else tech_id)
-	if requirements.is_empty():
-		return "未解锁"
-	return "需要%s" % " + ".join(requirements)
+func _apply_lock_badge_style(badge: PanelContainer) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.05, 0.08, 0.92)
+	style.set_corner_radius_all(4)
+	style.border_width_bottom = 1
+	style.border_color = Color(1, 1, 1, 0.18)
+	style.set_content_margin_all(2)
+	badge.add_theme_stylebox_override("panel", style)
 
 
 func _apply_card_style() -> void:
+	custom_minimum_size = Vector2(CARD_SIZE, CARD_SIZE)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.15, 0.17, 0.22, 0.95)
 	style.set_corner_radius_all(UITokens.RADIUS_BUTTON)
+	style.set_content_margin_all(0)
+
+	if _locked:
+		style.bg_color = Color(0.1, 0.11, 0.14, 0.98)
+		style.border_color = Color(1, 1, 1, 0.06)
+	elif _hovered:
+		style.bg_color = Color(0.2, 0.23, 0.3, 0.98)
+		style.border_color = Color(0.9, 0.75, 0.25, 0.55)
+	else:
+		style.bg_color = Color(0.15, 0.17, 0.22, 0.95)
+		style.border_color = Color(1, 1, 1, 0.08)
+
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
 	style.border_width_bottom = 1
-	style.border_color = Color(1, 1, 1, 0.08)
-	style.set_content_margin_all(6)
+	if _hovered and not _locked:
+		style.border_width_bottom = 2
+		style.border_width_top = 2
+		style.border_width_left = 2
+		style.border_width_right = 2
+
 	add_theme_stylebox_override("panel", style)

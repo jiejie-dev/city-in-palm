@@ -6,6 +6,9 @@ extends RefCounted
 const SVG_IMPORT_SCALE := 4.0
 const RESOURCE_ICON_DIR := "res://assets/ui/icons/resources/"
 const TOOL_ICON_DIR := "res://assets/ui/icons/tools/"
+const BUILDING_ICON_DIR := "res://assets/ui/icons/buildings/"
+const SUBCATEGORY_ICON_DIR := "res://assets/ui/icons/subcategories/"
+const UI_ICON_DIR := "res://assets/ui/icons/ui/"
 const POPULATION_ID := "population"
 
 const CATEGORY_ICON_IDS := {
@@ -69,6 +72,75 @@ const HUD_ACTION_GLYPHS := {
 	"menu": "☰",
 }
 
+const SUBCATEGORY_ICON_IDS := {
+	"低密住宅": "low_density_housing",
+	"中密住宅": "mid_density_housing",
+	"高密住宅": "high_density_housing",
+	"高级住宅": "luxury_housing",
+	"零售": "retail",
+	"市场": "market",
+	"商场": "mall",
+	"交易中心": "trade_center",
+	"诊所": "clinic",
+	"医院": "hospital",
+	"急救中心": "emergency",
+	"公共卫生": "public_health",
+	"小学": "elementary",
+	"中学": "middle_school",
+	"大学": "university",
+	"研究所": "research",
+	"火力发电": "coal_power",
+	"水力发电": "hydro_power",
+	"天然气发电": "gas_power",
+	"风力发电": "wind_power",
+	"太阳能发电": "solar_power",
+	"地热发电": "geo_power",
+	"核能发电": "nuclear_power",
+	"输配电与储能": "grid_storage",
+	"取水": "water_intake",
+	"净水": "water_purify",
+	"排污": "sewage_outlet",
+	"污水处理": "sewage_treatment",
+	"独立管线": "pipeline",
+	"小型道路": "road_small",
+	"中型道路": "road_medium",
+	"大型道路": "road_large",
+	"快速路": "expressway",
+	"特殊道路": "road_special",
+	"公交": "bus",
+	"客运铁路": "passenger_rail",
+	"货运铁路": "freight_rail",
+	"港口": "harbor",
+	"机场": "airport",
+	"枢纽": "transport_hub",
+	"资源采集": "extraction",
+	"加工制造": "manufacturing",
+	"高级制造": "advanced_mfg",
+	"污染控制": "pollution_control",
+	"农场": "farm",
+	"畜牧": "ranch",
+	"渔业": "fishery",
+	"温室": "greenhouse",
+	"农业加工": "agri_processing",
+	"行政": "administration",
+	"警察": "police",
+	"消防": "fire",
+	"垃圾处理": "waste",
+	"行政服务": "admin_service",
+	"仓库": "warehouse",
+	"物流中心": "logistics_center",
+	"货运站": "freight_station",
+	"配送中心": "distribution",
+	"公园": "park",
+	"体育馆": "stadium",
+	"广场": "plaza",
+	"文化设施": "culture",
+	"地标": "landmark",
+	"纪念建筑": "monument",
+	"剧情建筑": "story",
+	"全部": "grid_storage",
+}
+
 const POPULATION_GLYPH := "👥"
 
 static var _icon_cache: Dictionary = {}
@@ -94,6 +166,23 @@ static func get_hud_action_icon(action_id: String) -> Texture2D:
 	if icon_id == "":
 		return null
 	return _load_icon(TOOL_ICON_DIR, icon_id)
+
+
+static func get_building_icon(building_id: String) -> Texture2D:
+	if building_id == "":
+		return null
+	return _load_icon(BUILDING_ICON_DIR, building_id)
+
+
+static func get_subcategory_icon(subcategory: String) -> Texture2D:
+	var icon_id: String = SUBCATEGORY_ICON_IDS.get(subcategory, "")
+	if icon_id == "":
+		return null
+	return _load_icon(SUBCATEGORY_ICON_DIR, icon_id)
+
+
+static func get_lock_icon() -> Texture2D:
+	return _load_icon(UI_ICON_DIR, "lock")
 
 
 static func get_resource_glyph(resource_id: String) -> String:

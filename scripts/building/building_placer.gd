@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
 		_clear_building_hover()
 		_update_preview_position()
 
-		var mouse_over_ui := get_viewport().gui_get_hovered_control() != null
+		var mouse_over_ui := _is_pointer_over_game_ui()
 		var left_pressed := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 		var just_clicked := left_pressed and not _left_was_pressed
 		var enter_pressed := Input.is_key_pressed(KEY_ENTER) or Input.is_key_pressed(KEY_KP_ENTER)
@@ -809,7 +809,7 @@ func _update_building_hover() -> void:
 		return
 
 	var viewport := get_viewport()
-	if viewport == null or viewport.gui_get_hovered_control() != null:
+	if viewport == null or _is_pointer_over_game_ui():
 		_clear_building_hover()
 		return
 
@@ -875,6 +875,26 @@ func _refresh_building_hover_tooltip(instance: BuildingInstance) -> void:
 func _clear_building_hover_tooltip() -> void:
 	if _hover_tooltip:
 		_hover_tooltip.hide_tooltip()
+
+
+func _is_pointer_over_game_ui() -> bool:
+	var viewport := get_viewport()
+	if viewport == null:
+		return false
+	if viewport.gui_get_hovered_control() != null:
+		return true
+
+	var mouse_pos := viewport.get_mouse_position()
+	var hud := get_node_or_null("../HUD") as Control
+	if hud and hud.has_method("is_global_point_over_interactive_cursor_ui"):
+		if hud.call("is_global_point_over_interactive_cursor_ui", mouse_pos):
+			return true
+
+	for panel_path in ["../BuildPanel", "../BuildingInfoPanel"]:
+		var panel := get_node_or_null(panel_path) as Control
+		if panel and panel.visible and panel.get_global_rect().has_point(mouse_pos):
+			return true
+	return false
 
 
 func _on_production_status_changed(data) -> void:

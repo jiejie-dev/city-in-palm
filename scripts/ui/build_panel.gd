@@ -1,12 +1,13 @@
 extends PanelContainer
 ## 建造面板 - 建筑选择界面
 
-var category_tabs: TabContainer = null
+var category_tabs: UIChromeTabContainer = null
 var close_button: Button = null
 
 var selected_building: BuildingData = null
 var recommended_building_id := ""
 var _current_category_filter := -1
+var _active_subcategory_tab := 0
 var _slide_rest_offset_top := 0.0
 var _slide_rest_offset_bottom := 0.0
 var _feedback_formatter := PlayerFeedbackFormatter.new()
@@ -42,10 +43,10 @@ const TECH_DISPLAY_NAMES := {
 func _ready() -> void:
 	_bind_nodes()
 	UIPanelStyles.apply_panel_style(self)
-	if category_tabs:
-		UIPanelStyles.apply_tab_container_style(category_tabs)
 	if close_button and not close_button.pressed.is_connected(_on_close):
 		close_button.pressed.connect(_on_close)
+	if category_tabs and not category_tabs.tab_changed.is_connected(_on_subcategory_tab_changed):
+		category_tabs.tab_changed.connect(_on_subcategory_tab_changed)
 	EventSystem.subscribe(GameEvents.RESOURCE_CHANGED, _on_resource_changed)
 	EventSystem.subscribe(GameEvents.CITY_LEVEL_UP, _on_city_level_up)
 	EventSystem.subscribe(GameEvents.TECH_RESEARCHED, _on_tech_researched)
@@ -59,9 +60,11 @@ func _exit_tree() -> void:
 
 
 func set_recommended_building_id(building_id: String) -> void:
+	if recommended_building_id == building_id:
+		return
 	recommended_building_id = building_id
 	if is_inside_tree():
-		_populate_categories()
+		_populate_categories(false, _current_category_filter)
 
 
 func open_category(category: int) -> void:
@@ -71,9 +74,8 @@ func open_category(category: int) -> void:
 	visible = true
 	selected_building = null
 	_current_category_filter = category
+	_active_subcategory_tab = 0
 	_populate_categories(recommended_building_id != "", category)
-	if category_tabs and category_tabs.get_child_count() > 0:
-		category_tabs.current_tab = 0
 	UIAnimations.slide_up(self)
 
 
@@ -94,9 +96,13 @@ func _reset_slide_state() -> void:
 ## 绑定场景节点，兼容唯一名称引用失效的运行时情况
 func _bind_nodes() -> void:
 	if not category_tabs:
-		category_tabs = get_node_or_null("MarginContainer/VBoxContainer/Content/CategoryTabs") as TabContainer
+		category_tabs = get_node_or_null("MarginContainer/VBoxContainer/Content/CategoryTabs") as UIChromeTabContainer
 	if not close_button:
 		close_button = get_node_or_null("MarginContainer/VBoxContainer/Header/CloseButton") as Button
+
+
+func _on_subcategory_tab_changed(index: int) -> void:
+	_active_subcategory_tab = index
 
 
 ## 填充建筑分类
@@ -106,32 +112,37 @@ func _populate_categories(select_recommended: bool = true, category_filter: int 
 		push_warning("[BuildPanel] CategoryTabs node not found")
 		return
 
-	for child in category_tabs.get_children():
-		category_tabs.remove_child(child)
-		child.queue_free()
+	var preserved_tab := _active_subcategory_tab
+	category_tabs.clear_tabs()
 
 	if category_filter >= 0:
 		_populate_filtered_category(category_filter, select_recommended)
-		return
+	else:
+		_populate_all_categories(select_recommended)
 
+	_restore_active_tab(preserved_tab, select_recommended)
+
+
+func _populate_all_categories(select_recommended: bool) -> void:
 	var recommended_building: BuildingData = null
 	var recommended_tab_index := -1
 	for cat_info in get_category_definitions():
-		var tab := VBoxContainer.new()
-		tab.name = cat_info["name"]
-		tab.add_theme_constant_override("separation", 8)
-		var tab_index := category_tabs.get_child_count()
-		category_tabs.add_child(tab)
+		var tab_content := _make_tab_scroll()
+		var tab_index := category_tabs.add_icon_tab(
+			cat_info["name"],
+			UIIconRegistry.get_category_icon(cat_info["category"]),
+			tab_content
+		)
 
 		var category: Constants.BuildingCategory = cat_info["category"]
 		if _is_category_locked(cat_info):
-			_add_locked_category_hint(tab, cat_info)
+			_add_locked_category_hint(tab_content.get_child(0) as VBoxContainer, cat_info)
 			continue
 
 		var subcategories := get_subcategories_for_category(category)
 		if subcategories.is_empty():
 			var recommended := _add_building_buttons(
-				tab,
+				tab_content.get_child(0) as VBoxContainer,
 				BuildingDatabase.get_buildings_by_category(category),
 				tab_index
 			)
@@ -140,19 +151,7 @@ func _populate_categories(select_recommended: bool = true, category_filter: int 
 				recommended_tab_index = recommended["tab_index"]
 		else:
 			for subcategory in subcategories:
-				var heading := Label.new()
-				heading.text = subcategory
-				heading.add_theme_font_size_override("font_size", 16)
-				tab.add_child(heading)
-
-				var recommended := _add_building_buttons(
-					tab,
-					BuildingDatabase.get_buildings_by_category_and_subcategory(category, subcategory),
-					tab_index
-				)
-				if recommended.has("building"):
-					recommended_building = recommended["building"]
-					recommended_tab_index = recommended["tab_index"]
+				_add_subcategory_section(tab_content.get_child(0) as VBoxContainer, category, subcategory, tab_index)
 
 	if select_recommended and recommended_building:
 		_select_recommended_building(recommended_building, recommended_tab_index)
@@ -163,9 +162,16 @@ func _populate_filtered_category(category: int, select_recommended: bool = false
 	var recommended_tab_index := -1
 	var subcategories := get_subcategories_for_category(category)
 	if subcategories.is_empty():
-		var recommended := _add_category_building_tab(
+		var tab_content := _make_tab_scroll()
+		var tab_index := category_tabs.add_icon_tab(
 			"全部",
-			BuildingDatabase.get_buildings_by_category(category)
+			UIIconRegistry.get_category_icon(category),
+			tab_content
+		)
+		var recommended := _add_building_buttons(
+			tab_content.get_child(0) as VBoxContainer,
+			BuildingDatabase.get_buildings_by_category(category),
+			tab_index
 		)
 		if recommended.has("building"):
 			recommended_building = recommended["building"]
@@ -179,16 +185,23 @@ func _populate_filtered_category(category: int, select_recommended: bool = false
 		var buildings := BuildingDatabase.get_buildings_by_category_and_subcategory(category, subcategory)
 		if buildings.is_empty():
 			continue
-		var recommended := _add_category_building_tab(subcategory, buildings)
+		var recommended := _add_category_building_tab(subcategory, buildings, category)
 		if recommended.has("building"):
 			recommended_building = recommended["building"]
 			recommended_tab_index = recommended["tab_index"]
 		added_tab = true
 
 	if not added_tab:
-		var recommended := _add_category_building_tab(
+		var tab_content := _make_tab_scroll()
+		var tab_index := category_tabs.add_icon_tab(
 			"全部",
-			BuildingDatabase.get_buildings_by_category(category)
+			UIIconRegistry.get_category_icon(category),
+			tab_content
+		)
+		var recommended := _add_building_buttons(
+			tab_content.get_child(0) as VBoxContainer,
+			BuildingDatabase.get_buildings_by_category(category),
+			tab_index
 		)
 		if recommended.has("building"):
 			recommended_building = recommended["building"]
@@ -198,14 +211,59 @@ func _populate_filtered_category(category: int, select_recommended: bool = false
 		_select_recommended_building(recommended_building, recommended_tab_index)
 
 
-func _add_category_building_tab(tab_name: String, buildings: Array) -> Dictionary:
+func _add_category_building_tab(
+	tab_name: String,
+	buildings: Array,
+	category: int = -1
+) -> Dictionary:
 	if not category_tabs:
 		return {}
-	var tab := VBoxContainer.new()
-	tab.name = tab_name
-	tab.add_theme_constant_override("separation", 8)
-	category_tabs.add_child(tab)
-	return _add_building_buttons(tab, buildings, category_tabs.get_child_count() - 1)
+	var tab_content := _make_tab_scroll()
+	var icon := UIIconRegistry.get_subcategory_icon(tab_name)
+	if icon == null and category >= 0:
+		icon = UIIconRegistry.get_category_icon(category)
+	var tab_index := category_tabs.add_icon_tab(tab_name, icon, tab_content)
+	return _add_building_buttons(tab_content.get_child(0) as VBoxContainer, buildings, tab_index)
+
+
+func _make_tab_scroll() -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	scroll.add_child(content)
+	return scroll
+
+
+func _add_subcategory_section(
+	tab: VBoxContainer,
+	category: int,
+	subcategory: String,
+	tab_index: int
+) -> Dictionary:
+	var heading := Label.new()
+	heading.text = subcategory
+	heading.add_theme_font_size_override("font_size", 14)
+	heading.modulate = Color(0.75, 0.78, 0.85)
+	tab.add_child(heading)
+	return _add_building_buttons(
+		tab,
+		BuildingDatabase.get_buildings_by_category_and_subcategory(category, subcategory),
+		tab_index
+	)
+
+
+func _restore_active_tab(preserved_tab: int, select_recommended: bool) -> void:
+	if not category_tabs or category_tabs.get_tab_count() == 0:
+		return
+	if select_recommended:
+		return
+	var restored := clampi(preserved_tab, 0, category_tabs.get_tab_count() - 1)
+	category_tabs.current_tab = restored
+	_active_subcategory_tab = restored
 
 
 func _select_category_tab(category: int) -> void:
@@ -216,6 +274,7 @@ func _select_category_tab(category: int) -> void:
 	for i in range(definitions.size()):
 		if int(definitions[i].get("category", -1)) == category:
 			category_tabs.current_tab = i
+			_active_subcategory_tab = i
 			return
 
 
@@ -279,9 +338,9 @@ func _add_building_buttons(
 ) -> Dictionary:
 	var result := {}
 	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
 	tab.add_child(grid)
 	for building in buildings:
 		var card: UIBuildingCard = BUILDING_CARD_SCENE.instantiate()
@@ -356,6 +415,7 @@ func _format_building_detail_tooltip(building: BuildingData) -> String:
 func _select_recommended_building(building: BuildingData, tab_index: int) -> void:
 	if category_tabs and tab_index >= 0:
 		category_tabs.current_tab = tab_index
+		_active_subcategory_tab = tab_index
 	selected_building = building
 
 

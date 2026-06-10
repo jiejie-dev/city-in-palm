@@ -174,3 +174,45 @@ static func apply_tab_container_style(tabs: TabContainer) -> void:
 	tabs.add_theme_stylebox_override("tab_hovered", hovered)
 	tabs.add_theme_constant_override("h_separation", 8)
 	tabs.add_theme_font_size_override("font_size", 14)
+
+
+static func make_chrome_tab(selected: bool, hovered: bool = false) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	var content_bg := Color(0.11, 0.13, 0.17, 0.98)
+	if selected:
+		style.bg_color = content_bg
+	else:
+		style.bg_color = Color(0.08, 0.09, 0.12, 0.92)
+		if hovered:
+			style.bg_color = style.bg_color.lightened(0.05)
+	style.corner_radius_top_left = 10
+	style.corner_radius_top_right = 10
+	style.corner_radius_bottom_left = 0
+	style.corner_radius_bottom_right = 0
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 0 if selected else 1
+	style.border_color = Color(1, 1, 1, 0.1)
+	style.set_content_margin_all(0)
+	style.set_content_margin(Side.SIDE_LEFT, 4)
+	style.set_content_margin(Side.SIDE_RIGHT, 4)
+	style.set_content_margin(Side.SIDE_TOP, 2)
+	style.set_content_margin(Side.SIDE_BOTTOM, 0 if selected else 2)
+	return style
+
+
+static func make_chrome_tab_content() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.11, 0.13, 0.17, 0.98)
+	style.corner_radius_top_left = 0
+	style.corner_radius_top_right = 10
+	style.corner_radius_bottom_left = UITokens.RADIUS_PANEL
+	style.corner_radius_bottom_right = UITokens.RADIUS_PANEL
+	style.border_width_left = 1
+	style.border_width_top = 0
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.border_color = Color(1, 1, 1, 0.1)
+	style.set_content_margin_all(0)
+	return style
