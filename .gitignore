@@ -68,3 +68,6 @@ user://
 /OPENCODE.md.bak
 /opencode.json
 # END AI Agent Symlinks
+
+
+assets/models/generated/hy3d/**/**.zip
