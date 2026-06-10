@@ -63,6 +63,7 @@ func _ready() -> void:
 	_apply_top_bar_pill_styles()
 	_apply_objectives_panel_style()
 	_setup_category_tool_buttons()
+	_setup_action_icon_buttons()
 	if road_tool_button and not road_tool_button.pressed.is_connected(_on_category_tool_pressed):
 		road_tool_button.pressed.connect(_on_category_tool_pressed.bind(Constants.BuildingCategory.ROAD))
 	if transportation_tool_button and not transportation_tool_button.pressed.is_connected(_on_category_tool_pressed):
@@ -252,6 +253,26 @@ func _bind_nodes() -> void:
 		placement_hint_label = get_node_or_null("PlacementHintLabel") as UIPlacementHint
 	if not production_banner:
 		production_banner = get_node_or_null("%ProductionBanner") as UIBanner
+
+
+func _setup_action_icon_buttons() -> void:
+	_configure_hud_action_button(market_button, "market", "本地市场")
+	_configure_hud_action_button(tech_button, "tech", "科技树")
+	_configure_hud_action_button(milestone_button, "milestone", "城市里程碑")
+	_configure_hud_action_button(bulldozer_tool_button, "bulldozer", "推土机 (B)")
+	_configure_hud_action_button(menu_button, "menu", "打开系统菜单")
+
+
+func _configure_hud_action_button(button: Button, action_id: String, tooltip: String) -> void:
+	if not button or not button.has_method("configure"):
+		return
+	var display := UIIconRegistry.get_hud_action_display(action_id)
+	button.call(
+		"configure",
+		display.get("glyph", ""),
+		tooltip,
+		display.get("icon")
+	)
 
 
 func _setup_category_tool_buttons() -> void:

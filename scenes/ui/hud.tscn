@@ -101,19 +101,19 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "本地市场"
-text = "🛒"
+text = ""
 
 [node name="TechButton" parent="TopBar/MarginContainer/HBoxContainer" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "科技树"
-text = "🔬"
+text = ""
 
 [node name="MilestoneButton" parent="TopBar/MarginContainer/HBoxContainer" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "城市里程碑"
-text = "🏆"
+text = ""
 
 [node name="ProductionBanner" parent="." instance=ExtResource("6")]
 unique_name_in_owner = true
@@ -237,13 +237,13 @@ category_id = 13
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "推土机 (B)"
-text = "🚜"
+text = ""
 
 [node name="MenuButton" parent="BottomBar/ToolbarGlass/MarginContainer/ToolbarRow" instance=ExtResource("11")]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "打开系统菜单"
-text = "☰"
+text = ""
 
 [node name="PlacementHintLabel" parent="." instance=ExtResource("5")]
 unique_name_in_owner = true

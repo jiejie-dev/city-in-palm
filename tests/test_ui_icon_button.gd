@@ -39,6 +39,23 @@ func test_icon_button_uses_circular_hover_highlight() -> void:
 	var glyph := button.get_node_or_null("IconGlyph") as Label
 	assert_true(glyph != null, "图标应通过 IconGlyph 子节点渲染")
 	assert_eq(glyph.text, "🛒", "IconGlyph 应显示配置图标")
+	assert_true(icon_script.contains("IconTexture"), "图标按钮应支持矢量纹理子节点")
+	button.queue_free()
+
+
+func test_icon_button_renders_texture_when_configured() -> void:
+	assert_true(
+		FileAccess.file_exists("res://assets/ui/icons/tools/market.svg"),
+		"市场图标资产应存在"
+	)
+	var scene: PackedScene = load(ICON_BUTTON_SCENE)
+	var button = scene.instantiate()
+	var texture: Texture2D = UIIconRegistry.get_hud_action_icon("market")
+	assert_true(texture != null, "市场图标应可被 Godot 导入为纹理")
+	button.call("configure_texture", texture, "本地市场")
+	var texture_rect := button.get_node_or_null("IconTexture") as TextureRect
+	assert_true(texture_rect != null, "应创建 IconTexture 节点")
+	assert_true(texture_rect.visible, "配置纹理后应显示 IconTexture")
 	button.queue_free()
 
 
@@ -103,7 +120,9 @@ func test_tool_button_uses_category_icon_and_tooltip() -> void:
 	var button = scene.instantiate()
 	assert_true(button.has_method("setup"), "应为 UIToolButton")
 	button.call("setup", null, "住宅", Constants.BuildingCategory.RESIDENTIAL)
-	assert_eq(button.text, "🏠", "分类按钮应显示分类图标")
+	assert_true(UIIconRegistry.has_category_icon(Constants.BuildingCategory.RESIDENTIAL), "住宅分类应有矢量图标")
+	var texture_rect := button.get_node_or_null("IconTexture") as TextureRect
+	assert_true(texture_rect != null and texture_rect.visible, "分类按钮应显示矢量图标")
 	assert_eq(button.tooltip_text, "住宅", "分类按钮应用 tooltip 替代文字标签")
 	button.call("set_selected", true)
 	assert_eq(button.get("button_variant"), 2, "选中态应使用 selected 变体")
@@ -111,12 +130,19 @@ func test_tool_button_uses_category_icon_and_tooltip() -> void:
 
 
 func test_hud_uses_icon_buttons_for_toolbar_and_actions() -> void:
+	var hud_script := FileAccess.get_file_as_string("res://scripts/ui/hud.gd")
+	assert_true(hud_script.contains("_setup_action_icon_buttons"), "HUD 应集中配置顶栏与工具图标")
 	var hud_scene: PackedScene = load("res://scenes/ui/hud.tscn")
 	var hud := hud_scene.instantiate()
-	for node_name in ["MarketButton", "TechButton", "MilestoneButton", "BulldozerToolButton", "MenuButton"]:
-		var button := hud.get_node_or_null("TopBar/MarginContainer/HBoxContainer/%s" % node_name)
-		if button == null:
-			button = hud.get_node_or_null("%s" % node_name)
+	var button_paths := {
+		"MarketButton": "TopBar/MarginContainer/HBoxContainer/MarketButton",
+		"TechButton": "TopBar/MarginContainer/HBoxContainer/TechButton",
+		"MilestoneButton": "TopBar/MarginContainer/HBoxContainer/MilestoneButton",
+		"BulldozerToolButton": "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/BulldozerToolButton",
+		"MenuButton": "BottomBar/ToolbarGlass/MarginContainer/ToolbarRow/MenuButton",
+	}
+	for node_name in button_paths:
+		var button := hud.get_node_or_null(button_paths[node_name])
 		assert_true(button != null, "%s 应存在" % node_name)
 		assert_true(button.has_method("configure"), "%s 应为 UIIconButton" % node_name)
 	hud.free()

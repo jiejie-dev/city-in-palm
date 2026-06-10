@@ -5,23 +5,6 @@ extends UIIconButton
 @export var category_id: int = -1
 @export var caption_text: String = ""
 
-const CATEGORY_ICONS: Dictionary = {
-	Constants.BuildingCategory.ROAD: "🛣️",
-	Constants.BuildingCategory.TRANSPORTATION: "🚇",
-	Constants.BuildingCategory.RESIDENTIAL: "🏠",
-	Constants.BuildingCategory.COMMERCIAL: "🏪",
-	Constants.BuildingCategory.INDUSTRIAL: "🏭",
-	Constants.BuildingCategory.AGRICULTURE: "🌾",
-	Constants.BuildingCategory.HEALTHCARE: "🏥",
-	Constants.BuildingCategory.EDUCATION: "📚",
-	Constants.BuildingCategory.CIVIC: "🏛️",
-	Constants.BuildingCategory.WATER: "💧",
-	Constants.BuildingCategory.POWER: "⚡",
-	Constants.BuildingCategory.LOGISTICS: "📦",
-	Constants.BuildingCategory.PARKS: "🌳",
-	Constants.BuildingCategory.SPECIAL: "⭐",
-}
-
 
 func _ready() -> void:
 	super._ready()
@@ -30,11 +13,14 @@ func _ready() -> void:
 		_apply_category_icon()
 
 
-func setup(_icon: Texture2D, caption: String, category: int) -> void:
+func setup(icon: Texture2D, caption: String, category: int) -> void:
 	caption_text = caption
 	category_id = category
 	tooltip_text = caption
-	_apply_category_icon()
+	var display := UIIconRegistry.get_category_display(category)
+	var texture := icon if icon else display.get("icon")
+	var glyph: String = display.get("glyph", "")
+	configure(glyph, caption, texture)
 
 
 func set_selected(selected: bool) -> void:
@@ -46,5 +32,5 @@ func set_compact_mode(enabled: bool) -> void:
 
 
 func _apply_category_icon() -> void:
-	var icon_text: String = CATEGORY_ICONS.get(category_id, "🏗️")
-	configure(icon_text, caption_text)
+	var display := UIIconRegistry.get_category_display(category_id)
+	configure(display.get("glyph", ""), caption_text, display.get("icon"))

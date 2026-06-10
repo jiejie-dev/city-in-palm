@@ -10,6 +10,10 @@ enum ButtonVariant { DEFAULT, DANGER, SELECTED, CLOSE }
 const CLOSE_ICON := "✕"
 const CLOSE_TOOLTIP := "关闭"
 const ICON_GLYPH_OFFSET := Vector2(1.0, -1.5)
+const ICON_TEXTURE_INSET := 9
+const DEFAULT_GLYPH_COLOR := Color(0.96, 0.97, 1.0, 1.0)
+
+var _icon_texture: Texture2D = null
 
 const HIGHLIGHT_HOVER := Color(1, 1, 1, 0.14)
 const HIGHLIGHT_PRESSED := Color(1, 1, 1, 0.22)
@@ -29,7 +33,8 @@ func _ready() -> void:
 	_enforce_square_size()
 	_ensure_disc_layer()
 	_ensure_icon_glyph()
-	_sync_icon_glyph()
+	_ensure_icon_texture()
+	_sync_icon_display()
 	_apply_styles()
 	mouse_entered.connect(_on_interaction_state_changed)
 	mouse_exited.connect(_on_interaction_state_changed)
@@ -37,14 +42,20 @@ func _ready() -> void:
 	button_up.connect(_on_interaction_state_changed)
 
 
-func configure(icon_text: String, tooltip: String = "") -> void:
+func configure(icon_text: String, tooltip: String = "", icon_texture: Texture2D = null) -> void:
 	text = icon_text
+	_icon_texture = icon_texture
 	if tooltip != "":
 		tooltip_text = tooltip
 	_enforce_square_size()
 	_ensure_icon_glyph()
-	_sync_icon_glyph()
+	_ensure_icon_texture()
+	_sync_icon_display()
 	_apply_styles()
+
+
+func configure_texture(icon_texture: Texture2D, tooltip: String = "") -> void:
+	configure("", tooltip, icon_texture)
 
 
 func configure_as_close(tooltip: String = CLOSE_TOOLTIP) -> void:
@@ -114,7 +125,7 @@ func _get_disc_fill_color() -> Color:
 
 func _on_interaction_state_changed() -> void:
 	_queue_disc_redraw()
-	_sync_icon_glyph()
+	_sync_icon_display()
 
 
 func _queue_disc_redraw() -> void:
@@ -176,7 +187,7 @@ func _apply_styles() -> void:
 	add_theme_stylebox_override("focus", transparent)
 	add_theme_stylebox_override("disabled", transparent)
 	add_theme_font_size_override("font_size", _get_font_size())
-	_sync_icon_glyph()
+	_sync_icon_display()
 	_queue_disc_redraw()
 
 
@@ -204,30 +215,71 @@ func _ensure_icon_glyph() -> void:
 	add_child(glyph)
 
 
-func _sync_icon_glyph() -> void:
-	var glyph := get_node_or_null("IconGlyph") as Label
-	if glyph == null:
+func _ensure_icon_texture() -> void:
+	if has_node("IconTexture"):
 		return
 
-	glyph.text = text
-	glyph.add_theme_font_size_override("font_size", _get_font_size())
-	glyph.offset_left = int(ICON_GLYPH_OFFSET.x)
-	glyph.offset_top = int(ICON_GLYPH_OFFSET.y)
-	glyph.offset_right = -int(ICON_GLYPH_OFFSET.x)
-	glyph.offset_bottom = -int(ICON_GLYPH_OFFSET.y)
+	var texture_rect := TextureRect.new()
+	texture_rect.name = "IconTexture"
+	texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	texture_rect.anchor_right = 1.0
+	texture_rect.anchor_bottom = 1.0
+	texture_rect.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	texture_rect.grow_vertical = Control.GROW_DIRECTION_BOTH
+	texture_rect.offset_left = ICON_TEXTURE_INSET
+	texture_rect.offset_top = ICON_TEXTURE_INSET
+	texture_rect.offset_right = -ICON_TEXTURE_INSET
+	texture_rect.offset_bottom = -ICON_TEXTURE_INSET
+	texture_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	texture_rect.visible = false
+	add_child(texture_rect)
 
+
+func _sync_icon_display() -> void:
+	var glyph := get_node_or_null("IconGlyph") as Label
+	var texture_rect := get_node_or_null("IconTexture") as TextureRect
+	var uses_texture := _icon_texture != null and texture_rect != null
+
+	if texture_rect:
+		texture_rect.texture = _icon_texture
+		texture_rect.visible = uses_texture
+		texture_rect.modulate = _get_texture_modulate()
+
+	if glyph:
+		glyph.visible = not uses_texture
+		if uses_texture:
+			return
+		glyph.text = text
+		glyph.add_theme_font_size_override("font_size", _get_font_size())
+		glyph.offset_left = int(ICON_GLYPH_OFFSET.x)
+		glyph.offset_top = int(ICON_GLYPH_OFFSET.y)
+		glyph.offset_right = -int(ICON_GLYPH_OFFSET.x)
+		glyph.offset_bottom = -int(ICON_GLYPH_OFFSET.y)
+
+		match button_variant:
+			ButtonVariant.DANGER:
+				glyph.add_theme_color_override("font_color", Color.WHITE)
+			ButtonVariant.CLOSE:
+				var icon_color := UIColorPalette.get_text_secondary()
+				if is_hovered() or is_pressed():
+					icon_color = UIColorPalette.get_text_primary()
+				glyph.add_theme_color_override("font_color", icon_color)
+			ButtonVariant.SELECTED:
+				glyph.add_theme_color_override("font_color", UIColorPalette.get_accent_gold())
+			_:
+				glyph.add_theme_color_override("font_color", DEFAULT_GLYPH_COLOR)
+
+
+func _get_texture_modulate() -> Color:
 	match button_variant:
-		ButtonVariant.DANGER:
-			glyph.add_theme_color_override("font_color", Color.WHITE)
-		ButtonVariant.CLOSE:
-			var icon_color := UIColorPalette.get_text_secondary()
-			if is_hovered() or is_pressed():
-				icon_color = UIColorPalette.get_text_primary()
-			glyph.add_theme_color_override("font_color", icon_color)
 		ButtonVariant.SELECTED:
-			glyph.add_theme_color_override("font_color", UIColorPalette.get_accent_gold())
+			return UIColorPalette.get_accent_gold()
+		ButtonVariant.DANGER:
+			return Color(1.0, 0.92, 0.92)
 		_:
-			glyph.remove_theme_color_override("font_color")
+			return Color.WHITE
 
 
 class DiscLayer extends Control:
